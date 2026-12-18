@@ -31,6 +31,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.Inclination;
 import org.ocx_schema.v3x.MaterialRefT;
 import org.ocx_schema.v3x.SectionRef;
+import org.ocx_schema.v3x.SectionRefT;
 import org.ocx_schema.v3x.Stiffener;
 
 import java.util.ArrayList;
@@ -105,40 +106,20 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         bindToBean(textField.textProperty(), stiffener, "functionType", String.class);
 
 
-        //
-        // physical properties
-        //
-        if (stiffener.getPhysicalProperties() == null) {
-            var warning = new atlantafx.base.controls.Message(
-                    "Warning",
-                    "Not Physical Properties found in Stiffener",
-                    new FontIcon(MaterialDesignA.ALERT)
-            );
-            warning.getStyleClass().add(Styles.WARNING);
-            gridPane.add(warning, 0, row, 4, 1);
-        } else {
-            titelLabel = new Label("Physical Properties");
-            titelLabel.getStyleClass().add(Styles.TITLE_4);
-            gridPane.add(titelLabel, 0, row++, 4, 1);
-            GridPane.setHalignment(titelLabel, HPos.LEFT);
-            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-
-            label = new Label("Weight");
-            label.setTooltip(new Tooltip("The stiffener's weight"));
+        // OrientationRule was added with 3.2.0
+        if (isInSchema(Stiffener.class, "orientationRule")) {
+            label = new Label("Orientation Rule");
+            label.setTooltip(new Tooltip("The rule used to orient the stiffener's cross section"));
             gridPane.add(label, 0, row);
-
-            var group = createOrRebind(null, stiffener.getPhysicalProperties().getDryWeight(), true);
-            gridPane.add(group, 1, row++);
-
-            label = new Label("Center of Gravity");
-            label.setTooltip(new Tooltip("The stiffener's COG"));
-            gridPane.add(label, 0, row);
-
-            group = createOrRebind(null, stiffener.getPhysicalProperties().getCenterOfGravity(), true);
-            gridPane.add(group, 1, row++);
-
+            textField = new TextField();
+            gridPane.add(textField, 1, row++);
+            bindToBean(textField.textProperty(), stiffener, "orientationRule", String.class);
         }
+
+        //
+        // physical properties until 3.1.0, mass properties from 3.2.0
+        //
+        row = addMassProperties(gridPane, row, stiffener, "stiffener");
 
         //
         // Raw Material
@@ -224,12 +205,12 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
                 var event = new SelectionEvent(robert);
                 DefaultEventBus.getInstance().publish(event);
             });
-        } else if (stiffener.getMaterialRef().getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + stiffener.getMaterialRef().getLocalRef() + " to Material.");
+        } else if (stiffener.getSectionRef().getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + stiffener.getSectionRef().getLocalRef() + " to cross section.");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(stiffener.getMaterialRef().getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + stiffener.getMaterialRef().getGUIDRef() + " to Material.");
+        } else if (StringUtils.isNoneEmpty(stiffener.getSectionRef().getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + stiffener.getSectionRef().getGUIDRef() + " to cross section.");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
         }
@@ -248,6 +229,30 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
 
         var offV = createOrRebind(null, stiffener.getSectionRef().getOffsetV(), false);
         gridPane.add(offV, 3, row++);
+
+        // renewal thickness and voluntary thickness addition were added with 3.2.0
+        if (isInSchema(SectionRefT.class, "flangeRenewalThickness")) {
+            label = new Label("Flange Renewal Thickness");
+            label.setTooltip(new Tooltip("The flange thickness at which the stiffener must be renewed"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getFlangeRenewalThickness(), false), 1, row);
+
+            label = new Label("Web Renewal Thickness");
+            label.setTooltip(new Tooltip("The web thickness at which the stiffener must be renewed"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getWebRenewalThickness(), false), 3, row++);
+        }
+        if (isInSchema(SectionRefT.class, "voluntaryFlangeThicknessAddition")) {
+            label = new Label("Voluntary Flange Addition");
+            label.setTooltip(new Tooltip("The flange thickness voluntarily added by the owner or builder as margin against corrosion"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getVoluntaryFlangeThicknessAddition(), false), 1, row);
+
+            label = new Label("Voluntary Web Addition");
+            label.setTooltip(new Tooltip("The web thickness voluntarily added by the owner or builder as margin against corrosion"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getVoluntaryWebThicknessAddition(), false), 3, row++);
+        }
 
 
         //

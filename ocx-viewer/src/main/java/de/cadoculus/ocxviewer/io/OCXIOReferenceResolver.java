@@ -15,11 +15,13 @@
  */
 package de.cadoculus.ocxviewer.io;
 
+import de.cadoculus.ocxviewer.utils.MaterialHelper;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.*;
 
+import javax.xml.namespace.QName;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.HashMap;
@@ -122,11 +124,13 @@ class OCXIOReferenceResolver {
                 } else {
                     LOG.warn("No GUIDRef found in EntityBaseT " + OCXIO.serialize(entityBaseT));
                 }
-            } else if (idT instanceof Material material) {
-                if (StringUtils.isNotEmpty(material.getGUIDRef())) {
-                    guidMap.put(material.getGUIDRef(), idT);
+            } else if (MaterialHelper.isMaterial(idT)) {
+                // either a Material (until 3.1.0) or a MetallicMaterial like Steel or Aluminium (from 3.2.0)
+                var materialGUIDRef = MaterialHelper.getGUIDRef(idT);
+                if (StringUtils.isNotEmpty(materialGUIDRef)) {
+                    guidMap.put(materialGUIDRef, idT);
                 } else {
-                    LOG.warn("No GUIDRef found in Material " + OCXIO.serialize(material));
+                    LOG.warn("No GUIDRef found in {} {}", MaterialHelper.getTypeName(idT), OCXIO.serialize(idT));
                 }
             } else if (idT instanceof BarSection barSection) {
                 if (StringUtils.isNotEmpty(barSection.getGUIDRef())) {
@@ -139,6 +143,13 @@ class OCXIOReferenceResolver {
                     guidMap.put(hole2D.getGUIDRef(), idT);
                 } else {
                     LOG.warn("No GUIDRef found in Hole2D " + OCXIO.serialize(hole2D));
+                }
+            } else if (idT instanceof CatalogueBracket catalogueBracket) {
+                // from 3.3.0 on
+                if (StringUtils.isNotEmpty(catalogueBracket.getGUIDRef())) {
+                    guidMap.put(catalogueBracket.getGUIDRef(), idT);
+                } else {
+                    LOG.warn("No GUIDRef found in CatalogueBracket " + OCXIO.serialize(catalogueBracket));
                 }
             }
         });
@@ -166,29 +177,20 @@ class OCXIOReferenceResolver {
 
 
             // TODO: cross check id vs. GUIDRef
-            // TODO: check of the right type was resolved
+            // TODO: check of the right type was resolved for other reference types
             if (refBaseT.getLocalRef() instanceof IdBaseT idBaseT) {
                 // this was already resolved by JAXB
                 var refId = idBaseT.getId();
-                LOG.debug("resolved reference by Id '{}'=={}", refId, idBaseT);
-                refBaseT.setReferenced(idBaseT);
+                if (isValidTarget(refBaseT, idBaseT)) {
+                    LOG.debug("resolved reference by Id '{}'=={}", refId, idBaseT);
+                    refBaseT.setReferenced(idBaseT);
+                }
                 continue;
             }
 
-            // This is messy, the sub-classes of ReferenceBaseT containing a GUIDRef have no common super-class :-(
-            String refGUIDRef = null;
-            if (refBaseT instanceof CatalogueRefT catalogueRefT) {
-                refGUIDRef = catalogueRefT.getGUIDRef();
-            } else if (refBaseT instanceof StructureRefT structureRefT) {
-                refGUIDRef = structureRefT.getGUIDRef();
-            } else if (refBaseT instanceof VesselRefT vesselRefT) {
-                refGUIDRef = vesselRefT.getGUIDRef();
-            } else {
-                LOG.warn("find a {} reference with unresolved localRef='{}', cannot get GUIDRef, unsupported type",
-                        refBaseT.getClass().getSimpleName(),
-                        refBaseT.getLocalRef());
-                continue;
-            }
+            // The schema versions declare the GUIDRef in different (sub-)types of ReferenceBase_T,
+            // in the merged schema it is declared once in ReferenceBase_T
+            String refGUIDRef = refBaseT.getGUIDRef();
 
             if (StringUtils.isEmpty(refGUIDRef)) {
                 LOG.warn("no GUIDRef found in reference {}", OCXIO.serialize(refBaseT));
@@ -198,7 +200,7 @@ class OCXIOReferenceResolver {
             var referencedObject = guidMap.get(refGUIDRef);
             if (referencedObject == null) {
                 LOG.warn("failed to resolve reference by GUIDRef '{}'=={}", refGUIDRef, referencedObject);
-            } else {
+            } else if (isValidTarget(refBaseT, referencedObject)) {
                 LOG.debug("resolved reference by GUIDRef '{}'=={}", refGUIDRef, referencedObject);
                 refBaseT.setReferenced(referencedObject);
             }
@@ -209,6 +211,54 @@ class OCXIOReferenceResolver {
 
         updateProgress(100);
 
+    }
+
+    /**
+     * Check whether the resolved object is a valid target for the reference.
+     * Currently only catalogue bracket and material references are checked: a CatalogueBracketRef must point to a
+     * {@link CatalogueBracket} (from 3.3.0), a MaterialRef or PlateMaterial must point to a
+     * {@link Material} (until 3.1.0) or a {@link MetallicMaterialT} like Steel or Aluminium (from 3.2.0).
+     * <p>
+     * The refType is only cross-checked with a warning: files of version 3.2.0 use the fixed refType ocx:Material,
+     * but reference MetallicMaterials, as ocx:MetallicMaterial was only added as refType with 3.3.0.
+     * </p>
+     *
+     * @param refBaseT   the reference
+     * @param referenced the resolved object
+     * @return true if the resolved object may be used as target of the reference
+     */
+    private static boolean isValidTarget(ReferenceBaseTImpl refBaseT, IdBaseT referenced) {
+        if (refBaseT instanceof CatalogueBracketRefT && !(referenced instanceof CatalogueBracket)) {
+            LOG.warn("the CatalogueBracketRef with localRef='{}' resolved to a {} '{}', expected a CatalogueBracket",
+                    refBaseT.getLocalRef(), referenced.getClass().getSimpleName(), referenced.getId());
+            return false;
+        }
+
+        QName refType;
+        if (refBaseT instanceof MaterialRefT materialRefT) {
+            refType = materialRefT.getRefType();
+        } else if (refBaseT instanceof PlateMaterialRefT plateMaterialRefT) {
+            refType = plateMaterialRefT.getRefType();
+        } else {
+            return true;
+        }
+
+        if (!MaterialHelper.isMaterial(referenced)) {
+            LOG.warn("the {} with localRef='{}' resolved to a {} '{}', expected a Material or MetallicMaterial",
+                    refBaseT.getClass().getSimpleName(), refBaseT.getLocalRef(),
+                    referenced.getClass().getSimpleName(), referenced.getId());
+            return false;
+        }
+
+        if (refType != null && "MetallicMaterial".equals(refType.getLocalPart()) && referenced instanceof Material) {
+            LOG.warn("the {} with refType '{}' resolved to the old style Material '{}'",
+                    refBaseT.getClass().getSimpleName(), refType.getLocalPart(), referenced.getId());
+        } else if (refType != null && "Material".equals(refType.getLocalPart()) && referenced instanceof MetallicMaterialT) {
+            LOG.debug("the {} with refType '{}' resolved to the {} '{}'",
+                    refBaseT.getClass().getSimpleName(), refType.getLocalPart(),
+                    MaterialHelper.getTypeName(referenced), referenced.getId());
+        }
+        return true;
     }
 
     private <T extends IdBaseT> T resolveReference(CatalogueRefT catalogueRef, Class<T> expectedClass, HashMap<String, IdBaseT> guid2entry) {
@@ -234,8 +284,10 @@ class OCXIOReferenceResolver {
                 String objectGUIDRef = null;
                 switch (referenced) {
                     case Material material -> objectGUIDRef = material.getGUIDRef();
+                    case MetallicMaterialT material -> objectGUIDRef = material.getGUIDRef();
                     case BarSection barSection -> objectGUIDRef = barSection.getGUIDRef();
                     case Hole2D hole2D -> objectGUIDRef = hole2D.getGUIDRef();
+                    case CatalogueBracket catalogueBracket -> objectGUIDRef = catalogueBracket.getGUIDRef();
                     default ->
                             LOG.warn("cannot check GUIDRef of referenced object of type {}, unsupported type", referenced.getClass().getSimpleName());
                 }

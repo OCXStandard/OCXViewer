@@ -135,12 +135,14 @@ public class ReferenceSurfacesPage extends AbstractDataViewPage implements Page 
             LOG.info("no Reference Surfaces found in OCX file");
             return;
         }
-        for (JAXBElement<? extends SurfaceT> jaxbElement : vessel.getReferenceSurfaces().getSurfaces()) {
-            if (jaxbElement.getValue() instanceof SurfaceT surface) {
+        // Surface and SurfaceCollection are a repeating choice in the schema, so JAXB puts them into one list
+        for (var item : vessel.getReferenceSurfaces().getSurfacesAndSurfaceCollections()) {
+            if (item instanceof JAXBElement<?> jaxbElement && jaxbElement.getValue() instanceof SurfaceT surface) {
                 surfaces.add(surface);
+            } else if (item instanceof SurfaceCollection surfaceCollection) {
+                surfaces.add(surfaceCollection);
             }
         }
-        surfaces.addAll(vessel.getReferenceSurfaces().getSurfaceCollections());
 
         LOG.debug("found #{} surfaces and surface collection", surfaces.size());
 

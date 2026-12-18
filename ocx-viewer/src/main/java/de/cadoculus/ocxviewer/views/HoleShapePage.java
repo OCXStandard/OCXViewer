@@ -243,7 +243,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
     private void drawMickeyMouse(GraphicsContext gc) {
 
         var shape = selectedHoleShape.getValue().getParametricHole2D().getValue();
-        if (!(shape instanceof RectangularMickeyMouseEars mickeyMouseEarsT)) {
+        if (!(shape instanceof RectangularMickeyMouseEarsT mickeyMouseEarsT)) {
             LOG.error("expected a RectangularMickeyMouseEarsT but got {}", shape.getClass());
             return;
         }

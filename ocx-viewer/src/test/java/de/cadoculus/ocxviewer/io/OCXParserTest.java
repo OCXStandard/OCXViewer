@@ -66,7 +66,8 @@ class OCXParserTest {
         assertNotNull(plate.getPlateMaterial().getReferenced(), "plate material is resolved");
 
 
-        final Stiffener stiffener = panel.getStiffenedBy().getStiffeners().getFirst();
+        final Stiffener stiffener = panel.getStiffenedBy().getStiffenersAndEdgeReinforcements().stream()
+                .filter(Stiffener.class::isInstance).map(Stiffener.class::cast).findFirst().orElse(null);
         LOG.info("check stiffener {} ({})", stiffener.getId(), stiffener.getGUIDRef());
         assertNotNull(stiffener, "found stiffener");
 

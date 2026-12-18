@@ -15,7 +15,10 @@
  */
 package de.cadoculus.ocxviewer.io;
 
+import de.cadoculus.ocxviewer.schemaversion.SchemaVersion;
+
 import java.net.URL;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -25,10 +28,12 @@ import java.util.regex.Pattern;
  */
 public enum OCXSchemaVersion {
 
-    V300("3.0.0", "V300", "/xsds/v300/OCX_Schema.xsd"),
-    V310("3.1.0", "V310", "/xsds/v310/OCX_Schema.xsd"),
-    // work-in-progress release candidate; replace the file when OCX 3.2.0 is released
-    V320("3.2.0 (rc6)", "V320rc6", "/xsds/v320/OCX_Schema_rc6.xsd");
+    V300("3.0.0", "/xsds/v300/OCX_Schema.xsd", "V300"),
+    V310("3.1.0", "/xsds/v310/OCX_Schema.xsd", "V310"),
+    // the released 3.2.0 schema still declares the namespace of its release candidate (V320rc6),
+    // so files written against it use that segment; accept the plain V320 as well
+    V320("3.2.0", "/xsds/v320/OCX_Schema.xsd", "V320rc6", "V320"),
+    V330("3.3.0", "/xsds/v330/OCX_Schema.xsd", "V330");
 
     /**
      * The version segment inside an OCX target namespace, e.g. "V310" in
@@ -37,12 +42,12 @@ public enum OCXSchemaVersion {
     private static final Pattern VERSION_SEGMENT = Pattern.compile("V\\d{3}[A-Za-z0-9]*");
 
     private final String displayName;
-    private final String namespaceSegment;
+    private final List<String> namespaceSegments;
     private final String resourcePath;
 
-    OCXSchemaVersion(String displayName, String namespaceSegment, String resourcePath) {
+    OCXSchemaVersion(String displayName, String resourcePath, String... namespaceSegments) {
         this.displayName = displayName;
-        this.namespaceSegment = namespaceSegment;
+        this.namespaceSegments = List.of(namespaceSegments);
         this.resourcePath = resourcePath;
     }
 
@@ -62,11 +67,75 @@ public enum OCXSchemaVersion {
         }
         var segment = matcher.group();
         for (var version : values()) {
-            if (version.namespaceSegment.equals(segment)) {
+            if (version.namespaceSegments.contains(segment)) {
                 return Optional.of(version);
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Determine the schema version from its display name, e.g. "3.1.0".
+     *
+     * @param displayName the version string, e.g. from the schemaVersion attribute of the ocxXML element
+     * @return the matching version (or empty for unknown versions)
+     */
+    public static Optional<OCXSchemaVersion> fromDisplayName(String displayName) {
+        if (displayName == null) {
+            return Optional.empty();
+        }
+        for (var version : values()) {
+            if (version.displayName.equals(displayName.trim())) {
+                return Optional.of(version);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * @return the latest supported schema version
+     */
+    public static OCXSchemaVersion latest() {
+        var all = values();
+        return all[all.length - 1];
+    }
+
+    /**
+     * Compare two version strings like "3.1.0" and "3.2.0" numerically, part by part.
+     *
+     * @return a negative value, zero or a positive value if v1 is lower, equal or higher than v2
+     */
+    public static int compare(String v1, String v2) {
+        var p1 = v1.trim().split("\\.");
+        var p2 = v2.trim().split("\\.");
+        for (int i = 0; i < Math.max(p1.length, p2.length); i++) {
+            int n1 = i < p1.length ? parsePart(p1[i]) : 0;
+            int n2 = i < p2.length ? parsePart(p2[i]) : 0;
+            if (n1 != n2) {
+                return Integer.compare(n1, n2);
+            }
+        }
+        return 0;
+    }
+
+    private static int parsePart(String part) {
+        // ignore suffixes like "0rc6"
+        var digits = part.replaceAll("\\D.*$", "");
+        return digits.isEmpty() ? 0 : Integer.parseInt(digits);
+    }
+
+    /**
+     * Check whether this version is within the range given by a {@link SchemaVersion} annotation.
+     *
+     * @param from the first version containing the element, e.g. "3.2.0"
+     * @param to   the last version containing the element, empty if it is still part of the latest version
+     * @return true if this version is within the range
+     */
+    public boolean isWithin(String from, String to) {
+        if (from != null && !from.isBlank() && compare(displayName, from) < 0) {
+            return false;
+        }
+        return to == null || to.isBlank() || compare(displayName, to) <= 0;
     }
 
     /**

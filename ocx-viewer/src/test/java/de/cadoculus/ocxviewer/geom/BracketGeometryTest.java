@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.ocx_schema.v3x.Bracket;
 import org.ocx_schema.v3x.BracketParameters;
+import org.ocx_schema.v3x.FeatureCopeT;
 
 import javax.vecmath.Matrix3d;
 import javax.vecmath.Matrix4d;
@@ -35,6 +36,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BracketGeometryTest {
+    private static final double EPS = 1e-6;
     private static final Logger LOG = LogManager.getLogger(BracketGeometryTest.class);
 
     @BeforeAll
@@ -76,7 +78,7 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(1.0, 0.0, 0.0), vDirection=(0.0, 1.0, 0.0), wDirection=(0.0, 0.0, 1.0), " +
-                        "armLengthU=200.0, armLengthV=150.0, uNose=0.0, vNose=0.0, freeEdgeRadius=0.0, p1=(200.0, 0.0, 0.0), p2=(0.0, 150.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, 150.0, 0.0), p5=null]"
+                        "armLengthU=200.0, armLengthV=150.0, uNose=0.0, vNose=0.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, p1=(200.0, 0.0, 0.0), p2=(0.0, 150.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, 150.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
 
@@ -115,8 +117,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(1.0, 0.0, 0.0), vDirection=(0.0, 1.0, 0.0), wDirection=(0.0, 0.0, 1.0)," +
-                        " armLengthU=200.0, armLengthV=150.0, uNose=0.0, vNose=10.0, freeEdgeRadius=0.0, " +
-                        "p1=(200.0, 0.0, 0.0), p2=(0.0, 150.0, 0.0), p3=(200.0, 10.0, 0.0), p4=(0.0, 150.0, 0.0), p5=null]"
+                        " armLengthU=200.0, armLengthV=150.0, uNose=0.0, vNose=10.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(200.0, 0.0, 0.0), p2=(0.0, 150.0, 0.0), p3=(200.0, 10.0, 0.0), p4=(0.0, 150.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
         // invert u and v direction
@@ -136,8 +138,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, 1.0, 0.0), vDirection=(1.0, 0.0, 0.0), wDirection=(0.0, 0.0, -1.0)," +
-                        " armLengthU=150.0, armLengthV=200.0, uNose=10.0, vNose=0.0, freeEdgeRadius=0.0, " +
-                        "p1=(0.0, 150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(0.0, 150.0, 0.0), p4=(200.0, 10.0, 0.0), p5=null]"
+                        " armLengthU=150.0, armLengthV=200.0, uNose=10.0, vNose=0.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(0.0, 150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(0.0, 150.0, 0.0), p4=(200.0, 10.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
 
@@ -158,8 +160,8 @@ class BracketGeometryTest {
         LOG.info("created bracket geometry 3: '{}'", bracketGeometry);
 
         assertNotNull(bracketGeometry);
-        assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, 1.0, 0.0), vDirection=(1.0, 0.0, 0.0), wDirection=(0.0, 0.0, -1.0), armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, " +
-                        "p1=(0.0, 150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(20.0, 150.0, 0.0), p4=(200.0, 15.0, 0.0), p5=null]"
+        assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, 1.0, 0.0), vDirection=(1.0, 0.0, 0.0), wDirection=(0.0, 0.0, -1.0), armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(0.0, 150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(20.0, 150.0, 0.0), p4=(200.0, 15.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
         // flip U direction
@@ -180,8 +182,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, -1.0, 0.0), vDirection=(1.0, 0.0, 0.0), wDirection=(-0.0, 0.0, 1.0)," +
-                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, " +
-                        "p1=(0.0, -150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(20.0, -150.0, 0.0), p4=(200.0, -15.0, 0.0), p5=null]"
+                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(0.0, -150.0, 0.0), p2=(200.0, 0.0, 0.0), p3=(20.0, -150.0, 0.0), p4=(200.0, -15.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
         // flip V direction
@@ -202,8 +204,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, 1.0, 0.0), vDirection=(-1.0, 0.0, 0.0), wDirection=(0.0, -0.0, 1.0)," +
-                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, " +
-                        "p1=(0.0, 150.0, 0.0), p2=(-200.0, 0.0, 0.0), p3=(-20.0, 150.0, 0.0), p4=(-200.0, 15.0, 0.0), p5=null]"
+                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(0.0, 150.0, 0.0), p2=(-200.0, 0.0, 0.0), p3=(-20.0, 150.0, 0.0), p4=(-200.0, 15.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
         // flip U & V direction
@@ -224,8 +226,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(0.0, -1.0, 0.0), vDirection=(-1.0, 0.0, 0.0), wDirection=(-0.0, -0.0, -1.0)," +
-                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, " +
-                        "p1=(0.0, -150.0, 0.0), p2=(-200.0, 0.0, 0.0), p3=(-20.0, -150.0, 0.0), p4=(-200.0, -15.0, 0.0), p5=null]"
+                        " armLengthU=150.0, armLengthV=200.0, uNose=15.0, vNose=20.0, freeEdgeRadius=0.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(0.0, -150.0, 0.0), p2=(-200.0, 0.0, 0.0), p3=(-20.0, -150.0, 0.0), p4=(-200.0, -15.0, 0.0), p5=null, p01=null, p02=null]"
                 , bracketGeometry.toString());
 
     }
@@ -262,8 +264,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(1.0, 0.0, 0.0), vDirection=(0.0, 1.0, 0.0), wDirection=(0.0, 0.0, 1.0)," +
-                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, " +
-                        "p1=(200.0, 0.0, 0.0), p2=(0.0, 200.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, 200.0, 0.0), p5=(200.0, 200.0, 0.0)]"
+                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(200.0, 0.0, 0.0), p2=(0.0, 200.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, 200.0, 0.0), p5=(200.0, 200.0, 0.0), p01=null, p02=null]"
                 , bracketGeometry.toString());
 
         // flip U direction
@@ -287,8 +289,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(-1.0, 0.0, 0.0), vDirection=(0.0, 1.0, 0.0), wDirection=(0.0, 0.0, -1.0)," +
-                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, " +
-                        "p1=(-200.0, 0.0, 0.0), p2=(0.0, 200.0, 0.0), p3=(-200.0, 0.0, 0.0), p4=(0.0, 200.0, 0.0), p5=(-200.0, 200.0, 0.0)]"
+                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(-200.0, 0.0, 0.0), p2=(0.0, 200.0, 0.0), p3=(-200.0, 0.0, 0.0), p4=(0.0, 200.0, 0.0), p5=(-200.0, 200.0, 0.0), p01=null, p02=null]"
                 , bracketGeometry.toString());
 
 
@@ -313,8 +315,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(1.0, 0.0, 0.0), vDirection=(0.0, -1.0, 0.0), wDirection=(0.0, 0.0, -1.0)," +
-                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, " +
-                        "p1=(200.0, 0.0, 0.0), p2=(0.0, -200.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, -200.0, 0.0), p5=(200.0, -200.0, 0.0)]"
+                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(200.0, 0.0, 0.0), p2=(0.0, -200.0, 0.0), p3=(200.0, 0.0, 0.0), p4=(0.0, -200.0, 0.0), p5=(200.0, -200.0, 0.0), p01=null, p02=null]"
                 , bracketGeometry.toString());
 
 
@@ -339,8 +341,8 @@ class BracketGeometryTest {
 
         assertNotNull(bracketGeometry);
         assertEquals("BracketPoints3D[origin=(0.0, 0.0, 0.0), uDirection=(-1.0, 0.0, 0.0), vDirection=(0.0, -1.0, 0.0), wDirection=(0.0, 0.0, 1.0)," +
-                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, " +
-                        "p1=(-200.0, 0.0, 0.0), p2=(0.0, -200.0, 0.0), p3=(-200.0, 0.0, 0.0), p4=(0.0, -200.0, 0.0), p5=(-200.0, -200.0, 0.0)]"
+                        " armLengthU=200.0, armLengthV=200.0, uNose=0.0, vNose=0.0, freeEdgeRadius=200.0, copeRadius=0.0, copeLength=0.0, copeHeight=0.0, " +
+                        "p1=(-200.0, 0.0, 0.0), p2=(0.0, -200.0, 0.0), p3=(-200.0, 0.0, 0.0), p4=(0.0, -200.0, 0.0), p5=(-200.0, -200.0, 0.0), p01=null, p02=null]"
                 , bracketGeometry.toString());
 
     }
@@ -386,13 +388,8 @@ class BracketGeometryTest {
         assertTrue(bracketGeometry2D.p2().distance(bracketGeometry2D.p4()) < 0.0001, "2D: p1 " + bracketGeometry2D.p2() + " and p3 " + bracketGeometry2D.p4() + " should be the same point ");
 
 
-        var reference2D = "BracketPoints2D[origin=(0.0, 150.0, 0.0), uDirection=(1.0, -0.0, -0.0), vDirection=(0.0, -1.0, -0.0), width=200.0, height=150.0, p1=(200.0, 150.0, 0.0), p2=(0.0, 0.0, 0.0), p3=(200.0, 150.0, 0.0), p4=(0.0, 0.0, 0.0), p5=null, hoco=0.0, 0.0, -1.0, 10.0\n" +
-                "1.0, 0.0, -0.0, 20.0\n" +
-                "0.0, -1.0, -0.0, 30.0\n" +
-                "0.0, 0.0, 0.0, 1.0\n" +
-                "]";
-
-        assertEquals(reference2D, bracketGeometry2D.toString());
+        assertView(bg, new Vector3d(0, 1, 0), new Vector3d(0, 0, 1));
+        assertPoints2D(bracketGeometry2D, 200, 150, new Point3d(0, 150, 0), new Point3d(200, 150, 0), new Point3d(0, 0, 0));
 
         var global2localT = new Matrix4d(bracketGeometry2D.global2localT());
         // hocoInv.invert();
@@ -540,13 +537,9 @@ class BracketGeometryTest {
         assertTrue(bracketGeometry2D.p2().distance(bracketGeometry2D.p4()) < 0.0001, "2D: p1 " + bracketGeometry2D.p2() + " and p3 " + bracketGeometry2D.p4() + " should be the same point ");
 
 
-        var reference2D = "BracketPoints2D[origin=(0.0, 150.0, 0.0), uDirection=(1.0, 0.0, -0.0), vDirection=(0.0, -1.0, 0.0), width=200.0, height=150.0, p1=(200.0, 150.0, 0.0), p2=(0.0, 0.0, 0.0), p3=(200.0, 150.0, 0.0), p4=(0.0, 0.0, 0.0), p5=null, hoco=0.0, 0.0, -1.0, 10.0\n" +
-                "1.0, -0.0, 0.0, 20.0\n" +
-                "0.0, 1.0, 0.0, 30.0\n" +
-                "0.0, 0.0, 0.0, 1.0\n" +
-                "]";
-
-        assertEquals(reference2D, bracketGeometry2D.toString());
+        assertView(bg, new Vector3d(0, 1, 0), new Vector3d(0, 0, 1));
+        // the v-arm points downwards (-Z), so the origin is on top
+        assertPoints2D(bracketGeometry2D, 200, 150, new Point3d(0, 0, 0), new Point3d(200, 0, 0), new Point3d(0, 150, 0));
 
         var global2localT = new Matrix4d(bracketGeometry2D.global2localT());
         // global2localT.invert();
@@ -606,13 +599,8 @@ class BracketGeometryTest {
         assertTrue(bracketGeometry2D.p2().distance(bracketGeometry2D.p4()) < 0.0001, "2D: p1 " + bracketGeometry2D.p2() + " and p3 " + bracketGeometry2D.p4() + " should be the same point ");
 
 
-        var reference2D = "BracketPoints2D[origin=(0.0, 150.0, 0.0), uDirection=(1.0, 0.0, -0.0), vDirection=(0.0, -1.0, 0.0), width=200.0, height=150.0, p1=(200.0, 150.0, 0.0), p2=(0.0, 0.0, 0.0), p3=(200.0, 150.0, 0.0), p4=(0.0, 0.0, 0.0), p5=null, hoco=0.0, 0.0, -1.0, 10.0\n" +
-                "1.0, -0.0, 0.0, 20.0\n" +
-                "0.0, 1.0, 0.0, 30.0\n" +
-                "0.0, 0.0, 0.0, 1.0\n" +
-                "]";
-
-        assertEquals(reference2D, bracketGeometry2D.toString());
+        assertView(bg, new Vector3d(0, 1, 0), new Vector3d(0, 0, 1));
+        assertPoints2D(bracketGeometry2D, 400, 300, new Point3d(0, 300, 0), new Point3d(400, 300, 0), new Point3d(0, 0, 0));
 
         var global2localT = new Matrix4d(bracketGeometry2D.global2localT());
         // global2localT.invert();
@@ -673,13 +661,8 @@ class BracketGeometryTest {
         assertTrue(bracketGeometry2D.p2().distance(bracketGeometry2D.p4()) < 0.0001, "2D: p1 " + bracketGeometry2D.p2() + " and p3 " + bracketGeometry2D.p4() + " should be the same point ");
 
 
-        var reference2D = "BracketPoints2D[origin=(150.0, 200.0, 0.0), uDirection=(0.0, -1.0, 0.0), vDirection=(-1.0, 0.0, 0.0), width=150.0, height=200.0, p1=(150.0, 0.0, 0.0), p2=(0.0, 200.0, 0.0), p3=(150.0, 0.0, 0.0), p4=(0.0, 200.0, 0.0), p5=null, hoco=1.0, 0.0, 0.0, 10.0\n" +
-                "0.0, 0.0, 1.0, 20.0\n" +
-                "0.0, 1.0, 0.0, 30.0\n" +
-                "0.0, 0.0, 0.0, 1.0\n" +
-                "]";
-
-        assertEquals(reference2D, bracketGeometry2D.toString());
+        assertView(bg, new Vector3d(1, 0, 0), new Vector3d(0, 0, 1));
+        assertPoints2D(bracketGeometry2D, 150, 200, new Point3d(150, 0, 0), new Point3d(150, 200, 0), new Point3d(0, 0, 0));
 
         var global2localT = new Matrix4d(bracketGeometry2D.global2localT());
         // global2localT.invert();
@@ -730,15 +713,181 @@ class BracketGeometryTest {
         LOG.info("created bracket geometry 2D: '{}'", bracketGeometry2D);
 
         assertNotNull(bracketGeometry2D);
-        assertEquals("BracketPoints2D[origin=(0.0, 147.08710135363805, 0.0), uDirection=(0.8944271909999159, 0.4472135954999579, -0.0), vDirection=(0.19611613513818404, -0.9805806756909202, 0.0), width=178.88543819998318, height=236.52982045362964, p1=(178.88543819998318, 236.52982045362964, 0.0), p2=(29.417420270727604, 0.0, 0.0), p3=(178.88543819998318, 236.52982045362964, 0.0), p4=(29.417420270727604, 0.0, 0.0), p5=null, hoco=1.0, -0.0, 0.0, 10.0\n" +
-                        "0.0, 1.0, 0.0, 20.0\n" +
-                        "0.0, 0.0, -1.0, 30.0\n" +
-                        "0.0, 0.0, 0.0, 1.0\n" +
-                        "]"
-                , bracketGeometry2D.toString());
+        assertView(bg, new Vector3d(1, 0, 0), new Vector3d(0, 1, 0));
+        assertPoints2D(bracketGeometry2D, 178.88543819998318, 236.52982045362964,
+                new Point3d(0, 89.44271909999159, 0), new Point3d(178.88543819998318, 0, 0), new Point3d(29.417420270727604, 236.52982045362964, 0));
 
 
     }
 
 
+
+    /**
+     * A cope given by length and height (no radius) creates the points p01 and p02 on the arms.
+     */
+    @Test
+    public void test030CopeLengthHeight() {
+        var mm = UnitHelper.getMilliMeterUnit();
+        var bracket = new Bracket();
+        var bracketParameters = new BracketParameters();
+        bracket.setBracketParameters(bracketParameters);
+
+        bracketParameters.setOrigin(UnitHelper.toPoint(new Point3d(10, 20, 30), mm));
+        bracketParameters.setUDirection(UnitHelper.toVector(new Vector3d(1, 0, 0)));
+        bracketParameters.setVDirection(UnitHelper.toVector(new Vector3d(0, 1, 0)));
+        bracketParameters.setArmLengthU(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setArmLengthV(UnitHelper.toQuantity(150, mm));
+        var cope = new FeatureCopeT();
+        cope.setCopeLength(UnitHelper.toQuantity(30, mm));
+        cope.setCopeHeight(UnitHelper.toQuantity(20, mm));
+        bracketParameters.setFeatureCope(cope);
+
+        var bg = new BracketGeometry(bracket);
+        assertEquals(Set.of(), bg.getIssues());
+
+        var g3 = bg.getBracketGeometry();
+        assertTrue(new Point3d(40, 20, 30).epsilonEquals(g3.p01(), EPS), "p01 " + g3.p01());
+        assertTrue(new Point3d(10, 40, 30).epsilonEquals(g3.p02(), EPS), "p02 " + g3.p02());
+
+        var g2 = bg.getBracketGeometry2D();
+        assertView(bg, new Vector3d(1, 0, 0), new Vector3d(0, 1, 0));
+        assertTransformed(g2.global2localT(), g3.p01(), g2.p01(), "p01");
+        assertTransformed(g2.global2localT(), g3.p02(), g2.p02(), "p02");
+    }
+
+    /**
+     * A cope radius creates p01 and p02 in the distance of the radius.
+     */
+    @Test
+    public void test031CopeRadius() {
+        var mm = UnitHelper.getMilliMeterUnit();
+        var bracket = new Bracket();
+        var bracketParameters = new BracketParameters();
+        bracket.setBracketParameters(bracketParameters);
+
+        bracketParameters.setOrigin(UnitHelper.toPoint(new Point3d(0, 0, 0), mm));
+        bracketParameters.setUDirection(UnitHelper.toVector(new Vector3d(1, 0, 0)));
+        bracketParameters.setVDirection(UnitHelper.toVector(new Vector3d(0, 0, 1)));
+        bracketParameters.setArmLengthU(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setArmLengthV(UnitHelper.toQuantity(150, mm));
+        var cope = new FeatureCopeT();
+        cope.setCopeRadius(UnitHelper.toQuantity(25, mm));
+        bracketParameters.setFeatureCope(cope);
+
+        var bg = new BracketGeometry(bracket);
+        assertEquals(Set.of(), bg.getIssues());
+        var g3 = bg.getBracketGeometry();
+        assertTrue(new Point3d(25, 0, 0).epsilonEquals(g3.p01(), EPS), "p01 " + g3.p01());
+        assertTrue(new Point3d(0, 0, 25).epsilonEquals(g3.p02(), EPS), "p02 " + g3.p02());
+
+        var g2 = bg.getBracketGeometry2D();
+        assertView(bg, new Vector3d(1, 0, 0), new Vector3d(0, 0, 1));
+        assertTransformed(g2.global2localT(), g3.p01(), g2.p01(), "p01");
+        assertTransformed(g2.global2localT(), g3.p02(), g2.p02(), "p02");
+    }
+
+    /**
+     * A free edge radius too small for the free edge is reported, the bracket is still created with a straight edge.
+     */
+    @Test
+    public void test032FreeEdgeRadiusTooSmall() {
+        var mm = UnitHelper.getMilliMeterUnit();
+        var bracket = new Bracket();
+        var bracketParameters = new BracketParameters();
+        bracket.setBracketParameters(bracketParameters);
+
+        bracketParameters.setOrigin(UnitHelper.toPoint(new Point3d(0, 0, 0), mm));
+        bracketParameters.setUDirection(UnitHelper.toVector(new Vector3d(1, 0, 0)));
+        bracketParameters.setVDirection(UnitHelper.toVector(new Vector3d(0, 1, 0)));
+        bracketParameters.setArmLengthU(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setArmLengthV(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setFreeEdgeRadius(UnitHelper.toQuantity(50, mm));
+
+        var bg = new BracketGeometry(bracket);
+        assertEquals(1, bg.getIssues().size(), "issues " + bg.getIssues());
+        assertTrue(bg.getIssues().iterator().next().startsWith("freeEdgeRadius"));
+        assertNotNull(bg.getBracketGeometry());
+        assertNull(bg.getBracketGeometry().p5());
+    }
+
+    /**
+     * The center of the free edge radius lies outside the bracket, so the free edge is concave.
+     */
+    @Test
+    public void test033FreeEdgeRadius() {
+        var mm = UnitHelper.getMilliMeterUnit();
+        var bracket = new Bracket();
+        var bracketParameters = new BracketParameters();
+        bracket.setBracketParameters(bracketParameters);
+
+        bracketParameters.setOrigin(UnitHelper.toPoint(new Point3d(0, 0, 0), mm));
+        bracketParameters.setUDirection(UnitHelper.toVector(new Vector3d(1, 0, 0)));
+        bracketParameters.setVDirection(UnitHelper.toVector(new Vector3d(0, 1, 0)));
+        bracketParameters.setArmLengthU(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setArmLengthV(UnitHelper.toQuantity(200, mm));
+        bracketParameters.setFreeEdgeRadius(UnitHelper.toQuantity(200, mm));
+
+        var bg = new BracketGeometry(bracket);
+        assertEquals(Set.of(), bg.getIssues());
+        var g3 = bg.getBracketGeometry();
+        assertNotNull(g3.p5());
+        // quarter circle: the center is at (200,200)
+        assertTrue(new Point3d(200, 200, 0).epsilonEquals(g3.p5(), EPS), "p5 " + g3.p5());
+        assertEquals(200, g3.p5().distance(g3.p3()), EPS);
+        assertEquals(200, g3.p5().distance(g3.p4()), EPS);
+    }
+
+    /**
+     * Check the convention of the 2D view: the global direction screenRight is drawn to the right (+x), the global
+     * direction screenUp is drawn upwards. As the canvas y-axis points downwards, this is -y. All 2D points are the
+     * transformed 3D points and the bounding box starts at (0,0).
+     */
+    private static void assertView(BracketGeometry bg, Vector3d screenRight, Vector3d screenUp) {
+        final var g3 = bg.getBracketGeometry();
+        final var g2 = bg.getBracketGeometry2D();
+        final var g2l = g2.global2localT();
+
+        var right = new Vector3d(screenRight);
+        g2l.transform(right);
+        assertTrue(right.epsilonEquals(new Vector3d(1, 0, 0), EPS), "right direction " + screenRight + " is drawn as " + right);
+        var up = new Vector3d(screenUp);
+        g2l.transform(up);
+        assertTrue(up.epsilonEquals(new Vector3d(0, -1, 0), EPS), "up direction " + screenUp + " is drawn as " + up);
+
+        assertTransformed(g2l, g3.origin(), g2.origin(), "origin");
+        assertTransformed(g2l, g3.p1(), g2.p1(), "p1");
+        assertTransformed(g2l, g3.p2(), g2.p2(), "p2");
+        assertTransformed(g2l, g3.p3(), g2.p3(), "p3");
+        assertTransformed(g2l, g3.p4(), g2.p4(), "p4");
+
+        var u = new Vector3d(g3.uDirection());
+        g2l.transform(u);
+        assertTrue(u.epsilonEquals(g2.uDirection(), EPS), "uDirection " + u + " vs " + g2.uDirection());
+        var v = new Vector3d(g3.vDirection());
+        g2l.transform(v);
+        assertTrue(v.epsilonEquals(g2.vDirection(), EPS), "vDirection " + v + " vs " + g2.vDirection());
+
+        assertEquals(g3.armLengthU(), g2.origin().distance(g2.p1()), EPS, "u arm length in 2D");
+        assertEquals(g3.armLengthV(), g2.origin().distance(g2.p2()), EPS, "v arm length in 2D");
+
+        double minX = Math.min(g2.origin().x, Math.min(g2.p1().x, g2.p2().x));
+        double minY = Math.min(g2.origin().y, Math.min(g2.p1().y, g2.p2().y));
+        assertEquals(0, minX, EPS, "bounding box starts at x=0");
+        assertEquals(0, minY, EPS, "bounding box starts at y=0");
+    }
+
+    private static void assertTransformed(Matrix4d g2l, Point3d point3D, Point3d point2D, String name) {
+        var p = new Point3d(point3D);
+        g2l.transform(p);
+        assertTrue(p.epsilonEquals(point2D, EPS), name + ": transformed " + p + " vs 2D " + point2D);
+        assertEquals(0, point2D.z, EPS, name + " must be in the drawing plane");
+    }
+
+    private static void assertPoints2D(BracketGeometry.BracketPoints2D g2, double width, double height, Point3d origin, Point3d p1, Point3d p2) {
+        assertEquals(width, g2.width(), EPS, "width");
+        assertEquals(height, g2.height(), EPS, "height");
+        assertTrue(origin.epsilonEquals(g2.origin(), EPS), "origin expected " + origin + " but was " + g2.origin());
+        assertTrue(p1.epsilonEquals(g2.p1(), EPS), "p1 expected " + p1 + " but was " + g2.p1());
+        assertTrue(p2.epsilonEquals(g2.p2(), EPS), "p2 expected " + p2 + " but was " + g2.p2());
+    }
 }

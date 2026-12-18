@@ -21,7 +21,11 @@ import de.cadoculus.ocxviewer.utils.UnitHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.Bracket;
+import org.ocx_schema.v3x.CatalogueBracket;
+import org.ocx_schema.v3x.CatalogueBracketParametersT;
+import org.ocx_schema.v3x.FeatureCopeT;
 import org.ocx_schema.v3x.Point3DT;
+import org.ocx_schema.v3x.TransformationT;
 import org.ocx_schema.v3x.Vector3DT;
 
 import javax.vecmath.Matrix3d;
@@ -60,6 +64,10 @@ import static de.cadoculus.ocxviewer.geom.MainPlane.*;
 public class BracketGeometry {
     private static final Logger LOG = LogManager.getLogger(BracketGeometry.class);
     private final Bracket bracket;
+    // the parameters of the bracket itself or (from 3.3.0) those of the referenced catalogue bracket
+    private CatalogueBracketParametersT parameters;
+    // transforms the catalogue space of a catalogue bracket into model space, null for brackets with own parameters
+    private Matrix4d catalogueToModel;
     private final Set<String> issues = new HashSet<>();
     private BracketPoints3D bracketGeometry;
     private BracketPoints2D bracketGeometry2D;
@@ -99,12 +107,14 @@ public class BracketGeometry {
      */
     private void init() {
 
-        if (bracket.getBracketParameters() == null && bracket.getOuterContour() == null) {
+        initParameters();
+
+        if (parameters == null && bracket.getOuterContour() == null) {
             LOG.warn("Bracket {} ({})has no parameters and no outer contour, cannot calculate geometry.", bracket.getName(), bracket.getGUIDRef());
             issues.add("Both parameters and outer contour are missing.");
         }
 
-        if (bracket.getBracketParameters() != null) {
+        if (parameters != null) {
             initBracketParameters();
 
         }
@@ -117,6 +127,96 @@ public class BracketGeometry {
             initOuterContourGeometry();
         }
 
+    }
+
+    /**
+     * Determine the parameters to use. Until 3.2.0 a bracket has its own BracketParameters. From 3.3.0 on it may
+     * instead reference a CatalogueBracket, whose parameters are defined in the catalogue space and are placed
+     * into model space by the Transformation of the bracket.
+     */
+    private void initParameters() {
+        if (bracket.getBracketParameters() != null) {
+            parameters = bracket.getBracketParameters();
+            return;
+        }
+        if (bracket.getCatalogueBracketRef() == null) {
+            return;
+        }
+
+        var catalogueBracket = getCatalogueBracket(bracket);
+        if (catalogueBracket == null) {
+            issues.add("the referenced catalogue bracket '%s' was not found.".formatted(bracket.getCatalogueBracketRef().getLocalRef()));
+            return;
+        }
+        if (catalogueBracket.getCatalogueBracketParameters() == null) {
+            // the catalogue bracket is defined by its outer contour only, the bracket's own outer contour is used
+            LOG.debug("catalogue bracket {} has no parameters", catalogueBracket.getId());
+            return;
+        }
+        if (bracket.getTransformation() == null) {
+            issues.add("the bracket references the catalogue bracket '%s', but has no Transformation.".formatted(catalogueBracket.getId()));
+            return;
+        }
+        try {
+            catalogueToModel = toMatrix(bracket.getTransformation());
+            parameters = catalogueBracket.getCatalogueBracketParameters();
+        } catch (IllegalArgumentException e) {
+            issues.add("the Transformation is invalid: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get the catalogue bracket referenced by the bracket (from 3.3.0)
+     *
+     * @param bracket the bracket
+     * @return the referenced catalogue bracket or null if there is no (resolved) reference
+     */
+    public static CatalogueBracket getCatalogueBracket(Bracket bracket) {
+        var ref = bracket.getCatalogueBracketRef();
+        if (ref == null) {
+            return null;
+        }
+        if (ref.getLocalRef() instanceof CatalogueBracket catalogueBracket) {
+            return catalogueBracket;
+        }
+        return ref.getReferenced() instanceof CatalogueBracket catalogueBracket ? catalogueBracket : null;
+    }
+
+    /**
+     * Create the matrix for a Transformation, which defines a local orthogonal axis system by its origin,
+     * primary (X) and secondary (Y) axis. The third axis is the cross product of both.
+     *
+     * @param transformation the transformation
+     * @return the matrix transforming local coordinates into model space
+     * @throws IllegalArgumentException if values are missing or the axes are (nearly) parallel
+     */
+    static Matrix4d toMatrix(TransformationT transformation) {
+        if (transformation.getOrigin() == null || transformation.getPrimaryAxis() == null || transformation.getSecondaryAxis() == null) {
+            throw new IllegalArgumentException("origin, primary or secondary axis is missing");
+        }
+        var origin = UnitHelper.toDefaultUnit(transformation.getOrigin());
+        var x = GeomHelper.convert(transformation.getPrimaryAxis());
+        var y = GeomHelper.convert(transformation.getSecondaryAxis());
+        if (x.length() < 1e-6 || y.length() < 1e-6) {
+            throw new IllegalArgumentException("primary or secondary axis has zero length");
+        }
+        x.normalize();
+        var z = new Vector3d();
+        z.cross(x, y);
+        if (z.length() < 1e-6) {
+            throw new IllegalArgumentException("primary and secondary axis are parallel");
+        }
+        z.normalize();
+        // make the secondary axis orthogonal to the primary one
+        y.cross(z, x);
+
+        var matrix = new Matrix4d();
+        matrix.setIdentity();
+        matrix.setColumn(0, x.x, x.y, x.z, 0);
+        matrix.setColumn(1, y.x, y.y, y.z, 0);
+        matrix.setColumn(2, z.x, z.y, z.z, 0);
+        matrix.setColumn(3, origin.x, origin.y, origin.z, 1);
+        return matrix;
     }
 
     private void initOuterContourGeometry() {
@@ -316,8 +416,9 @@ public class BracketGeometry {
         var p32d = new Point3d(p3P.x, p3P.y, 0);
         var p42d = new Point3d(p4P.x, p4P.y, 0);
         var p52d = bracketGeometry.p5 != null ? new Point3d(p5P.x, p5P.y, 0) : null;
-        var p012d = new Point3d(p01P.x, p01P.y, p01P.z);
-        var p022d = new Point3d(p02P.x, p02P.y, p02P.z);
+        // p01 and p02 exist only for brackets with a feature cope
+        var p012d = p01P != null ? new Point3d(p01P.x, p01P.y, 0) : null;
+        var p022d = p02P != null ? new Point3d(p02P.x, p02P.y, 0) : null;
 
         var u2d = new Vector3d(bracketGeometry.uDirection);
         global2local.transform(u2d);
@@ -348,7 +449,7 @@ public class BracketGeometry {
         LOG.debug("initializing bracket geometry for bracket {} ({}) based on parameters", bracket.getName(), bracket.getGUIDRef());
         final var bracketIssues = new HashSet<String>();
 
-        final Point3DT originDT = bracket.getBracketParameters().getOrigin();
+        final Point3DT originDT = parameters.getOrigin();
         var p0 = new Point3d(Double.NaN, Double.NaN, Double.NaN);
         if (originDT == null) {
             bracketIssues.add("origin is missing.");
@@ -356,7 +457,7 @@ public class BracketGeometry {
             p0 = UnitHelper.toDefaultUnit(originDT);
         }
 
-        final Vector3DT uDirectionDT = bracket.getBracketParameters().getUDirection();
+        final Vector3DT uDirectionDT = parameters.getUDirection();
         var uDirection = new Vector3d(Double.NaN, Double.NaN, Double.NaN);
         if (uDirectionDT == null) {
             bracketIssues.add("uDirection is missing.");
@@ -368,14 +469,14 @@ public class BracketGeometry {
             uDirection.normalize();
         }
 
-        final Vector3DT vDirectionDT = bracket.getBracketParameters().getVDirection();
+        final Vector3DT vDirectionDT = parameters.getVDirection();
         var vDirection = new Vector3d(Double.NaN, Double.NaN, Double.NaN);
         if (vDirectionDT == null) {
             bracketIssues.add("vDirectionDT is missing.");
         } else {
             vDirection = GeomHelper.convert(vDirectionDT);
             if (vDirection.length() < 0.5) {
-                bracketIssues.add("vDirection length is too small: %f< 0.5".formatted(uDirection.length()));
+                bracketIssues.add("vDirection length is too small: %f< 0.5".formatted(vDirection.length()));
             }
             vDirection.normalize();
         }
@@ -385,36 +486,44 @@ public class BracketGeometry {
         }
 
 
-        final double armLengthU = bracket.getBracketParameters().getArmLengthU() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getArmLengthU()) : Double.NaN;
+        final double armLengthU = parameters.getArmLengthU() != null ? UnitHelper.toDefaultUnit(parameters.getArmLengthU()) : Double.NaN;
         if (Double.isNaN(armLengthU) || armLengthU < 10) {
             bracketIssues.add("armLengthU is missing or too small: %f< 10".formatted(armLengthU));
         }
 
-        final double armLengthV = bracket.getBracketParameters().getArmLengthV() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getArmLengthV()) : Double.NaN;
+        final double armLengthV = parameters.getArmLengthV() != null ? UnitHelper.toDefaultUnit(parameters.getArmLengthV()) : Double.NaN;
         if (Double.isNaN(armLengthV) || armLengthV < 10) {
             bracketIssues.add("armLengthV is missing or too small: %f< 10".formatted(armLengthV));
         }
 
         // these are optional
-        final double uNose = bracket.getBracketParameters().getUnose() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getUnose()) : 0;
+        final double uNose = parameters.getUnose() != null ? UnitHelper.toDefaultUnit(parameters.getUnose()) : 0;
         if (uNose < 0) {
             bracketIssues.add("uNose is negative: %f".formatted(uNose));
         }
-        final double vNose = bracket.getBracketParameters().getVnose() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getVnose()) : 0;
+        final double vNose = parameters.getVnose() != null ? UnitHelper.toDefaultUnit(parameters.getVnose()) : 0;
         if (vNose < 0) {
             bracketIssues.add("vNose is negative: %f".formatted(vNose));
         }
-        final double freeEdgeRadius = bracket.getBracketParameters().getFreeEdgeRadius() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getFreeEdgeRadius()) : 0;
+        final double freeEdgeRadius = parameters.getFreeEdgeRadius() != null ? UnitHelper.toDefaultUnit(parameters.getFreeEdgeRadius()) : 0;
         if (freeEdgeRadius < 0) {
-            bracketIssues.add("freeEdgeRadius is negative: %f".formatted(vNose));
+            bracketIssues.add("freeEdgeRadius is negative: %f".formatted(freeEdgeRadius));
         }
         double copeRadius = 0;
         double copeLength = 0;
         double copeHeight = 0;
-        if (bracket.getBracketParameters().getFeatureCope() != null) {
-            copeRadius = bracket.getBracketParameters().getFeatureCope().getCopeRadius() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getFeatureCope().getCopeRadius()) : 0.0;
-            copeLength = bracket.getBracketParameters().getFeatureCope().getCopeLength() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getFeatureCope().getCopeLength()) : 0.0;
-            copeHeight = bracket.getBracketParameters().getFeatureCope().getCopeHeight() != null ? UnitHelper.toDefaultUnit(bracket.getBracketParameters().getFeatureCope().getCopeHeight()) : 0.0;
+        // until 3.2.0 a FeatureCope, from 3.3.0 alternatively a BracketCope
+        FeatureCopeT cope = parameters.getFeatureCope();
+        if (cope == null && !parameters.getBracketCopes().isEmpty()) {
+            if (parameters.getBracketCopes().size() > 1) {
+                LOG.warn("bracket {} has #{} BracketCopes, only the first is used", bracket.getId(), parameters.getBracketCopes().size());
+            }
+            cope = parameters.getBracketCopes().getFirst();
+        }
+        if (cope != null) {
+            copeRadius = cope.getCopeRadius() != null ? UnitHelper.toDefaultUnit(cope.getCopeRadius()) : 0.0;
+            copeLength = cope.getCopeLength() != null ? UnitHelper.toDefaultUnit(cope.getCopeLength()) : 0.0;
+            copeHeight = cope.getCopeHeight() != null ? UnitHelper.toDefaultUnit(cope.getCopeHeight()) : 0.0;
             if (copeRadius <=0) {
                 if (copeLength<=0 || copeHeight <=0) {
                     bracketIssues.add("no copeRadius given, expect to get both cope length and height, but got copeLength=%f, copeHeight=%f".formatted(copeLength, copeHeight));
@@ -433,6 +542,14 @@ public class BracketGeometry {
         if (!bracketIssues.isEmpty()) {
             issues.addAll(bracketIssues);
             return;
+        }
+
+        if (catalogueToModel != null) {
+            // the parameters of a catalogue bracket are given in catalogue space. The transformation is rigid,
+            // so it is sufficient to transform the origin and the directions, all other points are derived from them.
+            catalogueToModel.transform(p0);
+            catalogueToModel.transform(uDirection);
+            catalogueToModel.transform(vDirection);
         }
 
         // now calculate the remaining points of the bracket based on the parameters
@@ -485,7 +602,8 @@ public class BracketGeometry {
         Point3d p5 = null;
         if (freeEdgeRadius > 0) {
             if (freeEdgeRadius * 1.42 < p3.distance(p4)) {
-                bracketIssues.add("freeEdgeRadius is too small to fit between p3 and p4: %f < %f".formatted(freeEdgeRadius, p3.distance(p4)));
+                // the parameter check above is done, so report the issue directly. The bracket is drawn with a straight free edge
+                issues.add("freeEdgeRadius %f is too small for the distance %f between p3 and p4, expect at least %f".formatted(freeEdgeRadius, p3.distance(p4), p3.distance(p4) / 1.42));
             } else {
                 // https://math.stackexchange.com/questions/1594340/center-of-arc-with-two-points-radius-and-normal-in-3d
 
@@ -520,12 +638,12 @@ public class BracketGeometry {
             p02 = new Point3d(p0);
             var offsetU = new Vector3d(uDirection);
             offsetU.normalize();
-            offsetU.scale(Double.isNaN(copeRadius) ? copeLength : copeRadius);
+            offsetU.scale(copeRadius > 0 ? copeRadius : copeLength);
             p01.add(offsetU);
 
             var offsetV = new Vector3d(vDirection);
             offsetV.normalize();
-            offsetV.scale(Double.isNaN(copeRadius) ? copeHeight : copeRadius);
+            offsetV.scale(copeRadius > 0 ? copeRadius : copeHeight);
             p02.add(offsetV);
         }
 

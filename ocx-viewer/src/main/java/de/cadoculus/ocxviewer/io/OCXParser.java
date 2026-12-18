@@ -36,6 +36,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.util.Optional;
 
 /**
  * This class provides methods to parse OCX files and resolve the none-standard references
@@ -113,6 +114,10 @@ public class OCXParser {
             throw new IllegalArgumentException("failed to read namespace", exp);
         }
 
+        if (usedNamespace == null) {
+            throw new IllegalArgumentException("Given file declares no OCX namespace on its root element");
+        }
+
         try {
 
             URI usedNamespaceURL = URI.create(usedNamespace.replaceAll("(?<=[^:\\s])(\\/+\\/)", "/"));
@@ -186,10 +191,38 @@ public class OCXParser {
         updateProgress(progress, 1.0);
         updateProgress(status, "Done");
 
-        return new OCXReadResult(usedNamespace, ocxXMLT);
+        var schemaVersion = detectSchemaVersion(usedNamespace, ocxXMLT.getSchemaVersion());
+        return new OCXReadResult(schemaVersion.orElse(OCXSchemaVersion.latest()), schemaVersion.isPresent(),
+                usedNamespace, ocxXMLT);
 
     }
 
+
+    /**
+     * Determine the schema version of a file. The namespace is decisive, the schemaVersion attribute of the
+     * ocxXML element is used as fallback. Unknown versions and a mismatch between both are logged.
+     *
+     * @param namespace          the OCX namespace used in the file
+     * @param schemaVersionAttribute the schemaVersion attribute of the ocxXML element, may be null
+     * @return the detected version or empty, if neither namespace nor attribute denote a supported version
+     */
+    static Optional<OCXSchemaVersion> detectSchemaVersion(String namespace, String schemaVersionAttribute) {
+        var fromNamespace = OCXSchemaVersion.fromNamespace(namespace);
+        var fromAttribute = OCXSchemaVersion.fromDisplayName(schemaVersionAttribute);
+
+        if (fromNamespace.isPresent() && fromAttribute.isPresent() && fromNamespace.get() != fromAttribute.get()) {
+            LOG.warn("the namespace '{}' denotes OCX version {}, but the schemaVersion attribute is '{}', use {}",
+                    namespace, fromNamespace.get(), schemaVersionAttribute, fromNamespace.get());
+        } else if (fromNamespace.isEmpty() && fromAttribute.isPresent()) {
+            LOG.warn("the namespace '{}' denotes no supported OCX version, use the schemaVersion attribute {}",
+                    namespace, fromAttribute.get());
+        } else if (fromNamespace.isEmpty()) {
+            LOG.warn("neither the namespace '{}' nor the schemaVersion attribute '{}' denote a supported OCX version "
+                            + "(supported are {}), assume the latest version {}", namespace, schemaVersionAttribute,
+                    java.util.Arrays.toString(OCXSchemaVersion.values()), OCXSchemaVersion.latest());
+        }
+        return fromNamespace.or(() -> fromAttribute);
+    }
 
     /**
      * The progress property indicates the parsing and link resolution progress of the OCX file.

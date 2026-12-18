@@ -42,6 +42,10 @@ import org.apache.logging.log4j.Logger;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.BarSection;
+import org.ocx_schema.v3x.BarSectionT;
+import org.ocx_schema.v3x.BulbFlat;
+import org.ocx_schema.v3x.HalfRoundBar;
+import org.ocx_schema.v3x.RoundBar;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -131,6 +135,17 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), barSection, "description", String.class);
         gridPane.getRowConstraints().add(new RowConstraints());
+
+        // the catalogue reference was added with 3.2.0
+        if (isInSchema(BarSectionT.class, "catalogueReference")) {
+            label = new Label("Catalogue Reference");
+            label.setTooltip(new Tooltip("A reference to the section in an external catalogue"));
+            gridPane.add(label, 0, row);
+            textField = new TextField();
+            gridPane.add(textField, 1, row++, 3, 1);
+            bindToBean(textField.textProperty(), barSection, "catalogueReference", String.class);
+            gridPane.getRowConstraints().add(new RowConstraints());
+        }
 
         // bar section drawing
         var barLabel = new Label(SectionType.getType(barSection).getName());
@@ -361,10 +376,18 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         int row = 0;
 
-        var label = new Label("Height");
-        dimensionGrid.add(label, 0, row);
-        var group = createAndBind(roundBar.getHeight(), true);
-        dimensionGrid.add(group, 1, row);
+        // until 3.1.0 the size of a round bar was given as height, from 3.2.0 as diameter
+        if (isInSchema(RoundBar.class, "diameter")) {
+            var label = new Label("Diameter");
+            dimensionGrid.add(label, 0, row);
+            var group = createAndBind(roundBar.getDiameter(), true);
+            dimensionGrid.add(group, 1, row);
+        } else {
+            var label = new Label("Height");
+            dimensionGrid.add(label, 0, row);
+            var group = createAndBind(roundBar.getHeight(), true);
+            dimensionGrid.add(group, 1, row);
+        }
 
     }
 
@@ -523,10 +546,23 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         int row = 0;
 
-        var label = new Label("Diameter");
-        dimensionGrid.add(label, 0, row);
-        var group = createAndBind(roundBar.getDiameter(), true);
-        dimensionGrid.add(group, 1, row);
+        // until 3.0.0 the size of a half round bar was given as height and width, from 3.1.0 as diameter
+        if (isInSchema(HalfRoundBar.class, "diameter")) {
+            var label = new Label("Diameter");
+            dimensionGrid.add(label, 0, row);
+            var group = createAndBind(roundBar.getDiameter(), true);
+            dimensionGrid.add(group, 1, row);
+        } else {
+            var label = new Label("Height");
+            dimensionGrid.add(label, 0, row);
+            var group = createAndBind(roundBar.getHeight(), true);
+            dimensionGrid.add(group, 1, row);
+
+            label = new Label("Width");
+            dimensionGrid.add(label, 2, row);
+            group = createAndBind(roundBar.getWidth(), true);
+            dimensionGrid.add(group, 3, row);
+        }
     }
 
     private void createDimsFlatBar() {
@@ -590,6 +626,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         dimensionGrid.add(label, 0, row);
         group = createAndBind(bulbFlat.getBulbAngle(), false);
         dimensionGrid.add(group, 1, row);
+
+        // the width was added with 3.3.0
+        if (isInSchema(BulbFlat.class, "width")) {
+            label = new Label("Width");
+            dimensionGrid.add(label, 2, row);
+            group = createAndBind(bulbFlat.getWidth(), false);
+            dimensionGrid.add(group, 3, row);
+        }
 
     }
 

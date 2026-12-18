@@ -206,6 +206,15 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
         group2 = createAndBind(prince.getSlammingDraughtFullFP(), false);
         gridPane.add(group2, 3, row);
 
+        // ocx:MinimumBallastDraught was added with 3.2.0
+        if (isInSchema(PrincipalParticulars.class, "minimumBallastDraught")) {
+            label = new Label("Minimum Ballast Draught");
+            label.setTooltip(new Tooltip("The minimum Vessel draught in ballast condition."));
+            gridPane.add(label, 0, ++row);
+            group2 = createAndBind(prince.getMinimumBallastDraught(), false);
+            gridPane.add(group2, 1, row);
+        }
+
 
         //-------------
         label = new Label("Heights and Deck Information");

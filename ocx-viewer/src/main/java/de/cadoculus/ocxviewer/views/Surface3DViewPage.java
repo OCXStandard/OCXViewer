@@ -31,6 +31,7 @@ import de.cadoculus.ocxviewer.views.threed.Point3D;
 import de.cadoculus.ocxviewer.views.threed.RadiusDimension3D;
 import de.cadoculus.ocxviewer.views.threed.Sphere3D;
 import de.cadoculus.ocxviewer.utils.CSSUtil;
+import de.cadoculus.ocxviewer.utils.SurfaceHelper;
 import de.cadoculus.ocxviewer.utils.UnitHelper;
 import org.fxyz3d.shapes.composites.PolyLine3D;
 import javafx.geometry.Insets;
@@ -178,7 +179,7 @@ public class Surface3DViewPage extends AbstractDataViewSubPage<org.ocx_schema.v3
         }
 
 
-        final Point3DT origin3DT = plane3DT.getOrigin();
+        final Point3DT origin3DT = SurfaceHelper.getPlaneOrigin(plane3DT);
         var origin = UnitHelper.toDefaultUnit(origin3DT);
         origin.scale(1 / 1000.0);
 

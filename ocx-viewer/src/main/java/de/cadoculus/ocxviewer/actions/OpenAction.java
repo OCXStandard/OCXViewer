@@ -133,6 +133,7 @@ public class OpenAction extends AbstractAction {
                 OcxXMLT ocx = result.ocx();
                 WorkingContext.getInstance().setOCXFile(selectedFile);
                 WorkingContext.getInstance().setTargetNamespace(result.originalNamespace());
+                WorkingContext.getInstance().setSchemaVersion(result.schemaVersion());
                 WorkingContext.getInstance().setOcx(ocx);
 
                 if (LOG.isDebugEnabled()) {

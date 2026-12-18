@@ -24,6 +24,7 @@ import de.cadoculus.ocxviewer.geom.BracketGeometry;
 import de.cadoculus.ocxviewer.geom.GeomHelper;
 import de.cadoculus.ocxviewer.geom.MainPlane;
 import de.cadoculus.ocxviewer.geom.PlaneGeometry;
+import de.cadoculus.ocxviewer.io.ReferenceBaseTImpl;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.CSSRecord;
 import de.cadoculus.ocxviewer.models.WorkingContext;
@@ -47,6 +48,10 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignV;
 import org.ocx_schema.v3x.Bracket;
+import org.ocx_schema.v3x.CatalogueBracket;
+import org.ocx_schema.v3x.IdBaseT;
+import org.ocx_schema.v3x.PlateMaterialRefT;
+import org.ocx_schema.v3x.SupportLimitT;
 
 import javax.vecmath.Matrix4d;
 import javax.vecmath.Point3d;
@@ -54,7 +59,9 @@ import javax.vecmath.Vector3d;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A page displaying information about a Bracket.
@@ -315,7 +322,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             offDir.normalize();
             offDir.scale(4*textHeight);
             drawPoint( gc, viewHoco, bracketGeometry2D.p5(), d, pointLineColour,2,
-                    "%.1f, %.1f, %.1f".formatted(bracketGeometry3D.p5().x, bracketGeometry3D.p2().y,bracketGeometry3D.p2().z),
+                    "(%.1f, %.1f, %.1f)".formatted(bracketGeometry3D.p5().x, bracketGeometry3D.p5().y,bracketGeometry3D.p5().z),
                     textColour,  offDir, dimensionLineColour, 1);
 
         }
@@ -365,11 +372,11 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
         var coosysStart = new Point3d(canvas.getWidth()-offset, canvas.getHeight()-offset,0);
 
-        if ( Math.abs(xVector.x) > 1 || Math.abs(yVector.y) > 1 ) {
+        if ( Math.abs(xVector.x) > 1 || Math.abs(xVector.y) > 1 ) {
             gc.setLineWidth(coosysLineWidth);
             var tipPoint = new Point3d(canvas.getWidth()-offset + xVector.x, canvas.getHeight()-offset + xVector.y,0);
             gc.strokeLine(coosysStart.x, coosysStart.y, tipPoint.x, tipPoint.y);
-            drawLineArrowHead(gc, tipPoint, yVector, 10, cosysColour, coosysLineWidth);
+            drawLineArrowHead(gc, tipPoint, arrowHeadDirection(xVector), 10, cosysColour, coosysLineWidth);
 
             gc.fillText("X", canvas.getWidth()-offset+ xVector.x +10,
                                 canvas.getHeight()-offset + xVector.y+10);
@@ -379,7 +386,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             gc.setLineWidth(coosysLineWidth);
             var tipPoint = new Point3d(canvas.getWidth()-offset + yVector.x,canvas.getHeight()-offset + yVector.y,0);
             gc.strokeLine(coosysStart.x, coosysStart.y,  tipPoint.x, tipPoint.y);
-            drawLineArrowHead(gc, tipPoint, yVector, 10, cosysColour, coosysLineWidth);
+            drawLineArrowHead(gc, tipPoint, arrowHeadDirection(yVector), 10, cosysColour, coosysLineWidth);
 
             gc.fillText("Y", canvas.getWidth()-offset+ yVector.x +10,
                     canvas.getHeight()-offset + yVector.y+10);
@@ -389,15 +396,62 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             gc.setLineWidth(coosysLineWidth);
             var tipPoint = new Point3d(canvas.getWidth()-offset + zVector.x, canvas.getHeight()-offset + zVector.y,0);
             gc.strokeLine(coosysStart.x, coosysStart.y,  tipPoint.x, tipPoint.y);
-            var zInv = new Vector3d(zVector);
-            zInv.negate();
-            drawLineArrowHead(gc, tipPoint, zInv, 10, cosysColour, coosysLineWidth);
+            drawLineArrowHead(gc, tipPoint, arrowHeadDirection(zVector), 10, cosysColour, coosysLineWidth);
 
             gc.fillText("Z", canvas.getWidth()-offset+ zVector.x +10,
                     canvas.getHeight()-offset + zVector.y+10);
         }
 
 
+    }
+
+    /**
+     * The arrow head of {@link #drawLineArrowHead} points along (x, -y) of the given direction, convert a
+     * direction in canvas coordinates accordingly.
+     */
+    private static Vector3d arrowHeadDirection(Vector3d canvasDirection) {
+        return new Vector3d(canvasDirection.x, -canvasDirection.y, 0);
+    }
+
+    /**
+     * Add an approximated circular arc to the current path. The arc runs around the center from the start to the
+     * end point, taking the shorter way. All points are given in the 2D bracket coordinates, start and end have the
+     * same distance to the center.
+     *
+     * @param gc     the graphics context with an open path, whose current point is the start point
+     * @param center the center of the circle
+     * @param start  the start point of the arc
+     * @param end    the end point of the arc
+     */
+    private void lineToArc(GraphicsContext gc, Point3d center, Point3d start, Point3d end) {
+        var a = new Vector3d(start);
+        a.sub(center);
+        var b = new Vector3d(end);
+        b.sub(center);
+        final double radius = a.length();
+        final double angle = a.angle(b);
+        a.normalize();
+        b.normalize();
+
+        // spherical interpolation between both directions, one segment per 3 degrees
+        final int segments = Math.max(2, (int) Math.ceil(Math.toDegrees(angle) / 3.0));
+        final double sinAngle = Math.sin(angle);
+        for (int i = 1; i <= segments; i++) {
+            final double t = (double) i / segments;
+            var p = new Point3d(end);
+            if (sinAngle > 1e-9) {
+                var dir = new Vector3d(a);
+                dir.scale(Math.sin((1 - t) * angle) / sinAngle);
+                var dirB = new Vector3d(b);
+                dirB.scale(Math.sin(t * angle) / sinAngle);
+                dir.add(dirB);
+                dir.scale(radius);
+                p = new Point3d(center);
+                p.add(dir);
+            }
+            viewHoco.transform(p);
+            gc.lineTo(p.x, p.y);
+        }
     }
 
     private void drawBracketDimensions(GraphicsContext gc) {
@@ -516,41 +570,15 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
         if ( bracketGeometry3D.copeRadius() > 0) {
 
+            // the cope is a circular cut-out around the origin, running from p02 on the v-arm to p01 on the u-arm
             var p02 = new Point3d( bracketGeometry2D.p02());
             viewHoco.transform(p02);
             gc.moveTo(p02.x, p02.y);
-
-            var center = new Point3d(bracketGeometry2D.origin());
-            viewHoco.transform(center);
-
-            double radius = p02.distance(center);
-
-            var startDir = new Vector3d(p02);
-            startDir.sub(center);
-
-            LOG.trace("arc center {}, startDir {}, radius {}", center, startDir, radius);
-
-            var startAngle = Math.toDegrees(new Vector3d(1,0,0).angle(startDir));
-            var length = Math.toDegrees( bracketGeometry2D.uDirection().angle( bracketGeometry2D.vDirection()));
-
-            var uDir = new Vector3d(bracketGeometry2D.uDirection());
-            viewHoco.transform(uDir);
-            var vDir = new Vector3d(bracketGeometry2D.vDirection());
-            viewHoco.transform(vDir);
-
-            var cross = new Vector3d();
-            cross.cross(uDir, vDir);
-
-             if ( cross.z < 0) {
-                 length = -length;
-             }
-
-            LOG.trace("start angle {}, length {}", startAngle, length);
-
-            gc.arc(center.x, center.y, radius, radius, startAngle, length);
+            lineToArc(gc, bracketGeometry2D.origin(), bracketGeometry2D.p02(), bracketGeometry2D.p01());
 
 
-        } else if ( bracketGeometry3D.copeHeight() > 0) {
+        } else if ( bracketGeometry2D.p01() != null && bracketGeometry2D.p02() != null) {
+            // a cope given by length and height is drawn as straight cut
             var p02 = new Point3d( bracketGeometry2D.p02());
             viewHoco.transform(p02);
             gc.moveTo(p02.x, p02.y);
@@ -575,31 +603,8 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
 
         if ( bracketGeometry2D.p5() != null) {
-            // calculate in original 2D space
-
-            var center = new Point3d(bracketGeometry2D.p5());
-            var p3p4 = new Vector3d(bracketGeometry2D.p4());
-            p3p4.sub(bracketGeometry2D.p3());
-            p3p4.scale(0.5);
-
-            var pM = new Point3d(bracketGeometry2D.p3());
-            pM.add(p3p4);
-
-            var center2pM = new Vector3d(pM);
-            center2pM.sub(center);
-            center2pM.normalize();
-            center2pM.scale( bracketGeometry3D.freeEdgeRadius());
-
-            var por = new Point3d(center);
-            por.add(center2pM);
-
-            next = new Point3d(bracketGeometry2D.p4());
-            viewHoco.transform(next);
-
-            viewHoco.transform(por);
-            viewHoco.transform(center);
-
-            gc.arcTo(por.x, por.y, next.x,next.y, por.distance(center));
+            // the free edge runs on a circle around p5 from p3 to p4
+            lineToArc(gc, bracketGeometry2D.p5(), bracketGeometry2D.p3(), bracketGeometry2D.p4());
         } else {
             next = new Point3d(bracketGeometry2D.p4());
             viewHoco.transform(next);
@@ -653,167 +658,33 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         //
         // Bracket Parameters
         //
-        Label label ;
+        Label label;
         Label titelLabel;
         int row = 0;
 
-        if (bracket.getBracketParameters() == null) {
+        // until 3.2.0 a bracket has its own parameters, from 3.3.0 on it may reference a catalogue bracket instead
+        var catalogueBracket = BracketGeometry.getCatalogueBracket(bracket);
+        if (bracket.getBracketParameters() != null) {
+            row = addBracketParameters(dimensionGrid, row, bracket.getBracketParameters(), "Bracket Parameters");
+        } else if (bracket.getCatalogueBracketRef() != null) {
+            row = addCatalogueBracket(row, bracket, catalogueBracket);
+        } else if (bracket.getOuterContour() == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
-                    "No Bracket Parameters found in Bracket",
+                    "Neither Bracket Parameters, a Catalogue Bracket nor an Outer Contour found in Bracket",
                     new FontIcon(MaterialDesignA.ALERT)
             );
             warning.getStyleClass().add(Styles.WARNING);
-            dimensionGrid.add(warning, 0, row, 4, 1);
-        } else {
-            titelLabel = new Label("Bracket Parameters");
-            titelLabel.getStyleClass().add(Styles.TITLE_4);
-            dimensionGrid.add(titelLabel, 0, row++, 4, 1);
-            GridPane.setHalignment(titelLabel, HPos.LEFT);
-            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-
-            label = new Label("Origin");
-            label.setTooltip(new Tooltip("The origin or root point of the Bracket"));
-            dimensionGrid.add(label, 0, row);
-
-            var group = createOrRebind(null, bracket.getBracketParameters().getOrigin(), true);
-            dimensionGrid.add(group, 1, row++);
-
-
-            // U
-            label = new Label("U-Arm Length");
-            label.setTooltip(new Tooltip("The bracket's U arm length"));
-            dimensionGrid.add(label, 0, row);
-
-            group = createOrRebind(null, bracket.getBracketParameters().getArmLengthU(), true);
-            dimensionGrid.add(group, 1, row);
-
-            label = new Label("U-Direction");
-            label.setTooltip(new Tooltip("Local U-direction of the Bracket"));
-            dimensionGrid.add(label, 2, row);
-
-            group = createOrRebind(null, bracket.getBracketParameters().getUDirection(), true);
-            dimensionGrid.add(group, 3, row++);
-
-            // V
-            label = new Label("V-Arm Length");
-            label.setTooltip(new Tooltip("The bracket's V arm length"));
-            dimensionGrid.add(label, 0, row);
-
-            group = createOrRebind(null, bracket.getBracketParameters().getArmLengthV(), true);
-            dimensionGrid.add(group, 1, row);
-
-            label = new Label("V-Direction");
-            label.setTooltip(new Tooltip("Local V-direction of the Bracket"));
-            dimensionGrid.add(label, 2, row);
-
-            group = createOrRebind(null, bracket.getBracketParameters().getVDirection(), true);
-            dimensionGrid.add(group, 3, row++);
-
-
-            // Nose
-            label = new Label("U Nose");
-            label.setTooltip(new Tooltip("The bracket nose depth at the local U end of the bracket. "));
-            dimensionGrid.add(label, 0, row);
-            group = createAndBind(bracket.getBracketParameters().getUnose(), false);
-            dimensionGrid.add(group, 1, row);
-
-            label = new Label("V Nose");
-            label.setTooltip(new Tooltip("The bracket nose depth at the local V end of the bracket. "));
-            dimensionGrid.add(label, 2, row);
-            group = createAndBind(bracket.getBracketParameters().getUnose(), false);
-            dimensionGrid.add(group, 3, row++);
-
-            label = new Label("Free Edge Radius");
-            label.setTooltip(new Tooltip("??"));
-            dimensionGrid.add(label, 0, row);
-            group = createAndBind(bracket.getBracketParameters().getFreeEdgeRadius(), false);
-            dimensionGrid.add(group, 1, row++);
-
-            if ( bracket.getBracketParameters().getFeatureCope() != null ) {
-
-                titelLabel = new Label("Feature Cope");
-                titelLabel.getStyleClass().add(Styles.TITLE_4);
-                dimensionGrid.add(titelLabel, 0, row++, 4, 1);
-                GridPane.setHalignment(titelLabel, HPos.LEFT);
-                GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-                label = new Label("Cope Radius");
-                label.setTooltip(new Tooltip("The length of the cope measured along the stiffener trace-line (X-axis)  from the end of the stiffener to the centre of the cope radius."));
-                dimensionGrid.add(label, 0, row);
-                group = createAndBind(bracket.getBracketParameters().getFeatureCope().getCopeRadius(), true);
-                dimensionGrid.add(group, 1, row++);
-
-                label = new Label("Cope Length");
-                label.setTooltip(new Tooltip("The length of the cope measured along the stiffener trace-line (X-axis)  from the end of the stiffener to the centre of the cope radius."));
-                dimensionGrid.add(label, 0, row);
-                group = createAndBind(bracket.getBracketParameters().getFeatureCope().getCopeLength(), false);
-                dimensionGrid.add(group, 1, row);
-
-                label = new Label("Cope Height");
-                label.setTooltip(new Tooltip("The height of the cope measured along the cross section local V-direction from the root point to the centre of the cope radius."));
-                dimensionGrid.add(label, 2, row);
-                group = createAndBind(bracket.getBracketParameters().getFeatureCope().getCopeHeight(), false);
-                dimensionGrid.add(group, 3, row++);
-            }
-
-            if ( bracket.getBracketParameters().getFlangeEdgeReinforcement() != null ) {
-                titelLabel = new Label("Flange Edge Reinforcement");
-                titelLabel.setTooltip(new Tooltip("Bracket flange edge reinforcement parameters."));
-                titelLabel.getStyleClass().add(Styles.TITLE_4);
-                dimensionGrid.add(titelLabel, 0, row++, 4, 1);
-                GridPane.setHalignment(titelLabel, HPos.LEFT);
-                GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-                label = new Label("Flange Width");
-                label.setTooltip(new Tooltip("The width of the bracket flange edge reinforcement."));
-                dimensionGrid.add(label, 0, row);
-                group = createAndBind(bracket.getBracketParameters().getFlangeEdgeReinforcement().getFlangeWidth(), false);
-                dimensionGrid.add(group, 1, row++);
-
-                label = new Label("Radius");
-                label.setTooltip(new Tooltip("The bend radius of the transition zone between bracket web and bracket flange."));
-                dimensionGrid.add(label, 2, row);
-                group = createAndBind(bracket.getBracketParameters().getFlangeEdgeReinforcement().getRadius(), false);
-                dimensionGrid.add(group, 3, row++);
-            }
-
-
+            dimensionGrid.add(warning, 0, row++, 4, 1);
         }
 
-        // Physical Properties
-        if (bracket.getPhysicalProperties() == null) {
-            var warning = new atlantafx.base.controls.Message(
-                    "Warning",
-                    "Not Physical Properties found in Stiffener",
-                    new FontIcon(MaterialDesignA.ALERT)
-            );
-            warning.getStyleClass().add(Styles.WARNING);
-            dimensionGrid.add(warning, 0, row, 4, 1);
-        } else {
-            titelLabel = new Label("Physical Properties");
-            titelLabel.getStyleClass().add(Styles.TITLE_4);
-            dimensionGrid.add(titelLabel, 0, row++, 4, 1);
-            GridPane.setHalignment(titelLabel, HPos.LEFT);
-            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-
-            label = new Label("Weight");
-            label.setTooltip(new Tooltip("The bracket's weight"));
-            dimensionGrid.add(label, 0, row);
-
-            var group = createOrRebind(null, bracket.getPhysicalProperties().getDryWeight(), true);
-            dimensionGrid.add(group, 1, row++);
-
-            label = new Label("Center of Gravity");
-            label.setTooltip(new Tooltip("The bracket's COG"));
-            dimensionGrid.add(label, 0, row);
-
-            group = createOrRebind(null, bracket.getPhysicalProperties().getCenterOfGravity(), true);
-            dimensionGrid.add(group, 1, row++);
-
+        // the support limits were added with 3.3.0
+        if (isInSchema(Bracket.class, "support1Limit")) {
+            row = addSupportLimits(row, bracket);
         }
+
+        // Physical Properties until 3.1.0, mass properties from 3.2.0
+        row = addMassProperties(dimensionGrid, row, bracket, "bracket");
 
         // Material
         titelLabel = new Label("Bracket Material");
@@ -850,6 +721,14 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             dimensionGrid.add(label, 2, row);
             group1 = createAndBind(bracket.getOffset(), true);
             dimensionGrid.add(group1, 3, row++);
+
+            // renewal thickness was added with 3.2.0
+            if (isInSchema(PlateMaterialRefT.class, "renewalThickness")) {
+                label = new Label("Renewal Thickness");
+                label.setTooltip(new Tooltip("The thickness at which the bracket must be renewed"));
+                dimensionGrid.add(label, 0, row);
+                dimensionGrid.add(createAndBind(bracket.getPlateMaterial().getRenewalThickness(), false), 1, row++);
+            }
 
 
             label = new Label("Material Quality");
@@ -901,6 +780,140 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         });
 
         return tab;
+    }
+
+
+    /**
+     * Add the reference to the catalogue bracket, the transformation into model space and the parameters
+     * of the catalogue bracket (from 3.3.0).
+     *
+     * @param row              the first row to use
+     * @param bracket          the bracket
+     * @param catalogueBracket the referenced catalogue bracket, null if the reference could not be resolved
+     * @return the next free row
+     */
+    private int addCatalogueBracket(int row, Bracket bracket, CatalogueBracket catalogueBracket) {
+        addSectionTitle(dimensionGrid, row++, "Catalogue Bracket");
+
+        var label = new Label("Catalogue Bracket");
+        label.setTooltip(new Tooltip("The standard bracket from the bracket catalogue"));
+        dimensionGrid.add(label, 0, row);
+        if (catalogueBracket == null) {
+            var naLabel = new Label("failed to resolve the CatalogueBracketRef '" + bracket.getCatalogueBracketRef().getLocalRef()
+                    + "' / GUIDRef '" + bracket.getCatalogueBracketRef().getGUIDRef() + "'");
+            naLabel.getStyleClass().add(Styles.WARNING);
+            dimensionGrid.add(naLabel, 1, row++, 3, 1);
+            return row;
+        }
+        var link = new Hyperlink("Catalogue Bracket «" + catalogueBracket.getId() + "»");
+        link.setTooltip(new Tooltip("Goto Catalogue Bracket"));
+        link.setOnAction(e -> {
+            var robert = new ArrayList<>(getBreadcrumbs());
+            robert.add(new BreadcrumbRecord(catalogueBracket.getId(), CatalogueBracketPage.class, null, catalogueBracket));
+            DefaultEventBus.getInstance().publish(new SelectionEvent(robert));
+        });
+        dimensionGrid.add(link, 1, row++);
+
+        var transformation = bracket.getTransformation();
+        if (transformation == null) {
+            var warning = new atlantafx.base.controls.Message(
+                    "Warning",
+                    "No Transformation found, the catalogue bracket cannot be placed in model space",
+                    new FontIcon(MaterialDesignA.ALERT)
+            );
+            warning.getStyleClass().add(Styles.WARNING);
+            dimensionGrid.add(warning, 0, row++, 4, 1);
+        } else {
+            label = new Label("Origin");
+            label.setTooltip(new Tooltip("The origin of the bracket plane in model space"));
+            dimensionGrid.add(label, 0, row);
+            dimensionGrid.add(createOrRebind(null, transformation.getOrigin(), true), 1, row++);
+
+            label = new Label("Primary Axis");
+            label.setTooltip(new Tooltip("The local X (U) axis of the catalogue bracket in model space"));
+            dimensionGrid.add(label, 0, row);
+            dimensionGrid.add(createOrRebind(null, transformation.getPrimaryAxis(), true), 1, row);
+
+            label = new Label("Secondary Axis");
+            label.setTooltip(new Tooltip("The local Y (V) axis of the catalogue bracket in model space"));
+            dimensionGrid.add(label, 2, row);
+            dimensionGrid.add(createOrRebind(null, transformation.getSecondaryAxis(), true), 3, row++);
+        }
+
+        if (catalogueBracket.getCatalogueBracketParameters() != null) {
+            row = addBracketParameters(dimensionGrid, row, catalogueBracket.getCatalogueBracketParameters(),
+                    "Catalogue Bracket Parameters (catalogue space)");
+        }
+        return row;
+    }
+
+    /**
+     * Add the ordered support limits, i.e. the bracket sides and what they are connected to (from 3.3.0).
+     *
+     * @param row     the first row to use
+     * @param bracket the bracket
+     * @return the next free row
+     */
+    private int addSupportLimits(int row, Bracket bracket) {
+        var limits = new SupportLimitT[]{bracket.getSupport1Limit(), bracket.getSupport2Limit(),
+                bracket.getSupport3Limit(), bracket.getSupport4Limit(), bracket.getSupport5Limit()};
+        if (Arrays.stream(limits).allMatch(Objects::isNull)) {
+            return row;
+        }
+        addSectionTitle(dimensionGrid, row++, "Support Limits");
+
+        for (int i = 0; i < limits.length; i++) {
+            var limit = limits[i];
+            if (limit == null) {
+                continue;
+            }
+            var label = new Label("Support " + (i + 1));
+            label.setTooltip(new Tooltip("The connected object or free edge of bracket side " + (i + 1)));
+            dimensionGrid.add(label, 0, row);
+            dimensionGrid.add(createSupportLimitNode(limit), 1, row);
+
+            if (limit.getLapDistance() != null) {
+                label = new Label("Lap Distance");
+                label.setTooltip(new Tooltip("The lap distance of the bracket to the supporting object"));
+                dimensionGrid.add(label, 2, row);
+                dimensionGrid.add(createAndBind(limit.getLapDistance(), false), 3, row);
+            }
+            row++;
+        }
+        return row;
+    }
+
+    private javafx.scene.Node createSupportLimitNode(SupportLimitT limit) {
+        if (limit.getFreeEdgeCurve3D() != null) {
+            return new Label("Free Edge");
+        }
+        ReferenceBaseTImpl ref = null;
+        String type = null;
+        if (limit.getPanelRef() != null) {
+            ref = limit.getPanelRef();
+            type = "Panel";
+        } else if (limit.getPlateRef() != null) {
+            ref = limit.getPlateRef();
+            type = "Plate";
+        } else if (limit.getStiffenerRef() != null) {
+            ref = limit.getStiffenerRef();
+            type = "Stiffener";
+        } else if (limit.getEdgeReinforcementRef() != null) {
+            ref = limit.getEdgeReinforcementRef();
+            type = "EdgeReinforcement";
+        } else if (limit.getPillarRef() != null) {
+            ref = limit.getPillarRef();
+            type = "Pillar";
+        } else if (limit.getBracketRef() != null) {
+            ref = limit.getBracketRef();
+            type = "Bracket";
+        }
+        if (ref == null) {
+            var naLabel = new Label("no supporting object given");
+            naLabel.getStyleClass().add(Styles.WARNING);
+            return naLabel;
+        }
+        return createReferenceNode(ref, type);
     }
 
     private Tab createSketchTab() {

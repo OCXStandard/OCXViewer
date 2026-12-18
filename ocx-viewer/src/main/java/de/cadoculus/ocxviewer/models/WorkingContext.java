@@ -17,6 +17,7 @@ package de.cadoculus.ocxviewer.models;
 
 import de.cadoculus.ocxviewer.MainController;
 import de.cadoculus.ocxviewer.OCXViewerApplication;
+import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Scene;
@@ -47,6 +48,7 @@ public class WorkingContext {
     private Vessel vessel;
     private Scene mainScene;
     private String targetNamespace;
+    private OCXSchemaVersion schemaVersion;
     private BooleanProperty darkMode = new SimpleBooleanProperty(false);
     private MainController mainController;
 
@@ -194,6 +196,25 @@ public class WorkingContext {
 
     public void setTargetNamespace(String s) {
         this.targetNamespace = s;
+    }
+
+    /**
+     * Set the schema version of the loaded OCX file, as detected by the parser.
+     *
+     * @param schemaVersion the schema version of the loaded file
+     */
+    public void setSchemaVersion(OCXSchemaVersion schemaVersion) {
+        this.schemaVersion = schemaVersion;
+    }
+
+    /**
+     * Get the schema version of the loaded OCX file, as detected by the parser.
+     * If no file is loaded, the latest version is assumed, so all available information is shown.
+     *
+     * @return the schema version of the loaded file, never null
+     */
+    public OCXSchemaVersion getSchemaVersion() {
+        return schemaVersion != null ? schemaVersion : OCXSchemaVersion.latest();
     }
 
     public String getTargetNamespace() {

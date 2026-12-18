@@ -78,7 +78,9 @@ public class SchemaCheckDialogue {
         browseButton.setOnAction(e -> chooseFile());
 
         versionCombo.getItems().addAll(OCXSchemaVersion.values());
-        versionCombo.setValue(OCXSchemaVersion.V310);
+        // preselect the version of the loaded file (or the latest), it is replaced by the detected version of a chosen file
+        versionCombo.setValue(WorkingContext.getInstance().getOcx() != null
+                ? WorkingContext.getInstance().getSchemaVersion() : OCXSchemaVersion.latest());
         versionCombo.setCellFactory(cb -> new ListCell<>() {
             @Override
             protected void updateItem(OCXSchemaVersion item, boolean empty) {

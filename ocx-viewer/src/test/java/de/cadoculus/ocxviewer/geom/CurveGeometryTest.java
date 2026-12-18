@@ -229,7 +229,7 @@ class CurveGeometryTest {
         var plateO = panelO.get().getComposedOf().getPlates().stream().filter(testPlate -> "nplcid16".equals(testPlate.getId())).findFirst();
         assertTrue(plateO.isPresent(), "found plate nplcid16");
 
-        final Curve3DT curve3DT = plateO.get().getOuterContour().getCurve3Ds().getFirst().getValue();
+        final Curve3DT curve3DT = plateO.get().getOuterContours().getFirst().getCurve3Ds().getFirst().getValue();
         assertEquals("nplcid19", curve3DT.getId(), "found curver nplcid19");
         assertEquals(CompositeCurve3DT.class, curve3DT.getClass(), "found CompositeCurve3DT nplcid19");
 

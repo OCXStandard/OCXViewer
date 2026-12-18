@@ -21,6 +21,7 @@ import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.utils.MaterialHelper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -37,14 +38,16 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 import org.ocx_schema.v3x.ClassCatalogue;
-import org.ocx_schema.v3x.Material;
 import org.ocx_schema.v3x.MaterialCatalogue;
+import org.ocx_schema.v3x.NamedEntityT;
 import org.ocx_schema.v3x.OcxXMLT;
 
 import java.util.ArrayList;
 
 /**
- * This class displays the materials contained in the OCX file
+ * This class displays the materials contained in the OCX file.
+ * These are the old style Materials (until schema version 3.1.0) and the MetallicMaterials like Steel and Aluminium
+ * (from schema version 3.2.0).
  *
  * @author Carsten Zerbst
  */
@@ -53,8 +56,8 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
     private static final Logger LOG = LogManager.getLogger(MaterialCataloguePage.class);
 
 
-    private final ObservableList<Material> materials = FXCollections.observableArrayList();
-    private final FilteredList<Material> filteredMaterials = new FilteredList<>(materials, p -> true);
+    private final ObservableList<NamedEntityT> materials = FXCollections.observableArrayList();
+    private final FilteredList<NamedEntityT> filteredMaterials = new FilteredList<>(materials, p -> true);
 
     public MaterialCataloguePage() {
         super(NAME);
@@ -92,27 +95,32 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
         });
 
         // the columns
-        var tableColumn1 = new TableColumn<Material, Material>("ID");
+        var tableColumn1 = new TableColumn<NamedEntityT, NamedEntityT>("ID");
         tableColumn1.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         tableColumn1.setCellFactory(createHyperlinkCellfactory(this::selectedMaterial));
 
-        var tableColumn2 = new TableColumn<Material, String>("GUID");
+        var tableColumn2 = new TableColumn<NamedEntityT, String>("GUID");
         tableColumn2.setCellValueFactory(
-                c -> new SimpleStringProperty(c.getValue().getGUIDRef())
+                c -> new SimpleStringProperty(MaterialHelper.getGUIDRef(c.getValue()))
         );
 
-        var tableColumn3 = new TableColumn<Material, String>("Name");
+        var tableColumn3 = new TableColumn<NamedEntityT, String>("Name");
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        var tableColumn4 = new TableColumn<Material, String>("Grade");
+        var tableColumn4 = new TableColumn<NamedEntityT, String>("Type");
         tableColumn4.setCellValueFactory(
-                c -> new SimpleStringProperty(c.getValue().getGrade())
+                c -> new SimpleStringProperty(MaterialHelper.getTypeName(c.getValue()))
+        );
+
+        var tableColumn5 = new TableColumn<NamedEntityT, String>("Grade / Alloy");
+        tableColumn5.setCellValueFactory(
+                c -> new SimpleStringProperty(MaterialHelper.getGradeOrAlloy(c.getValue()))
         );
 
         // the table itself
-        TableView<Material> table = new TableView<>(filteredMaterials);
-        table.getColumns().setAll(tableColumn1, tableColumn2, tableColumn3, tableColumn4);
+        TableView<NamedEntityT> table = new TableView<>(filteredMaterials);
+        table.getColumns().setAll(tableColumn1, tableColumn2, tableColumn3, tableColumn4, tableColumn5);
         table.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN
         );
@@ -152,8 +160,8 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
             WorkingContext.getInstance().getOcx().getClassCatalogue().setMaterialCatalogue(new MaterialCatalogue());
         }
 
-        if (ocx.getClassCatalogue().getMaterialCatalogue().getMaterials() == null ||
-                ocx.getClassCatalogue().getMaterialCatalogue().getMaterials().isEmpty()) {
+        var allMaterials = MaterialHelper.getAllMaterials(ocx.getClassCatalogue().getMaterialCatalogue());
+        if (allMaterials.isEmpty()) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No Material found in /ocx:ocxXML/ocx:ClassCatalogue/ocx:MaterialCatalogue !",
@@ -163,14 +171,10 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
             var warningIcon = new FontIcon(MaterialDesignA.ALERT);
             warningIcon.getStyleClass().add(Styles.WARNING);
             vbox.getChildren().add(warning);
-
-            WorkingContext.getInstance().getOcx().getClassCatalogue().setMaterialCatalogue(new MaterialCatalogue());
         }
 
-        if (ocx.getClassCatalogue().getMaterialCatalogue().getMaterials() != null) {
-            materials.addAll(ocx.getClassCatalogue().getMaterialCatalogue().getMaterials());
-            LOG.debug("found #{} materials", materials.size());
-        }
+        materials.addAll(allMaterials);
+        LOG.debug("found #{} materials", materials.size());
 
         vbox.getChildren().add(table);
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -178,7 +182,7 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
 
     }
 
-    private void selectedMaterial(Material selected) {
+    private void selectedMaterial(NamedEntityT selected) {
         LOG.debug("selected material {}", selected);
         if (selected == null) {
             // no change

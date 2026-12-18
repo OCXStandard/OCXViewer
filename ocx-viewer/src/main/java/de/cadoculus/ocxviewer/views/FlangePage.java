@@ -22,22 +22,22 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 
 /**
- * A page displaying information about a Stiffener.
+ * A page displaying information about an EdgeReinforcement (not implemented yet).
  * The StiffnerPage is not intended to be navigated directly, but rather as a logical child.
  *
  * @author Carsten Zerbst
  */
-public class FlangePage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Stiffener> {
-    public static final String NAME = "Stiffener";
+public class FlangePage extends AbstractDataViewSubPage<org.ocx_schema.v3x.EdgeReinforcement> {
+    public static final String NAME = "Edge Reinforcement";
     private static final Logger LOG = LogManager.getLogger(FlangePage.class);
 
-    public FlangePage(org.ocx_schema.v3x.Stiffener stiffener, Page parent) {
-        super(stiffener, parent, "Stiffener «" + stiffener.getId() + "»");
+    public FlangePage(org.ocx_schema.v3x.EdgeReinforcement edgeReinforcement, Page parent) {
+        super(edgeReinforcement, parent, "Edge Reinforcement «" + edgeReinforcement.getId() + "»");
 
         // now we can build the page
         final var bcs = getBreadcrumbs();
 
-        createTitle(bcs, getName(), "Information about an OCX Stiffener");
+        createTitle(bcs, getName(), "Information about an OCX Edge Reinforcement");
 
         var warning = new atlantafx.base.controls.Message(
                 "Warning",

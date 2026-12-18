@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.prostep.openpdm</groupId>
         <artifactId>OCXViewer-parent</artifactId>
-        <version>0.4.0-SNAPSHOT</version>
+        <version>0.5.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>OCXViewer</artifactId>
@@ -208,7 +208,7 @@
                                  (SchemaCheckAction) and must not be compiled by XJC. -->
                             <schemaDirectory>src/main/resources</schemaDirectory>
                             <schemaIncludes>
-                                <include>xsds/OCX_Schema_merged_31and32.xsd</include>
+                                <include>xsds/OCX_Schema_merged_33.xsd</include>
                             </schemaIncludes>
                             <args>
                                 <arg>-Xannotate</arg>
@@ -307,6 +307,16 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <!-- compile the tests on the classpath, they are not part of the ocxviewer module -->
+                        <id>default-testCompile</id>
+                        <goals>
+                            <goal>testCompile</goal>
+                        </goals>
+                        <configuration>
+                            <useModulePath>false</useModulePath>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>generate-log4j-plugin-descriptor</id>
                         <goals>
                             <goal>compile</goal>
@@ -338,7 +348,8 @@
                 <configuration>
                     <!--  allow to use unnamed modules -->
                     <useModulePath>false</useModulePath>
-                    <workingDirectory>${java.io.tmpdir}</workingDirectory>
+                    <!-- the tests read their test files from data/ in the repository root -->
+                    <workingDirectory>${project.basedir}/..</workingDirectory>
                 </configuration>
             </plugin>
             <plugin>

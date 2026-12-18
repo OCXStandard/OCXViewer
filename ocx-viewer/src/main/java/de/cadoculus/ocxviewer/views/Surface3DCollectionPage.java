@@ -26,6 +26,7 @@ import de.cadoculus.ocxviewer.models.ObjectType;
 import de.cadoculus.ocxviewer.models.TargetType;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import de.cadoculus.ocxviewer.utils.CSSUtil;
+import de.cadoculus.ocxviewer.utils.SurfaceHelper;
 import de.cadoculus.ocxviewer.utils.ColourManager;
 import de.cadoculus.ocxviewer.utils.UnitHelper;
 import jakarta.xml.bind.JAXBElement;
@@ -226,8 +227,9 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
             }
 
             // If there's a FaceBoundaryCurve, render it as a boundary line
-            if (surface.getFaceBoundaryCurve() != null) {
-                var boundaryPoints = renderFaceBoundaryCurve(surface.getFaceBoundaryCurve(), surface.getId());
+            // FaceBoundaryCurve may occur several times since schema 3.2.0
+            for (var faceBoundaryCurve : surface.getFaceBoundaryCurves()) {
+                var boundaryPoints = renderFaceBoundaryCurve(faceBoundaryCurve, surface.getId());
                 if (!boundaryPoints.isEmpty()) {
                     allBounds.addAll(boundaryPoints);
                 }
@@ -500,10 +502,12 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
             });
             surfaceGroup.getChildren().add(meshView);
 
-            if (showBoundary && nurbsSurface.getFaceBoundaryCurve() != null) {
-                var boundaryPoints = renderFaceBoundaryCurve(nurbsSurface.getFaceBoundaryCurve(), nurbsSurface.getId());
-                if (limitSurfacesByBoundary && !boundaryPoints.isEmpty()) {
-                    LOG.debug("Boundary limiting requested for {} but clipping is not yet implemented; rendering surface mesh and boundary overlay.", nurbsSurface.getId());
+            if (showBoundary) {
+                for (var faceBoundaryCurve : nurbsSurface.getFaceBoundaryCurves()) {
+                    var boundaryPoints = renderFaceBoundaryCurve(faceBoundaryCurve, nurbsSurface.getId());
+                    if (limitSurfacesByBoundary && !boundaryPoints.isEmpty()) {
+                        LOG.debug("Boundary limiting requested for {} but clipping is not yet implemented; rendering surface mesh and boundary overlay.", nurbsSurface.getId());
+                    }
                 }
             }
 
@@ -751,8 +755,10 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
             });
             surfaceGroup.getChildren().add(meshView);
 
-            if (showBoundary && extrudedSurface.getFaceBoundaryCurve() != null) {
-                renderFaceBoundaryCurve(extrudedSurface.getFaceBoundaryCurve(), extrudedSurface.getId());
+            if (showBoundary) {
+                for (var faceBoundaryCurve : extrudedSurface.getFaceBoundaryCurves()) {
+                    renderFaceBoundaryCurve(faceBoundaryCurve, extrudedSurface.getId());
+                }
             }
 
             var baseCurvePoints = new ArrayList<Point3d>(meshBasePolygon);
@@ -802,11 +808,16 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
             var normal = new Vector3d(normal3DT.getDirections().get(0), normal3DT.getDirections().get(1), normal3DT.getDirections().get(2));
             normal.normalize();
 
-            final Point3DT origin3DT = plane.getOrigin();
+            final Point3DT origin3DT = SurfaceHelper.getPlaneOrigin(plane);
             var origin = UnitHelper.toDefaultUnit(origin3DT);
             origin.scale(1 / 1000.0);
 
-            var boundary = plane.getFaceBoundaryCurve();
+            // FaceBoundaryCurve may occur several times since schema 3.2.0, the planar mesh uses the first one
+            var boundaries = plane.getFaceBoundaryCurves();
+            if (boundaries.size() > 1) {
+                LOG.debug("Plane {} has #{} FaceBoundaryCurves, using the first one for the planar mesh", plane.getId(), boundaries.size());
+            }
+            var boundary = boundaries.isEmpty() ? null : boundaries.get(0);
             if (boundary != null) {
                 var boundaryPoints = extractFaceBoundaryCurvePoints(boundary, plane.getId());
                 var boundaryMesh = createPlanarBoundaryMesh(boundaryPoints, normal);

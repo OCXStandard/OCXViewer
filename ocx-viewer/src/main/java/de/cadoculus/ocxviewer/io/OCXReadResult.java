@@ -18,9 +18,16 @@ package de.cadoculus.ocxviewer.io;
 import org.ocx_schema.v3x.OcxXMLT;
 
 /**
- * Result of reading an OCX file, containing the original namespace and the parsed OcxXMLT object.
+ * Result of reading an OCX file, containing the detected schema version, the original namespace and the parsed
+ * OcxXMLT object.
  *
+ * @param schemaVersion     the schema version of the file, never null. If the version could not be detected,
+ *                          the latest version is assumed, so all available information is shown
+ * @param versionDetected   true if the schema version was detected from the namespace or the schemaVersion attribute
+ * @param originalNamespace the OCX namespace used in the file
+ * @param ocx               the parsed OCX document
  * @author Carsten Zerbst
  */
-public record OCXReadResult(String originalNamespace, OcxXMLT ocx) {
+public record OCXReadResult(OCXSchemaVersion schemaVersion, boolean versionDetected, String originalNamespace,
+                            OcxXMLT ocx) {
 }

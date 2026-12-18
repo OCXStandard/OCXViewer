@@ -99,6 +99,7 @@ class SchemaValidatorTest {
         assertTrue(OCXSchemaVersion.V300.isAvailable(), "v300 XSD is bundled");
         assertTrue(OCXSchemaVersion.V310.isAvailable(), "v310 XSD is bundled");
         assertTrue(OCXSchemaVersion.V320.isAvailable(), "v320 XSD is bundled");
+        assertTrue(OCXSchemaVersion.V330.isAvailable(), "v330 XSD is bundled");
     }
 
     @Test
@@ -107,9 +108,13 @@ class SchemaValidatorTest {
                 OCXSchemaVersion.fromNamespace(V310_NAMESPACE));
         assertEquals(Optional.of(OCXSchemaVersion.V300),
                 OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V300//OCX_Schema.xsd"));
-        // rc-style suffix: the V320 namespace segment is "V320rc6"
+        // rc-style suffix: the released 3.2.0 schema still uses the namespace segment "V320rc6"
         assertEquals(Optional.of(OCXSchemaVersion.V320),
-                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V320rc6//OCX_Schema_rc6.xsd"));
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V320rc6//OCX_Schema.xsd"));
+        assertEquals(Optional.of(OCXSchemaVersion.V320),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V320//OCX_Schema.xsd"));
+        assertEquals(Optional.of(OCXSchemaVersion.V330),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V330//OCX_Schema.xsd"));
         assertTrue(OCXSchemaVersion.fromNamespace(null).isEmpty());
         assertTrue(OCXSchemaVersion.fromNamespace("urn:something:else").isEmpty());
     }

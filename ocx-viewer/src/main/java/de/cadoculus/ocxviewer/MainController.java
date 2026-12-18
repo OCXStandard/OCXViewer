@@ -177,6 +177,7 @@ public class MainController {
             viewInitialized = true;
         }
         // this is called on every file open
+        navigationTree.updateForSchemaVersion(WorkingContext.getInstance().getSchemaVersion());
         initializeDataViews();
     }
 

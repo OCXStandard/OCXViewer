@@ -347,10 +347,11 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        var tableColumn4 = new TableColumn<Bracket, Pair<Bracket, Material>>("Material");
+        var tableColumn4 = new TableColumn<Bracket, Pair<Bracket, IdBaseT>>("Material");
         tableColumn4.setCellValueFactory(
                 cell -> new SimpleObjectProperty<>(
-                        new Pair<>(cell.getValue(), (Material) cell.getValue().getPlateMaterial().getReferenced()))
+                        // either a Material or a MetallicMaterial, null if unresolved
+                        new Pair<>(cell.getValue(), cell.getValue().getPlateMaterial() == null ? null : cell.getValue().getPlateMaterial().getReferenced()))
         );
         tableColumn4.setCellFactory(createHyperlinkCellfactory(selected -> {
             LOG.debug("selected material pair {}", selected);
@@ -360,6 +361,10 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
             }
             var bracket = selected.getKey();
             var material = selected.getValue();
+            if (material == null) {
+                LOG.warn("the material reference is not resolved");
+                return;
+            }
 
             var robert = new ArrayList<>(getBreadcrumbs());
             robert.add(new BreadcrumbRecord(bracket.getId(), BracketPage.class, null, bracket));
@@ -492,8 +497,13 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         final ObservableList<EdgeReinforcement> stiffeners = FXCollections.observableArrayList();
         final FilteredList<EdgeReinforcement> filteredStiffeners = new FilteredList<>(stiffeners, p -> true);
 
-        if (getObject().getStiffenedBy() != null && getObject().getStiffenedBy().getEdgeReinforcements() != null) {
-            stiffeners.addAll(getObject().getStiffenedBy().getEdgeReinforcements());
+        if (getObject().getStiffenedBy() != null && getObject().getStiffenedBy().getStiffenersAndEdgeReinforcements() != null) {
+            // Stiffener and EdgeReinforcement are a repeating choice in the schema, so JAXB puts them into one list
+            for (var part : getObject().getStiffenedBy().getStiffenersAndEdgeReinforcements()) {
+                if (part instanceof EdgeReinforcement edgeReinforcement) {
+                    stiffeners.add(edgeReinforcement);
+                }
+            }
         } else {
             LOG.info("Panel {} ({}) has no getStiffenedBy element or no EdgeReinforcements", getObject().getId(), getObject().getGUIDRef());
         }
@@ -595,8 +605,13 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         final ObservableList<Stiffener> stiffeners = FXCollections.observableArrayList();
         final FilteredList<Stiffener> filteredStiffeners = new FilteredList<>(stiffeners, p -> true);
 
-        if (getObject().getStiffenedBy() != null && getObject().getStiffenedBy().getStiffeners() != null) {
-            stiffeners.addAll(getObject().getStiffenedBy().getStiffeners());
+        if (getObject().getStiffenedBy() != null && getObject().getStiffenedBy().getStiffenersAndEdgeReinforcements() != null) {
+            // Stiffener and EdgeReinforcement are a repeating choice in the schema, so JAXB puts them into one list
+            for (var part : getObject().getStiffenedBy().getStiffenersAndEdgeReinforcements()) {
+                if (part instanceof Stiffener stiffener) {
+                    stiffeners.add(stiffener);
+                }
+            }
         } else {
             LOG.info("Panel {} ({}) has no getStiffenedBy element or no stiffeners", getObject().getId(), getObject().getGUIDRef());
         }
@@ -754,10 +769,11 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        var tableColumn4 = new TableColumn<Plate, Pair<Plate, Material>>("Material");
+        var tableColumn4 = new TableColumn<Plate, Pair<Plate, IdBaseT>>("Material");
         tableColumn4.setCellValueFactory(
                 cell -> new SimpleObjectProperty<>(
-                        new Pair<>(cell.getValue(), (Material) cell.getValue().getPlateMaterial().getReferenced()))
+                        // either a Material or a MetallicMaterial, null if unresolved
+                        new Pair<>(cell.getValue(), cell.getValue().getPlateMaterial() == null ? null : cell.getValue().getPlateMaterial().getReferenced()))
         );
         tableColumn4.setCellFactory(createHyperlinkCellfactory(selected -> {
             LOG.debug("selected material pair {}", selected);
@@ -767,6 +783,10 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
             }
             var plate = selected.getKey();
             var material = selected.getValue();
+            if (material == null) {
+                LOG.warn("the material reference is not resolved");
+                return;
+            }
 
             var robert = new ArrayList<>(getBreadcrumbs());
             robert.add(new BreadcrumbRecord(plate.getId(), PlatePage.class, null, plate));

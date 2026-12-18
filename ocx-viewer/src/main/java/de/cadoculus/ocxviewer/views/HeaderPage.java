@@ -105,6 +105,19 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         textField.setText(WorkingContext.getInstance().getTargetNamespace());
         gridPane.add(textField, 1, row++, 3, 1);
 
+        label = new Label("Version");
+        label.setTooltip(new Tooltip("The OCX schema version of the file, derived from the namespace or the schemaVersion attribute. "
+                + "It decides which elements and attributes are shown."));
+        gridPane.add(label, 0, row);
+        textField = new TextField();
+        textField.setEditable(false);
+        var schemaVersionAttribute = WorkingContext.getInstance().getOcx().getSchemaVersion();
+        var version = WorkingContext.getInstance().getSchemaVersion();
+        textField.setText(version.getDisplayName()
+                + (schemaVersionAttribute != null && !version.getDisplayName().equals(schemaVersionAttribute.trim())
+                ? "  (schemaVersion attribute: " + schemaVersionAttribute + ")" : ""));
+        gridPane.add(textField, 1, row++);
+
 
         label = new Label("File Identification");
         label.getStyleClass().add(Styles.TITLE_4);

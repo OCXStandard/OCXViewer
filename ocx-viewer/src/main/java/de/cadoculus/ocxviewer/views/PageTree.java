@@ -19,8 +19,10 @@ import atlantafx.base.controls.Spacer;
 import atlantafx.base.theme.Tweaks;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.NavigationEvent;
+import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import de.cadoculus.ocxviewer.models.PageRecord;
 import de.cadoculus.ocxviewer.utils.NodeUtils;
+import de.cadoculus.ocxviewer.utils.SchemaVersionHelper;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -35,7 +37,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.*;
+import org.ocx_schema.v3x.ClassCatalogue;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -49,6 +54,14 @@ public final class PageTree extends TreeView<PageRecord> {
 
     private final static String BASE_DATA_GROUP = "Base Data";
 
+
+    /**
+     * An entry which is only shown if the loaded schema version contains the given field.
+     */
+    private record VersionedItem(Item parent, Item item, Class<?> clazz, String fieldName) {
+    }
+
+    private final List<VersionedItem> versionedItems = new ArrayList<>();
 
     public PageTree() {
         super();
@@ -101,6 +114,8 @@ public final class PageTree extends TreeView<PageRecord> {
         // Arrangements
         var arrangementsGroup = Item.group("Arrangements", new FontIcon(MaterialDesignF.FILE_TREE));
         root.getChildren().add(arrangementsGroup);
+        arrangementsGroup.setExpanded(false);
+        arrangementsGroup.getChildren().add(Item.page(ArrangementPage.NAME, new FontIcon(MaterialDesignC.CUBE_OUTLINE), ArrangementPage.class));
 
         // Hull
         var hullGroup = Item.group("Hull Structure", new FontIcon(MaterialDesignG.GRID_LARGE));
@@ -119,6 +134,8 @@ public final class PageTree extends TreeView<PageRecord> {
         catalogueGroup.getChildren().add(Item.page("Materials", new FontIcon(MaterialDesignB.BLUR), MaterialCataloguePage.class));
         catalogueGroup.getChildren().add(Item.page("Holes", new FontIcon(MaterialDesignS.STRETCH_TO_PAGE_OUTLINE), HoleShapePage.class));
         catalogueGroup.getChildren().add(Item.page("Bar Sections", new FontIcon(MaterialDesignS.SHAPE_PLUS), BarSectionsPage.class));
+        addVersioned(catalogueGroup, Item.page(BracketCataloguePage.NAME, new FontIcon(MaterialDesignV.VECTOR_TRIANGLE), BracketCataloguePage.class),
+                ClassCatalogue.class, "bracketCatalogue");
 
         var unitsGroup = Item.group("Units", new FontIcon(MaterialDesignW.WEIGHT_KILOGRAM));
         root.getChildren().add(unitsGroup);
@@ -133,6 +150,30 @@ public final class PageTree extends TreeView<PageRecord> {
 
 
         rootProperty().setValue(root);
+    }
+
+    private void addVersioned(Item parent, Item item, Class<?> clazz, String fieldName) {
+        parent.getChildren().add(item);
+        versionedItems.add(new VersionedItem(parent, item, clazz, fieldName));
+    }
+
+    /**
+     * Show only the entries which are part of the schema version of the loaded file,
+     * e.g. the bracket catalogue exists from 3.3.0 on. Call this whenever a file was loaded.
+     *
+     * @param version the schema version of the loaded file
+     */
+    public void updateForSchemaVersion(OCXSchemaVersion version) {
+        for (var versioned : versionedItems) {
+            var children = versioned.parent().getChildren();
+            boolean show = SchemaVersionHelper.isInSchema(version, versioned.clazz(), versioned.fieldName());
+            if (!show) {
+                children.remove(versioned.item());
+            } else if (!children.contains(versioned.item())) {
+                // versioned entries are appended to their group, so the order of creation is kept
+                children.add(versioned.item());
+            }
+        }
     }
 
     /**

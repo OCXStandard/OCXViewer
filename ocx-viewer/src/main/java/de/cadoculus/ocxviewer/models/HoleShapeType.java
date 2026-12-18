@@ -27,7 +27,7 @@ public enum HoleShapeType {
     SYMMETRIC_HOLE("Symmetrical Hole"),
     SUPER_ELLIPTICAL("SuperElliptical"),
     RECTANGULAR_HOLE("RectangularHole"),
-    RECTANGULAR_MICKEY_MOUSE_EARS("RectangularMickeyMouseEars"),
+    RECTANGULAR_MICKEY_MOUSE_EARS("RectangularMickeyMouseEarsT"),
     UNKNOWN("Unknown");
     private String name;
 
@@ -59,7 +59,7 @@ public enum HoleShapeType {
         if (parametricHole2DT instanceof RectangularHoleT) {
             return RECTANGULAR_HOLE;
         }
-        if (parametricHole2DT instanceof RectangularMickeyMouseEars) {
+        if (parametricHole2DT instanceof RectangularMickeyMouseEarsT) {
             return RECTANGULAR_MICKEY_MOUSE_EARS;
         }
 

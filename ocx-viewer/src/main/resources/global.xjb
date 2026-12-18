@@ -15,7 +15,7 @@
 
     </jaxb:globalBindings>
 
-    <jaxb:bindings schemaLocation="xsds/OCX_Schema_merged_31and32.xsd" >
+    <jaxb:bindings schemaLocation="xsds/OCX_Schema_merged_33.xsd" >
         <jaxb:schemaBindings>
             <jaxb:package name="org.ocx_schema.v3x"/>
         </jaxb:schemaBindings>

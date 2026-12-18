@@ -29,6 +29,7 @@ import org.apache.logging.log4j.Logger;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.Plate;
+import org.ocx_schema.v3x.PlateMaterialRefT;
 
 import java.util.ArrayList;
 
@@ -93,39 +94,9 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         bindToBean(textField.textProperty(), plate, "GUIDRef", String.class);
 
         //
-        // physical properties
+        // physical properties until 3.1.0, mass properties from 3.2.0
         //
-        if (plate.getPhysicalProperties() == null) {
-            var warning = new atlantafx.base.controls.Message(
-                    "Warning",
-                    "Not Physical Properties found in Plate",
-                    new FontIcon(MaterialDesignA.ALERT)
-            );
-            warning.getStyleClass().add(Styles.WARNING);
-            gridPane.add(warning, 0, row, 4, 1);
-        } else {
-            titelLabel = new Label("Physical Properties");
-            titelLabel.getStyleClass().add(Styles.TITLE_4);
-            gridPane.add(titelLabel, 0, row++, 4, 1);
-            GridPane.setHalignment(titelLabel, HPos.LEFT);
-            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-
-            label = new Label("Weight");
-            label.setTooltip(new Tooltip("The stiffener's weight"));
-            gridPane.add(label, 0, row);
-
-            var group = createOrRebind(null, plate.getPhysicalProperties().getDryWeight(), true);
-            gridPane.add(group, 1, row++);
-
-            label = new Label("Center of Gravity");
-            label.setTooltip(new Tooltip("The stiffener's COG"));
-            gridPane.add(label, 0, row);
-
-            group = createOrRebind(null, plate.getPhysicalProperties().getCenterOfGravity(), true);
-            gridPane.add(group, 1, row++);
-
-        }
+        row = addMassProperties(gridPane, row, plate, "plate");
 
 
         //
@@ -168,6 +139,22 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         gridPane.add(label, 2, row);
         group1 = createAndBind(plate.getOffset(), true);
         gridPane.add(group1, 3, row++);
+
+        // renewal thickness was added with 3.2.0
+        if (isInSchema(PlateMaterialRefT.class, "renewalThickness")) {
+            label = new Label("Renewal Thickness");
+            label.setTooltip(new Tooltip("The thickness at which the plate must be renewed"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createAndBind(plate.getPlateMaterial().getRenewalThickness(), false), 1, row++);
+        }
+
+        // the point on surface was added with 3.2.0
+        if (isInSchema(Plate.class, "pointOnSurface")) {
+            label = new Label("Point on Surface");
+            label.setTooltip(new Tooltip("A point on the plate's surface, used to identify the plate's side of a trimmed surface"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, plate.getPointOnSurface(), false), 1, row++, 3, 1);
+        }
 
 
         label = new Label("Material Quality");

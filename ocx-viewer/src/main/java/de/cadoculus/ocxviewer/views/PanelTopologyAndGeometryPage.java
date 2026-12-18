@@ -24,7 +24,9 @@ import de.cadoculus.ocxviewer.geom.GeometryQuality;
 import de.cadoculus.ocxviewer.geom.MainPlane;
 import de.cadoculus.ocxviewer.models.*;
 import de.cadoculus.ocxviewer.geom.GeomHelper;
+import de.cadoculus.ocxviewer.io.ReferenceBaseTImpl;
 import de.cadoculus.ocxviewer.utils.CSSUtil;
+import de.cadoculus.ocxviewer.utils.UnboundedGeometryHelper;
 import de.cadoculus.ocxviewer.utils.UnitHelper;
 import jakarta.xml.bind.JAXBElement;
 import javafx.beans.property.SimpleObjectProperty;
@@ -52,6 +54,7 @@ import javax.vecmath.Vector3d;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 
 /**
  * A page displaying information about the topology and geometry of a panel.
@@ -197,8 +200,9 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         }
 
         SurfaceT surfaceT = null;
-        GridRefT gridRefT = null;
-        SurfaceRefT surfaceRefT = null;
+        // GridRef/SurfaceRef until 3.1.0, UnboundedGridRef/UnboundedSurfaceRef from 3.2.0
+        ReferenceBaseTImpl gridRefT = null;
+        ReferenceBaseTImpl surfaceRefT = null;
 
         if (getObject().getUnboundedGeometry().getSurfaces() != null) {
             for (JAXBElement<? extends SurfaceT> surface : getObject().getUnboundedGeometry().getSurfaces()) {
@@ -219,8 +223,8 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
             }
         }
 
-        if (getObject().getUnboundedGeometry().getGridReves() != null) {
-            for (GridRefT gridRef : getObject().getUnboundedGeometry().getGridReves()) {
+        {
+            for (ReferenceBaseTImpl gridRef : UnboundedGeometryHelper.getGridRefs(getObject().getUnboundedGeometry())) {
                 if (gridRefT != null) {
                     LOG.error("found multiple gridRefs in unbounded geometry of panel {} ({}), only one is supported",
                             getObject().getId(), getObject().getGUIDRef());
@@ -238,8 +242,8 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
             }
         }
 
-        if (getObject().getUnboundedGeometry().getSurfaceReves() != null) {
-            for (SurfaceRefT surfaceRefT1 : getObject().getUnboundedGeometry().getSurfaceReves()) {
+        {
+            for (ReferenceBaseTImpl surfaceRefT1 : UnboundedGeometryHelper.getSurfaceRefs(getObject().getUnboundedGeometry())) {
                 if (surfaceRefT != null) {
                     LOG.error("found multiple surface refs in unbounded geometry of panel {} ({}), only one is supported",
                             getObject().getId(), getObject().getGUIDRef());
@@ -304,10 +308,15 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
                 if (surfaceRefT.getLocalRef() instanceof SurfaceT surfaceT1) {
                     linkText = "Surface " + surfaceT1.getId();
                     linkObject = surfaceT1;
+                } else if (surfaceRefT.getLocalRef() instanceof SurfaceCollection collection) {
+                    // an UnboundedSurfaceRef may reference a SurfaceCollection from 3.3.0 on
+                    label = new Label("Referenced Surface Collection");
+                    linkText = "SurfaceCollection " + collection.getId();
+                    linkObject = collection;
                 } else if (surfaceRefT.getLocalRef() instanceof String id) {
                     linkText = "Unresolved reference to Surface id=" + id;
                 } else {
-                    LOG.warn("found neither SurfaceT nor String in surfaceRefT localRef" + surfaceRefT.getLocalRef());
+                    LOG.warn("found neither SurfaceT, SurfaceCollection nor String in surfaceRefT localRef" + surfaceRefT.getLocalRef());
                 }
             }
 
@@ -321,9 +330,12 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
             } else {
 
                 var robert = new ArrayList<BreadcrumbRecord>(getBreadcrumbs());
-                var nextPage = linkObject instanceof RefPlaneT ?
-                        new BreadcrumbRecord(linkText, RefPlanePage.class, null, (RefPlane) linkObject) :
-                        new BreadcrumbRecord(linkText, SurfacePage.class, null, (SurfaceT) linkObject);
+                var nextPage = switch (linkObject) {
+                    case RefPlane refPlane -> new BreadcrumbRecord(linkText, RefPlanePage.class, null, refPlane);
+                    case SurfaceCollection collection ->
+                            new BreadcrumbRecord(linkText, SurfaceCollectionPage.class, null, collection);
+                    default -> new BreadcrumbRecord(linkText, SurfacePage.class, null, (SurfaceT) linkObject);
+                };
                 robert.add(nextPage);
 
                 Hyperlink link = new Hyperlink(linkText);
@@ -541,8 +553,14 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         var tab = new Tab("Boundary Curve");
         tab.setClosable(false);
 
-        var outerContour = getObject().getOuterContour();
-        if (outerContour == null || outerContour.getCurve3Ds() == null || outerContour.getCurve3Ds().isEmpty()) {
+        // OuterContour may occur several times since schema 3.2.0, draw the curves of all of them
+        final List<JAXBElement<? extends Curve3DT>> outerContourCurves = new ArrayList<>();
+        for (var outerContour : getObject().getOuterContours()) {
+            if (outerContour != null && outerContour.getCurve3Ds() != null) {
+                outerContourCurves.addAll(outerContour.getCurve3Ds());
+            }
+        }
+        if (outerContourCurves.isEmpty()) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No Outer Contour found in this Panel",
@@ -582,7 +600,7 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
 
             var allPoints = new ArrayList<Point3d>();
 
-            for (JAXBElement<? extends Curve3DT> curveElement : outerContour.getCurve3Ds()) {
+            for (JAXBElement<? extends Curve3DT> curveElement : outerContourCurves) {
                 if (curveElement == null || curveElement.getValue() == null) {
                     continue;
                 }

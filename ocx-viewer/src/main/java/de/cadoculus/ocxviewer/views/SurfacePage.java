@@ -21,6 +21,7 @@ import de.cadoculus.ocxviewer.event.SelectionEvent;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.ControlPointRecord;
 import de.cadoculus.ocxviewer.geom.GeomHelper;
+import de.cadoculus.ocxviewer.utils.SurfaceHelper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -150,10 +151,11 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
 
     private void init(Plane3DT plane) {
 
-        var label = new Label("Origin");
+        // until 3.1.0 the Origin of the plane, from 3.2.0 on the PointOnSurface
+        var label = new Label(plane.getOrigin() != null ? "Origin" : "Point on Surface");
         label.setTooltip(new Tooltip("A point on the plane."));
         gridPane.add(label, 0, row);
-        var group = createOrRebind(null, plane.getOrigin(), true);
+        var group = createOrRebind(null, SurfaceHelper.getPlaneOrigin(plane), true);
         gridPane.add(group, 1, row++, 3, 1);
 
 

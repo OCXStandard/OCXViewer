@@ -23,6 +23,10 @@ import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
 import de.cadoculus.ocxviewer.geom.PlaneGeometry;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
+import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
+import de.cadoculus.ocxviewer.io.ReferenceBaseTImpl;
+import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.utils.SchemaVersionHelper;
 import javafx.beans.property.StringProperty;
 import javafx.beans.property.adapter.*;
 import javafx.event.ActionEvent;
@@ -393,6 +397,8 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
                         } else if (value instanceof Pair<?,?> pair) {
                             if (pair.getValue() instanceof IdBaseT idBaseT) {
                                 label = idBaseT.getId();
+                            } else if (pair.getValue() == null) {
+                                label = "unresolved";
                             } else {
                                 label = pair.getValue().toString();
                             }
@@ -492,6 +498,276 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     }
 
     /**
+     * Get the schema version of the loaded OCX file. Pages use it to show only the elements and attributes
+     * which are part of that version.
+     *
+     * @return the schema version of the loaded file
+     */
+    protected OCXSchemaVersion getSchemaVersion() {
+        return WorkingContext.getInstance().getSchemaVersion();
+    }
+
+    /**
+     * Check whether the generated class is part of the schema version of the loaded file.
+     *
+     * @param clazz the generated class, e.g. MassProperties.class
+     * @return true if the class is part of the loaded schema version
+     */
+    protected boolean isInSchema(Class<?> clazz) {
+        return SchemaVersionHelper.isInSchema(getSchemaVersion(), clazz);
+    }
+
+    /**
+     * Check whether the field of a generated class is part of the schema version of the loaded file.
+     * E.g. the FlangeRenewalThickness of a SectionRef was added with 3.2.0, so for a file of version 3.1.0
+     * <code>isInSchema(SectionRefT.class, "flangeRenewalThickness")</code> returns false.
+     *
+     * @param clazz     the generated class
+     * @param fieldName the name of the java field
+     * @return true if the field is part of the loaded schema version
+     */
+    protected boolean isInSchema(Class<?> clazz, String fieldName) {
+        return SchemaVersionHelper.isInSchema(getSchemaVersion(), clazz, fieldName);
+    }
+
+    /**
+     * Add a section title spanning all four columns of the default grid
+     *
+     * @param gridPane the grid
+     * @param row      the row to use
+     * @param title    the title text
+     */
+    protected void addSectionTitle(GridPane gridPane, int row, String title) {
+        var titelLabel = new Label(title);
+        titelLabel.getStyleClass().add(Styles.TITLE_4);
+        gridPane.add(titelLabel, 0, row, 4, 1);
+        GridPane.setHalignment(titelLabel, HPos.LEFT);
+        GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
+    }
+
+    /**
+     * Add the parameters of a bracket. Until 3.2.0 these are the BracketParameters of a bracket, from 3.3.0 on
+     * these may also be the CatalogueBracketParameters of a catalogue bracket (the BracketParameters extend them).
+     *
+     * @param gridPane   the grid, using the default 4 column layout
+     * @param row        the first row to use
+     * @param parameters the parameters
+     * @param title      the section title
+     * @return the next free row
+     */
+    protected int addBracketParameters(GridPane gridPane, int row, CatalogueBracketParametersT parameters, String title) {
+        Label label;
+        Label titelLabel;
+        addSectionTitle(gridPane, row++, title);
+
+        label = new Label("Origin");
+        label.setTooltip(new Tooltip("The origin or root point of the Bracket"));
+        gridPane.add(label, 0, row);
+
+        var group = createOrRebind(null, parameters.getOrigin(), true);
+        gridPane.add(group, 1, row++);
+
+
+        // U
+        label = new Label("U-Arm Length");
+        label.setTooltip(new Tooltip("The bracket's U arm length"));
+        gridPane.add(label, 0, row);
+
+        group = createOrRebind(null, parameters.getArmLengthU(), true);
+        gridPane.add(group, 1, row);
+
+        label = new Label("U-Direction");
+        label.setTooltip(new Tooltip("Local U-direction of the Bracket"));
+        gridPane.add(label, 2, row);
+
+        group = createOrRebind(null, parameters.getUDirection(), true);
+        gridPane.add(group, 3, row++);
+
+        // V
+        label = new Label("V-Arm Length");
+        label.setTooltip(new Tooltip("The bracket's V arm length"));
+        gridPane.add(label, 0, row);
+
+        group = createOrRebind(null, parameters.getArmLengthV(), true);
+        gridPane.add(group, 1, row);
+
+        label = new Label("V-Direction");
+        label.setTooltip(new Tooltip("Local V-direction of the Bracket"));
+        gridPane.add(label, 2, row);
+
+        group = createOrRebind(null, parameters.getVDirection(), true);
+        gridPane.add(group, 3, row++);
+
+
+        // Nose
+        label = new Label("U Nose");
+        label.setTooltip(new Tooltip("The bracket nose depth at the local U end of the bracket. "));
+        gridPane.add(label, 0, row);
+        group = createAndBind(parameters.getUnose(), false);
+        gridPane.add(group, 1, row);
+
+        label = new Label("V Nose");
+        label.setTooltip(new Tooltip("The bracket nose depth at the local V end of the bracket. "));
+        gridPane.add(label, 2, row);
+        group = createAndBind(parameters.getVnose(), false);
+        gridPane.add(group, 3, row++);
+
+        label = new Label("Free Edge Radius");
+        label.setTooltip(new Tooltip("??"));
+        gridPane.add(label, 0, row);
+        group = createAndBind(parameters.getFreeEdgeRadius(), false);
+        gridPane.add(group, 1, row++);
+
+        // until 3.2.0 a FeatureCope, from 3.3.0 alternatively a BracketCope
+        FeatureCopeT cope = parameters.getFeatureCope();
+        if (cope == null && !parameters.getBracketCopes().isEmpty()) {
+            cope = parameters.getBracketCopes().getFirst();
+        }
+        if (cope != null) {
+
+            titelLabel = new Label("Feature Cope");
+            titelLabel.getStyleClass().add(Styles.TITLE_4);
+            gridPane.add(titelLabel, 0, row++, 4, 1);
+            GridPane.setHalignment(titelLabel, HPos.LEFT);
+            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
+
+            label = new Label("Cope Radius");
+            label.setTooltip(new Tooltip("The length of the cope measured along the stiffener trace-line (X-axis)  from the end of the stiffener to the centre of the cope radius."));
+            gridPane.add(label, 0, row);
+            group = createAndBind(cope.getCopeRadius(), true);
+            gridPane.add(group, 1, row++);
+
+            label = new Label("Cope Length");
+            label.setTooltip(new Tooltip("The length of the cope measured along the stiffener trace-line (X-axis)  from the end of the stiffener to the centre of the cope radius."));
+            gridPane.add(label, 0, row);
+            group = createAndBind(cope.getCopeLength(), false);
+            gridPane.add(group, 1, row);
+
+            label = new Label("Cope Height");
+            label.setTooltip(new Tooltip("The height of the cope measured along the cross section local V-direction from the root point to the centre of the cope radius."));
+            gridPane.add(label, 2, row);
+            group = createAndBind(cope.getCopeHeight(), false);
+            gridPane.add(group, 3, row++);
+        }
+
+        // the flange edge reinforcement is part of the bracket's own parameters only, not of catalogue brackets
+        if (parameters instanceof BracketParameters bracketParameters && bracketParameters.getFlangeEdgeReinforcement() != null) {
+            titelLabel = new Label("Flange Edge Reinforcement");
+            titelLabel.setTooltip(new Tooltip("Bracket flange edge reinforcement parameters."));
+            titelLabel.getStyleClass().add(Styles.TITLE_4);
+            gridPane.add(titelLabel, 0, row++, 4, 1);
+            GridPane.setHalignment(titelLabel, HPos.LEFT);
+            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
+
+            label = new Label("Flange Width");
+            label.setTooltip(new Tooltip("The width of the bracket flange edge reinforcement."));
+            gridPane.add(label, 0, row);
+            group = createAndBind(bracketParameters.getFlangeEdgeReinforcement().getFlangeWidth(), false);
+            gridPane.add(group, 1, row++);
+
+            label = new Label("Radius");
+            label.setTooltip(new Tooltip("The bend radius of the transition zone between bracket web and bracket flange."));
+            gridPane.add(label, 2, row);
+            group = createAndBind(bracketParameters.getFlangeEdgeReinforcement().getRadius(), false);
+            gridPane.add(group, 3, row++);
+        }
+
+
+
+        // the shape classification and the number of supports were added with 3.3.0
+        if (isInSchema(CatalogueBracketParametersT.class, "bracketShape")
+                && (parameters.getBracketShape() != null || parameters.getNumberOfSupports() != null)) {
+            label = new Label("Bracket Shape");
+            label.setTooltip(new Tooltip("Optional bracket shape classification"));
+            gridPane.add(label, 0, row);
+            gridPane.add(new Label(Objects.toString(parameters.getBracketShape(), "-")), 1, row);
+
+            label = new Label("Number of Supports");
+            label.setTooltip(new Tooltip("Number of supported (welded) bracket edges"));
+            gridPane.add(label, 2, row);
+            gridPane.add(new Label(Objects.toString(parameters.getNumberOfSupports(), "-")), 3, row++);
+        }
+        return row;
+    }
+
+    /**
+     * Add the weight and centre of gravity of a structure part, depending on the loaded schema version.
+     * Until 3.1.0 this is the PhysicalProperties element, from 3.2.0 the MassProperties element
+     * containing the idealised moulded and the optional physical properties.
+     *
+     * @param gridPane the grid, using the default 4 column layout
+     * @param row      the first row to use
+     * @param part     the structure part, e.g. a plate or stiffener
+     * @param partName the name of the part type used in the labels, e.g. "stiffener"
+     * @return the next free row
+     */
+    protected int addMassProperties(GridPane gridPane, int row, StructurePartT part, String partName) {
+
+        if (isInSchema(StructurePartT.class, "massProperties")) {
+            var mass = part.getMassProperties();
+            if (mass == null) {
+                var info = new atlantafx.base.controls.Message(
+                        "Information",
+                        "No Mass Properties found in " + partName,
+                        new org.kordamp.ikonli.javafx.FontIcon(org.kordamp.ikonli.materialdesign2.MaterialDesignI.INFORMATION_OUTLINE)
+                );
+                info.getStyleClass().add(Styles.ACCENT);
+                gridPane.add(info, 0, row++, 4, 1);
+                return row;
+            }
+
+            addSectionTitle(gridPane, row++, "Mass Properties");
+
+            var label = new Label("Moulded Dry Weight");
+            label.setTooltip(new Tooltip("The " + partName + "'s idealised moulded dry weight"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, mass.getMouldedDryWeight(), true), 1, row);
+
+            label = new Label("Moulded COG");
+            label.setTooltip(new Tooltip("The " + partName + "'s idealised moulded centre of gravity"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, mass.getMouldedCenterOfGravity(), true), 3, row++);
+
+            label = new Label("Physical Dry Weight");
+            label.setTooltip(new Tooltip("The " + partName + "'s physical volumetric dry weight"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, mass.getPhysicalDryWeight(), false), 1, row);
+
+            label = new Label("Physical COG");
+            label.setTooltip(new Tooltip("The " + partName + "'s physical centre of gravity"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, mass.getPhysicalCenterOfGravity(), false), 3, row++);
+            return row;
+        }
+
+        // until 3.1.0
+        var physical = part.getPhysicalProperties();
+        if (physical == null) {
+            var warning = new atlantafx.base.controls.Message(
+                    "Warning",
+                    "No Physical Properties found in " + partName,
+                    new org.kordamp.ikonli.javafx.FontIcon(org.kordamp.ikonli.materialdesign2.MaterialDesignA.ALERT)
+            );
+            warning.getStyleClass().add(Styles.WARNING);
+            gridPane.add(warning, 0, row++, 4, 1);
+            return row;
+        }
+
+        addSectionTitle(gridPane, row++, "Physical Properties");
+
+        var label = new Label("Weight");
+        label.setTooltip(new Tooltip("The " + partName + "'s weight"));
+        gridPane.add(label, 0, row);
+        gridPane.add(createOrRebind(null, physical.getDryWeight(), true), 1, row++);
+
+        label = new Label("Center of Gravity");
+        label.setTooltip(new Tooltip("The " + partName + "'s COG"));
+        gridPane.add(label, 0, row);
+        gridPane.add(createOrRebind(null, physical.getCenterOfGravity(), true), 1, row++);
+        return row;
+    }
+
+    /**
      * Get the breadcrumbs for this page. As this is a top level page, only a single breadcrumb is returned in the list
      *
      * @return the list of breadcrumbs
@@ -527,25 +803,28 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
         titleBox.setPadding(new Insets(0, 0, 10, 0));
         titleBox.getChildren().add(label);
 
-        BreadcrumbRecord[] crumbsArray = breadcrumbRecords.toArray(BreadcrumbRecord[]::new);
-        Breadcrumbs.BreadCrumbItem<BreadcrumbRecord> root = Breadcrumbs.buildTreeModel(crumbsArray);
-        var crumbs = new Breadcrumbs<>(root);
-        crumbs.setSelectedCrumb(root);
-        crumbs.setOnCrumbAction(event -> {
-            BreadcrumbRecord record = event.getSelectedCrumb().getValue();
-            LOG.debug("Breadcrumb selected: {}", record);
-            var index = breadcrumbRecords.indexOf(record);
-            if (index < 0) {
-                LOG.error("Breadcrumb record {} not found in current path: {}", record, breadcrumbRecords);
-                return;
-            }
-            var subList = breadcrumbRecords.subList(0, index + 1);
-            var newEvent = new SelectionEvent(subList);
-            DefaultEventBus.getInstance().publish(newEvent);
-        });
+        // the breadcrumbs show only the parent pages, the current page (the last record) is already shown by the title
+        if (breadcrumbRecords.size() > 1) {
+            BreadcrumbRecord[] crumbsArray = breadcrumbRecords.subList(0, breadcrumbRecords.size() - 1)
+                    .toArray(BreadcrumbRecord[]::new);
+            Breadcrumbs.BreadCrumbItem<BreadcrumbRecord> root = Breadcrumbs.buildTreeModel(crumbsArray);
+            var crumbs = new Breadcrumbs<>(root);
+            crumbs.setSelectedCrumb(root);
+            crumbs.setOnCrumbAction(event -> {
+                BreadcrumbRecord record = event.getSelectedCrumb().getValue();
+                LOG.debug("Breadcrumb selected: {}", record);
+                var index = breadcrumbRecords.indexOf(record);
+                if (index < 0) {
+                    LOG.error("Breadcrumb record {} not found in current path: {}", record, breadcrumbRecords);
+                    return;
+                }
+                var subList = breadcrumbRecords.subList(0, index + 1);
+                var newEvent = new SelectionEvent(subList);
+                DefaultEventBus.getInstance().publish(newEvent);
+            });
 
-
-        titleBox.getChildren().add(crumbs);
+            titleBox.getChildren().add(crumbs);
+        }
 
         final TextFlow formattedText = BBCodeParser.createFormattedText(description);
         titleBox.getChildren().add(formattedText);
@@ -852,13 +1131,46 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
     }
 
+    /**
+     * Create a node showing the target of a reference: a link to the page of the referenced object, a label if
+     * there is no page for it or a warning if the reference could not be resolved.
+     *
+     * @param ref  the reference, may be null
+     * @param type the type of the referenced object used in the text, e.g. "Panel"
+     * @return the node
+     */
+    protected javafx.scene.Node createReferenceNode(ReferenceBaseTImpl ref, String type) {
+        if (ref == null) {
+            var naLabel = new Label("no " + type + " given");
+            naLabel.getStyleClass().add(Styles.WARNING);
+            return naLabel;
+        }
+        IdBaseT target = ref.getLocalRef() instanceof IdBaseT idBaseT ? idBaseT : ref.getReferenced();
+        if (target == null) {
+            var naLabel = new Label("unresolved " + type + " reference '" + (ref.getLocalRef() != null ? ref.getLocalRef() : ref.getGUIDRef()) + "'");
+            naLabel.getStyleClass().add(Styles.WARNING);
+            return naLabel;
+        }
+        var breadcrumbs = createBreadcrumbs(getBreadcrumbs(), target);
+        if (breadcrumbs.getLast().pageClazz() == null) {
+            return new Label(type + " «" + target.getId() + "»");
+        }
+        var link = new Hyperlink(type + " «" + target.getId() + "»");
+        link.setOnAction(e -> DefaultEventBus.getInstance().publish(new SelectionEvent(breadcrumbs)));
+        return link;
+    }
+
     public List<BreadcrumbRecord> createBreadcrumbs(List<BreadcrumbRecord> parentPath, IdBaseT entity) {
 
         initPageLookup();
 
         // TODO: add some magic lookup to determine the page class and parameters based on the entity type
         var robert = new ArrayList<>(getBreadcrumbs());
-        var pageClass = type2page.get(entity.getClass());
+        // use the page of the class or of the nearest super class, e.g. a Plane3D is shown by the SurfacePage
+        Class<? extends AbstractDataViewPage> pageClass = null;
+        for (Class<?> clazz = entity.getClass(); clazz != null && pageClass == null; clazz = clazz.getSuperclass()) {
+            pageClass = type2page.get(clazz);
+        }
         if (pageClass == null) {
             LOG.warn("no page class found for entity type {}, using default page class {}", entity.getClass(), Panel.class);
         }
@@ -880,12 +1192,21 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             type2page.put(PillarT.class, PillarPage.class);
             type2page.put(Plate.class, PlatePage.class);
             type2page.put(Seam.class, SeamPage.class);
+            type2page.put(Bracket.class, BracketPage.class);
 
             type2page.put(Material.class, MaterialPage.class);
+            type2page.put(MetallicMaterialT.class, MaterialPage.class);
+            type2page.put(SteelT.class, MaterialPage.class);
+            type2page.put(AluminiumT.class, MaterialPage.class);
             type2page.put(BarSection.class, BarSectionPage.class);
+            type2page.put(CatalogueBracket.class, CatalogueBracketPage.class);
             //type2page.put( BarSection.class, HoleShapePage.class);
 
             type2page.put(SurfaceT.class, SurfacePage.class);
+            type2page.put(SurfaceCollection.class, SurfaceCollectionPage.class);
+            type2page.put(RefPlaneT.class, RefPlanePage.class);
+            type2page.put(Compartment.class, CompartmentPage.class);
+            type2page.put(PhysicalSpace.class, PhysicalSpacePage.class);
             type2page.put(Vessel.class, VesselDataPage.class);
         }
 
