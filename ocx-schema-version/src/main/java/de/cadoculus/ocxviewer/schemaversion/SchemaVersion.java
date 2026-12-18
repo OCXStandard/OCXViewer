@@ -13,7 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-package de.cadoculus.ocxviewer.io;
+package de.cadoculus.ocxviewer.schemaversion;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -22,14 +22,16 @@ import java.lang.annotation.Target;
 
 /**
  * This annotation is used on fields or types to inform about the minimum and maximum version of an element or attribute.
- * For each element which is added after 3.1.0, add an annotation element on the merged schema which is then transfered
- * into the generated java class by the jaxb generator.
+ * For each element which is not part of all schema versions 3.0.0 to 3.3.0, the merged schema
+ * (OCX_Schema_merged_33.xsd) contains an annotation element which is then transferred into the generated java class
+ * by the jaxb generator. Without an explicit from the element exists since 3.0.0, without an explicit to it is still
+ * part of the latest version.
  * Due to the runtime retention policy, the annotation is available at runtime and can be used to check the version of
  * an element or attribute.
  */
 @Target({ ElementType.FIELD, ElementType.TYPE })
 @Retention(RetentionPolicy.RUNTIME)
 public @interface SchemaVersion {
-    public String from() default "3.1.0";
+    public String from() default "3.0.0";
     public String to() default "";
 }
