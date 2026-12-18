@@ -105,7 +105,7 @@ public class Main {
         // Todo: enhance when other contribute
         var apache = """
                 
-                Copyright 2025 Carsten Zerbst et. al. 
+                Copyright 2026 Carsten Zerbst et. al. 
                 
                 Licensed under the Apache License, Version 2.0 (the "License");
                 you may not use this file except in compliance with the License.

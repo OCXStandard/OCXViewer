@@ -56,6 +56,7 @@ public class WorkingContext {
     private String targetNamespace;
     private OCXSchemaVersion schemaVersion;
     private BooleanProperty darkMode = new SimpleBooleanProperty(false);
+    private final RecentFiles recentFiles;
     private MainController mainController;
 
 
@@ -73,6 +74,8 @@ public class WorkingContext {
 
     private WorkingContext() {
         preferences = Preferences.userRoot().node(OCXViewerApplication.class.getName());
+
+        recentFiles = new RecentFiles(preferences);
 
         // restore the last used UI mode and persist every change of it
         darkMode.set(preferences.getBoolean(PREF_DARK_MODE, false));
@@ -197,6 +200,15 @@ public class WorkingContext {
 
     public Vessel getVessel() {
         return vessel;
+    }
+
+    /**
+     * The most recently opened OCX files, persisted in the preferences.
+     *
+     * @return the recent files
+     */
+    public RecentFiles getRecentFiles() {
+        return recentFiles;
     }
 
     public BooleanProperty darkModeProperty() {

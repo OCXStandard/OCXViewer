@@ -60,10 +60,6 @@ public class OpenAction extends AbstractAction {
     public void run() {
         LOG.debug("open");
 
-        DefaultEventBus.getInstance().publish(
-                new NavigationEvent(LogPage.class)
-        );
-
         File file;
 
         FileChooser fileChooser = new FileChooser();
@@ -94,7 +90,40 @@ public class OpenAction extends AbstractAction {
 
 
         LOG.info("Selected file: {}", file);
-        final File selectedFile = file;
+        open(file);
+    }
+
+    /**
+     * Open one of the recently loaded files. When the file vanished from disc since the
+     * application started, the user is warned and the file is dropped from the recent files.
+     *
+     * @param file the recently loaded file
+     */
+    public void openRecent(File file) {
+        if (!file.isFile()) {
+            LOG.warn("recent file {} vanished from disc", file);
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Open OCX File");
+            alert.setHeaderText(null);
+            alert.setContentText("File " + file.getName() + " vanished from disc after starting");
+            alert.showAndWait();
+
+            WorkingContext.getInstance().getRecentFiles().remove(file);
+            return;
+        }
+        LOG.info("Selected recent file: {}", file);
+        open(file);
+    }
+
+    /**
+     * Parse the given file in a background thread and make it the current OCX file.
+     *
+     * @param selectedFile the file to open, which must exist
+     */
+    private void open(final File selectedFile) {
+        DefaultEventBus.getInstance().publish(
+                new NavigationEvent(LogPage.class)
+        );
 
         //
         // Prepare a dialog to show progress
@@ -150,6 +179,7 @@ public class OpenAction extends AbstractAction {
                 Platform.runLater(() -> {
                     var mainStage = (Stage) WorkingContext.getInstance().getMainScene().getWindow();
                     mainStage.setTitle("OCX Viewer - " + selectedFile.getName());
+                    WorkingContext.getInstance().getRecentFiles().add(selectedFile);
 
                     DefaultEventBus.getInstance().publish(new OpenEvent(ocx, selectedFile));
                 });

@@ -30,7 +30,12 @@ import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.collections.ListChangeListener;
+import javafx.scene.control.CustomMenuItem;
+import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.effect.MotionBlur;
@@ -42,6 +47,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.Constructor;
+import java.io.File;
 import java.util.HashMap;
 import java.util.Stack;
 import java.util.prefs.BackingStoreException;
@@ -67,6 +73,11 @@ public class MainController {
      */
     @FXML
     private BorderPane mainBorderPane;
+    /**
+     * The "Recently loaded ..." submenu of the file menu
+     */
+    @FXML
+    private Menu recentFilesMenu;
     /**
      * The stack pane containing the data views on the right side
      */
@@ -94,10 +105,33 @@ public class MainController {
 
         DefaultEventBus.getInstance().subscribe(HotkeyEvent.class, this::handleHotkeyEvent);
 
+        // keep the recently loaded files submenu in sync with the list
+        var recentFiles = WorkingContext.getInstance().getRecentFiles().getFiles();
+        recentFiles.addListener((ListChangeListener<File>) change -> updateRecentFilesMenu());
+        updateRecentFilesMenu();
+
         // This is initialized here to start collecting log events when the user opens a file
         final LogPage logPage = new LogPage();
         pageClass2page.put(LogPage.class, logPage);
 
+    }
+
+    /**
+     * Rebuild the "Recently loaded ..." submenu: the file name as text, the complete path as tooltip.
+     */
+    private void updateRecentFilesMenu() {
+        var recentFiles = WorkingContext.getInstance().getRecentFiles().getFiles();
+        recentFilesMenu.getItems().clear();
+        for (File file : recentFiles) {
+            // a plain MenuItem has no tooltip, so a label carries the name and the tooltip
+            var label = new Label(file.getName());
+            label.setTooltip(new Tooltip(file.getAbsolutePath()));
+            label.setMaxWidth(Double.MAX_VALUE);
+            var item = new CustomMenuItem(label);
+            item.setOnAction(event -> new OpenAction().openRecent(file));
+            recentFilesMenu.getItems().add(item);
+        }
+        recentFilesMenu.setDisable(recentFiles.isEmpty());
     }
 
     private void storeSize()  {
