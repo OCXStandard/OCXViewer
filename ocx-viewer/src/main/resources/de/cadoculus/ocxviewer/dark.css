@@ -231,3 +231,12 @@
 .unitName {
     -fx-padding: 5px;
 }
+
+/* the start page with the animated vessel: plain page background instead of the grey frame of #mainBorderPane */
+#logoPage {
+    -fx-background-color: -color-bg-default;
+}
+
+#logoPage .logo-text {
+    -fx-fill: -color-fg-default;
+}

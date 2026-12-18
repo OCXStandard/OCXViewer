@@ -121,10 +121,11 @@ public final class PageTree extends TreeView<PageRecord> {
         var hullGroup = Item.group("Hull Structure", new FontIcon(MaterialDesignG.GRID_LARGE));
         root.getChildren().add(hullGroup);
         hullGroup.setExpanded(true);
-        hullGroup.getChildren().add(Item.page(PanelsPage.NAME, new FontIcon(MaterialDesignB.BORDER_NONE), PanelsPage.class));
-        hullGroup.getChildren().add(Item.page(PlatesPage.NAME, new FontIcon(MaterialDesignB.BORDER_NONE), PlatesPage.class));
-        hullGroup.getChildren().add(Item.page(StiffenersPage.NAME, new FontIcon(MaterialDesignB.BORDER_NONE), StiffenersPage.class));
-        hullGroup.getChildren().add(Item.page(BracketsPage.NAME, new FontIcon(MaterialDesignB.BORDER_NONE), BracketsPage.class));
+        hullGroup.getChildren().add(Item.page(PanelsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_P), PanelsPage.class));
+        hullGroup.getChildren().add(Item.page(PlatesPage.NAME, new FontIcon(MaterialDesignA.ALPHA_L), PlatesPage.class));
+        hullGroup.getChildren().add(Item.page(StiffenersPage.NAME, new FontIcon(MaterialDesignA.ALPHA_S), StiffenersPage.class));
+        hullGroup.getChildren().add(Item.page(BracketsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_B), BracketsPage.class));
+        hullGroup.getChildren().add(Item.page(PillarsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_I), PillarsPage.class));
 
         //hullGroup.getChildren().add( Item.group("Members",new FontIcon(MaterialDesignB.BORDER_LEFT_VARIANT)));
 

@@ -125,10 +125,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         gridPane.add(label, 0, row, 2, 1);
         GridPane.setHalignment(label, HPos.LEFT);
 
-        label = new Label("Custom Properties");
-        label.getStyleClass().add(Styles.TITLE_4);
-        gridPane.add(label, 2, row++, 2, 1);
-        GridPane.setHalignment(label, HPos.LEFT);
+        addCustomProperties(gridPane, row, 2);
+        row++;
 
         var link = new Hyperlink("View Topology and Geometry...");
         link.setTooltip(new Tooltip("Goto Topology and Geometry page"));
@@ -141,16 +139,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
             DefaultEventBus.getInstance().publish(event);
         });
 
-        link = new Hyperlink("View Custom Properties");
-        link.setTooltip(new Tooltip("Goto Custom Properties page"));
-        gridPane.add(link, 2, row++, 2, 1);
-        link.setOnAction(e -> {
-            var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord("Custom Properties", CustomPropertiesPage.class, null, getObject()));
-
-            var event = new SelectionEvent(robert);
-            DefaultEventBus.getInstance().publish(event);
-        });
+        row++;
 
 
         // The parts makeing up the panel

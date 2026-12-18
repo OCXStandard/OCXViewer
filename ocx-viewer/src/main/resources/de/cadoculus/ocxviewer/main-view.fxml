@@ -49,6 +49,11 @@
                                 <FontIcon iconLiteral="mdi2a-arrow-left" iconSize="15"/>
                             </graphic>
                         </MenuItem>
+                        <MenuItem mnemonicParsing="false" text="Forward" onAction="#navigateForward" accelerator="alt-right">
+                            <graphic>
+                                <FontIcon iconLiteral="mdi2a-arrow-right" iconSize="15"/>
+                            </graphic>
+                        </MenuItem>
                     </items>
                 </Menu>
                 <Menu mnemonicParsing="false" text="Actions">

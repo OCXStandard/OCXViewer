@@ -96,7 +96,7 @@ public class Main {
                   ___   _____  __ __   ___                   \s
                  / _ \\ / __\\ \\/ / \\ \\ / (_)_____ __ _____ _ _\s
                 | (_) | (__ >  <   \\ V /| / -_) V  V / -_) '_|
-                 \\___/ \\___/_/\\_\\   \\_/ |_\\___|\\_/\\_/\\___|_| """;
+                 \\___/ \\___/_/\\_\\   \\_/ |_\\___|\\_/\\_/\\___|_|""";
 
         System.out.println(logo);
         System.out.println("                       Version " + BuildVersion.getMvnVersion());
@@ -105,7 +105,7 @@ public class Main {
         // Todo: enhance when other contribute
         var apache = """
                 
-                Copyright 2026 Carsten Zerbst et. al. 
+                Copyright 2026 Carsten Zerbst et. al.
                 
                 Licensed under the Apache License, Version 2.0 (the "License");
                 you may not use this file except in compliance with the License.

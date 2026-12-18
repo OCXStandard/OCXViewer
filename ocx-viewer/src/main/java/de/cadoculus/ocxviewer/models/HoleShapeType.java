@@ -30,13 +30,13 @@ public enum HoleShapeType {
     RECTANGULAR_HOLE("RectangularHole"),
     RECTANGULAR_MICKEY_MOUSE_EARS("RectangularMickeyMouseEarsT"),
     UNKNOWN("Unknown");
-    private String name;
+    private final String name;
 
     public String getName() {
         return name;
     }
 
-    private HoleShapeType(String name) {
+    HoleShapeType(String name) {
         this.name = name;
     }
 

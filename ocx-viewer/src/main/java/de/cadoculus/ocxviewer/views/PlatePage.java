@@ -188,16 +188,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         }
 
 
-        var link = new Hyperlink("View Custom Properties");
-        link.setTooltip(new Tooltip("Goto Custom Properties page"));
-        gridPane.add(link, 0, row++, 2, 1);
-        link.setOnAction(e -> {
-            var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord("Custom Properties", CustomPropertiesPage.class, null, getObject()));
-
-            var event = new SelectionEvent(robert);
-            DefaultEventBus.getInstance().publish(event);
-        });
+        addCustomProperties(gridPane, row++, 0);
 
 
     }

@@ -1304,7 +1304,6 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
                 if (point3DT.getUnit() instanceof Unit unit1) {
                     text += " [" + unit1.getUnitNames().getFirst().getValue() + "]";
-                    ;
                 }
 
                 setText(text);

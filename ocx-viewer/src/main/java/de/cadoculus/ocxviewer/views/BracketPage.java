@@ -763,22 +763,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
         }
 
-        // Custom Properties
-        label = new Label("Custom Properties");
-        label.getStyleClass().add(Styles.TITLE_4);
-        dimensionGrid.add(label, 0, row++, 2, 1);
-        GridPane.setHalignment(label, HPos.LEFT);
-
-        var link = new Hyperlink("View Custom Properties");
-        link.setTooltip(new Tooltip("Goto Custom Properties page"));
-        dimensionGrid.add(link, 0, row++, 2, 1);
-        link.setOnAction(e -> {
-            var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord("Custom Properties", CustomPropertiesPage.class, null, getObject()));
-
-            var event = new SelectionEvent(robert);
-            DefaultEventBus.getInstance().publish(event);
-        });
+        addCustomProperties(dimensionGrid, row++, 0);
 
         return tab;
     }

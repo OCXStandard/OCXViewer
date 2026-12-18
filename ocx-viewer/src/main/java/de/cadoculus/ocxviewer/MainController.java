@@ -48,6 +48,8 @@ import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.Constructor;
 import java.io.File;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Stack;
 import java.util.prefs.BackingStoreException;
@@ -62,6 +64,15 @@ public class MainController {
      */
     private final HashMap<Class<? extends Page>, Page> pageClass2page = new HashMap<>();
     private final Stack<BreadcrumbRecord> pageStack = new Stack<>();
+    /**
+     * The maximum number of pages remembered for navigating forward again.
+     */
+    private static final int MAX_FORWARD_HISTORY = 10;
+    /**
+     * The pages left by navigating back, most recent first. Navigating forward returns to them,
+     * any other navigation starts a new path and clears them.
+     */
+    private final Deque<BreadcrumbRecord> forwardHistory = new ArrayDeque<>();
     /**
      * The logo page shown at startup
      */
@@ -87,6 +98,11 @@ public class MainController {
     private Node savedLeft;
     private Node savedCenter;
     private boolean fullWindowPaneActive = false;
+    /**
+     * The page switch animation currently running, if any, and the cleanup completing it.
+     */
+    private Timeline runningTransition;
+    private Runnable finishTransition;
 
     public MainController() {
         super();
@@ -157,24 +173,56 @@ public class MainController {
     private void handleHotkeyEvent(HotkeyEvent event) {
         LOG.debug("Hotkey event: {}", event);
 
-        if ( NavigateBackAction.KEYS.equals(event.getKeys())) {
-            LOG.debug("Navigate back event: {}", event);
-            if( pageStack.size() <= 1) {
-                LOG.debug("no page to navigate back to");
-                return;
-            }
-            LOG.debug("current page stack {}", pageStack);
-            if ( pageStack.size() > 1) {
-                final BreadcrumbRecord popped = pageStack.pop();
-                popped.page().beforeHide();
-                LOG.debug("popped page {}", popped.page());
-                popped.page().afterHide();
-                pageStack.peek().page().beforeShow();
-                switchToPage((BorderPane) pageStack.peek().page());
-                pageStack.peek().page().afterShow();
-            }
+        if (NavigateBackAction.KEYS.equals(event.getKeys())) {
+            navigateBack();
+        } else if (NavigateForwardAction.KEYS.equals(event.getKeys())) {
+            navigateForward();
+        }
+    }
+
+    /**
+     * Go back to the previous page of the current path and remember the page left for navigating forward.
+     */
+    private void navigateBack() {
+        LOG.debug("current page stack {}", pageStack);
+        if (pageStack.size() <= 1) {
+            LOG.debug("no page to navigate back to");
+            return;
+        }
+        final BreadcrumbRecord popped = pageStack.pop();
+        popped.page().beforeHide();
+        LOG.debug("popped page {}", popped.page());
+        popped.page().afterHide();
+
+        forwardHistory.push(popped);
+        while (forwardHistory.size() > MAX_FORWARD_HISTORY) {
+            forwardHistory.removeLast();
         }
 
+        pageStack.peek().page().beforeShow();
+        switchToPage((BorderPane) pageStack.peek().page());
+        pageStack.peek().page().afterShow();
+    }
+
+    /**
+     * Return to the page most recently left by navigating back, i.e. follow the previously used path again.
+     */
+    private void navigateForward() {
+        if (forwardHistory.isEmpty() || pageStack.isEmpty()) {
+            LOG.debug("no page to navigate forward to");
+            return;
+        }
+        final BreadcrumbRecord next = forwardHistory.pop();
+        LOG.debug("navigate forward to {}", next);
+
+        final Page current = pageStack.peek().page();
+        current.beforeHide();
+        current.afterHide();
+
+        pageStack.push(next);
+        next.page().beforeShow();
+        switchToPage((BorderPane) next.page());
+        next.page().afterShow();
     }
 
     /**
@@ -228,6 +276,8 @@ public class MainController {
             LOG.warn("No breadcrumbs in selection event");
             return;
         }
+        // a new path was chosen, the pages left by navigating back are no longer on it
+        forwardHistory.clear();
 
         // TODO: check existing path, e.g. panels/panel/stiffener pages and clean up if needed
         LOG.debug("compare existing {} with target path {}", pageStack, event.getBreadcrumbs());
@@ -353,6 +403,8 @@ public class MainController {
             // this is a selection event on a group node
             return;
         }
+        // a new path is started, the pages left by navigating back are no longer on it
+        forwardHistory.clear();
 
         AbstractDataViewPage existing = (AbstractDataViewPage) pageClass2page.get(event.getPage());
         AbstractDataViewPage newPage = null;
@@ -430,6 +482,13 @@ public class MainController {
      */
     private void switchToPage(BorderPane paneToAdd) {
 
+        // a page switch still animating (e.g. fast back/forward) is completed first,
+        // otherwise its outgoing page would still be a child of the stack pane
+        if (runningTransition != null) {
+            runningTransition.stop();
+            finishTransition.run();
+        }
+
         ((Page) paneToAdd).beforeShow();
 
         var paneToRemove = stackPane.getChildren().isEmpty() ? null : stackPane.getChildren().get(0);
@@ -475,19 +534,25 @@ public class MainController {
         //var reduceClip = new KeyValue(clipRect.widthProperty(), 0, Interpolator.EASE_IN);
         var keyFrame = new KeyFrame(Duration.millis(450), movePane);
         var timeline = new Timeline(keyFrame);
-        if (paneToRemove != null) {
-            timeline.setOnFinished(evt -> {
+        finishTransition = () -> {
+            runningTransition = null;
+            finishTransition = null;
+            if (paneToRemove != null) {
                 stackPane.getChildren().remove(paneToRemove);
                 ((Page) paneToRemove).afterHide();
                 ((Page) paneToAdd).afterShow();
+            }
+            stackPane.setClip(null);
+            paneToAdd.setEffect(null);
+            paneToAdd.setTranslateX(0);
+        };
+        timeline.setOnFinished(evt -> {
+            if (runningTransition == timeline) {
+                finishTransition.run();
+            }
+        });
 
-                //LOG.info("after {},{} {}x{}", paneToAdd.getLayoutX(), paneToAdd.getLayoutY(), paneToAdd.getWidth(), paneToAdd.getHeight());
-                stackPane.setClip(null);
-                paneToAdd.setEffect(null);
-                //LOG.info("after clip {},{} {}x{}", paneToAdd.getLayoutX(), paneToAdd.getLayoutY(), paneToAdd.getWidth(), paneToAdd.getHeight());
-            });
-        }
-
+        runningTransition = timeline;
         timeline.play();
 
 
@@ -546,6 +611,11 @@ public class MainController {
 
     public void navigateBack(ActionEvent actionEvent) {
         var hke = new HotkeyEvent(NavigateBackAction.KEYS);
+        DefaultEventBus.getInstance().publish(hke);
+    }
+
+    public void navigateForward(ActionEvent actionEvent) {
+        var hke = new HotkeyEvent(NavigateForwardAction.KEYS);
         DefaultEventBus.getInstance().publish(hke);
     }
 

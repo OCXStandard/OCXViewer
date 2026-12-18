@@ -120,6 +120,9 @@ public class LogoPage extends Region {
         viewerText = new Text("Viewer");
         ocxText.setFill(TEXT);
         viewerText.setFill(TEXT);
+        // lets the stylesheets adapt the text colour to the light/dark theme
+        ocxText.getStyleClass().add("logo-text");
+        viewerText.getStyleClass().add("logo-text");
         text = new Group(ocxText, viewerText);
         text.setManaged(false);
         text.setMouseTransparent(true);

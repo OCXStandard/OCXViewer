@@ -16,6 +16,18 @@
 package de.cadoculus.ocxviewer.views;
 
 import atlantafx.base.controls.Breadcrumbs;
+import atlantafx.base.theme.Styles;
+import de.cadoculus.ocxviewer.event.DefaultEventBus;
+import de.cadoculus.ocxviewer.event.SelectionEvent;
+import javafx.geometry.HPos;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,6 +56,34 @@ public abstract class AbstractDataViewSubPage<T extends org.ocx_schema.v3x.IdBas
 
         LOG.info("created a new sub page {} for {}", name, object);
         LOG.info("   parent {}, breadcrumps {}", getParentPage(), getBreadcrumbs());
+    }
+
+    /**
+     * Add the section title "Custom Properties" (styled like the other section titles) followed by a button
+     * with a table icon in the same row, which opens the custom properties table of the object.
+     * Title and button span two columns of the grid.
+     *
+     * @param grid   the grid
+     * @param row    the row to use
+     * @param column the first column
+     */
+    protected void addCustomProperties(GridPane grid, int row, int column) {
+        var label = new Label("Custom Properties");
+        label.getStyleClass().add(Styles.TITLE_4);
+
+        var button = new Button(null, new FontIcon(MaterialDesignT.TABLE));
+        button.setTooltip(new Tooltip("View Custom Properties"));
+        button.getStyleClass().add(Styles.BUTTON_ICON);
+        button.setOnAction(e -> {
+            var robert = new ArrayList<>(getBreadcrumbs());
+            robert.add(new BreadcrumbRecord("Custom Properties", CustomPropertiesPage.class, null, getObject()));
+            DefaultEventBus.getInstance().publish(new SelectionEvent(robert));
+        });
+
+        var box = new HBox(10, label, button);
+        box.setAlignment(Pos.CENTER_LEFT);
+        grid.add(box, column, row, 2, 1);
+        GridPane.setHalignment(box, HPos.LEFT);
     }
 
     @Override
