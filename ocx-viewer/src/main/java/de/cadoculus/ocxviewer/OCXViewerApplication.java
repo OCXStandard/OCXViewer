@@ -102,11 +102,13 @@ public class OCXViewerApplication extends Application {
         // listen for actions
         new ActionDispatcher(scene);
 
-        // set the theme
+        // set the theme, restored from the user preferences
         if (!WorkingContext.getInstance().darkModeProperty().get()) {
             Application.setUserAgentStylesheet(new CupertinoLight().getUserAgentStylesheet());
+            scene.getStylesheets().setAll(MainController.class.getResource("light.css").toExternalForm());
         } else {
             Application.setUserAgentStylesheet(new CupertinoDark().getUserAgentStylesheet());
+            scene.getStylesheets().setAll(MainController.class.getResource("dark.css").toExternalForm());
         }
         stage.show();
     }

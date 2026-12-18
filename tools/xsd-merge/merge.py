@@ -59,9 +59,39 @@ def path(n):
         k=key(n); p.append(':'.join(x for x in k if x)); n=n.getparent()
     return '/'.join(reversed(p))
 
+def span(pres):
+    """'added with version x, removed after version y' or 'present only in versions ...' for a list of version indices"""
+    if pres != list(range(pres[0],pres[-1]+1)):
+        return 'present only in versions %s'%', '.join(VERS[i] for i in pres)
+    frm = VERS[pres[0]] if pres[0]>0 else None
+    to = VERS[pres[-1]] if pres[-1]<len(VERS)-1 else None
+    return '%s%s%s'%('added with version '+frm if frm else '', ', ' if frm and to else '', 'removed after version '+to if to else '')
+def ranges(vals):
+    """group {vidx: value} into 'x - y: value' parts"""
+    parts=[]; idx=sorted(vals)
+    j=0
+    while j<len(idx):
+        k=j
+        while k+1<len(idx) and idx[k+1]==idx[k]+1 and vals[idx[k+1]]==vals[idx[j]]: k+=1
+        r=VERS[idx[j]] if j==k else '%s - %s'%(VERS[idx[j]],VERS[idx[k]])
+        parts.append((r,vals[idx[j]])); j=k+1
+    return parts
+def describe_manual(out, nodes, manual):
+    """comment text for differences which are not merged automatically (the latest definition is kept)"""
+    l=loc(out)
+    if l in ('element','attribute') and set(manual)<= {'name','ref','type'} and 'ref' in manual:
+        def form(n):
+            return 'reference to the global %s %s'%(l,n.get('ref')) if n.get('ref') else 'local %s %s of type %s'%(l,n.get('name'),n.get('type'))
+        return 'definition differs between versions: '+'; '.join('%s: %s'%(r,v) for r,v in ranges({i:form(n) for i,n in nodes.items()}))+'. The latest definition is used'
+    txt=[]
+    for a,vals in sorted(manual.items()):
+        txt.append('%s: %s'%(a,', '.join('%s: %s'%(r,v if v is not None else '(none)') for r,v in ranges(vals))))
+    return 'differs between versions, %s. The latest definition is used'%'; '.join(txt)
+
 def merge_attrs(out, nodes, pres, parent_pres):
     """nodes: dict vidx->node. merge xml attributes into out"""
     l=loc(out)
+    manual={}
     names=set()
     for n in nodes.values(): names|=set(n.attrib)
     for a in sorted(names):  # sorted: stable output between runs
@@ -86,8 +116,11 @@ def merge_attrs(out, nodes, pres, parent_pres):
             if a in out.attrib: del out.attrib[a]
         else:
             report.append('MANUAL attr %s @%s differs: %s'%(path(out),a,hist))
+            manual[a]=vals
             continue
         note(out,'%s differs between versions (%s)'%(a,hist))
+    if manual:
+        note(out, describe_manual(out, nodes, manual))
     # child not present in all parent versions => optional
     if pres!=parent_pres:
         if l in ('element','group','sequence','choice','any'):
@@ -163,6 +196,7 @@ def merge(out, nodes, pres):
                 annotate(oc,cp,'enum-constant')
             else:
                 report.append('MANUAL structural: %s present in %s of %s'%(path(oc),[VERS[i] for i in cp],[VERS[i] for i in pres]))
+                note(oc,'%s %s'%(l,span(cp)))
                 merge_attrs(oc,nodes_k,cp,pres)
                 if len(cp)>1: merge(oc,nodes_k,cp)
         else:

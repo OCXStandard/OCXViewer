@@ -51,6 +51,8 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.text.NumberFormat;
 import java.text.ParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -63,6 +65,10 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     public static final String NAME = "BarSection";
     private static final Logger LOG = LogManager.getLogger(BarSectionPage.class);
     private static ImagePattern barPattern;
+    /**
+     * The first schema version requiring FlangeWidth, BulbAngle and BulbOuterRadius of a bulb flat
+     */
+    static final String BULB_DATA_REQUIRED_FROM = "3.2.0";
 
     private final GridPane dimensionGrid = new GridPane();
     private final Canvas canvas = new Canvas();
@@ -128,6 +134,13 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         bindToBean(textField.textProperty(), barSection, "GUIDRef", String.class);
         gridPane.getRowConstraints().add(new RowConstraints());
 
+        // the format of the GUID depends on the schema version (UUID from 3.2.0 on)
+        var nextRow = addGuidCheck(gridPane, row, textField, barSection.getGUIDRef());
+        if (nextRow != row) {
+            gridPane.getRowConstraints().add(new RowConstraints());
+            row = nextRow;
+        }
+
         label = new Label("Description");
         label.setTooltip(new Tooltip("The barSection's description"));
         gridPane.add(label, 0, row);
@@ -155,6 +168,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         GridPane.setHalignment(barLabel, HPos.LEFT);
         GridPane.setMargin(barLabel, new Insets(20, 0, 10, 0));
         gridPane.getRowConstraints().add(new RowConstraints());
+
+        // elements which are required in the schema version of the loaded file, but missing
+        var missing = findMissingRequiredElements();
+        if (!missing.isEmpty()) {
+            row = addWarning(gridPane, row, String.format("Missing information: OCX %s requires %s, but %s not given !",
+                    getSchemaVersion().getDisplayName(), String.join(", ", missing),
+                    missing.size() == 1 ? "it is" : "they are"));
+        }
 
 
         var tabSketch = createSketchTab();
@@ -185,6 +206,89 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
 
     }
+
+    /**
+     * Add a warning message spanning all four columns of the grid, as on the {@link ClassificationSocietyPage}.
+     *
+     * @return the next free row
+     */
+    private int addWarning(GridPane gridPane, int row, String text) {
+        var warning = new atlantafx.base.controls.Message("Warning", text, new FontIcon(MaterialDesignA.ALERT));
+        warning.getStyleClass().add(Styles.WARNING);
+        gridPane.add(warning, 0, row++, 4, 1);
+        gridPane.getRowConstraints().add(new RowConstraints());
+        return row;
+    }
+
+    /**
+     * @return true if the bulb flat elements FlangeWidth, BulbAngle and BulbOuterRadius are required in the
+     * schema version of the loaded file. They are optional until 3.1.0 and required from 3.2.0 on.
+     */
+    private boolean isBulbDataRequired() {
+        return getSchemaVersion().isWithin(BULB_DATA_REQUIRED_FROM, null);
+    }
+
+    /**
+     * Check at runtime, which elements are required by the schema version of the loaded file but missing.
+     * The merged schema used for the code generation declares all of them optional, so this is not detected while parsing.
+     *
+     * @return the names of the missing elements, empty if all are present
+     */
+    List<String> findMissingRequiredElements() {
+        var missing = new ArrayList<String>();
+        switch (SectionType.getType(object)) {
+            case BULB_FLAT -> {
+                var bulbFlat = object.getBulbFlat();
+                if (isBulbDataRequired()) {
+                    // from 3.3.0 on the FlangeWidth may be replaced by the Width
+                    if (isInSchema(BulbFlat.class, "width")) {
+                        if (bulbFlat.getFlangeWidth() == null && bulbFlat.getWidth() == null) {
+                            missing.add("BulbFlat/FlangeWidth or BulbFlat/Width");
+                        }
+                    } else if (bulbFlat.getFlangeWidth() == null) {
+                        missing.add("BulbFlat/FlangeWidth");
+                    }
+                    if (bulbFlat.getBulbAngle() == null) {
+                        missing.add("BulbFlat/BulbAngle");
+                    }
+                    if (bulbFlat.getBulbOuterRadius() == null) {
+                        missing.add("BulbFlat/BulbOuterRadius");
+                    }
+                }
+            }
+            case ROUND_BAR -> {
+                var roundBar = object.getRoundBar();
+                if (isInSchema(RoundBar.class, "diameter")) {
+                    if (roundBar.getDiameter() == null) {
+                        missing.add("RoundBar/Diameter" + (roundBar.getHeight() != null ? " (Height is given, which was used until 3.1.0)" : ""));
+                    }
+                } else if (roundBar.getHeight() == null) {
+                    missing.add("RoundBar/Height" + (roundBar.getDiameter() != null ? " (Diameter is given, which is used from 3.2.0 on)" : ""));
+                }
+            }
+            case HALF_ROUND_BAR -> {
+                var halfRoundBar = object.getHalfRoundBar();
+                if (isInSchema(HalfRoundBar.class, "diameter")) {
+                    if (halfRoundBar.getDiameter() == null) {
+                        missing.add("HalfRoundBar/Diameter" + (halfRoundBar.getHeight() != null || halfRoundBar.getWidth() != null
+                                ? " (Height/Width are given, which were used in 3.0.0)" : ""));
+                    }
+                } else {
+                    if (halfRoundBar.getHeight() == null) {
+                        missing.add("HalfRoundBar/Height");
+                    }
+                    if (halfRoundBar.getWidth() == null) {
+                        missing.add("HalfRoundBar/Width");
+                    }
+                }
+            }
+            default -> {
+                // no version dependent required elements
+            }
+        }
+        return missing;
+    }
+
     /**
      * Updates the parameters used in the canvas from CSS.
      */
@@ -584,15 +688,25 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var bulbFlat = object.getBulbFlat();
         int row = 0;
 
+        // FlangeWidth, BulbAngle and BulbOuterRadius are optional until 3.1.0 and required from 3.2.0 on.
+        // From 3.3.0 on either FlangeWidth or Width is required.
+        var bulbDataRequired = isBulbDataRequired();
+        var hasWidth = isInSchema(BulbFlat.class, "width");
+        var flangeWidthRequired = bulbDataRequired && (!hasWidth || bulbFlat.getWidth() == null);
+        var widthRequired = hasWidth && bulbFlat.getFlangeWidth() == null;
+
         var label = new Label("Height");
         dimensionGrid.add(label, 0, row);
         var group = createAndBind(bulbFlat.getHeight(), true);
         dimensionGrid.add(group, 1, row++);
 
 
-        label = new Label("Flange Width");
+        label = new Label(hasWidth ? "Flange Width (deprecated)" : "Flange Width");
+        if (hasWidth) {
+            label.setTooltip(new Tooltip("Deprecated since OCX 3.3.0, use Width (same meaning)"));
+        }
         dimensionGrid.add(label, 0, row);
-        group = createAndBind(bulbFlat.getFlangeWidth(), true);
+        group = createAndBind(bulbFlat.getFlangeWidth(), flangeWidthRequired);
         dimensionGrid.add(group, 1, row);
 
         label = new Label("Web Thickness");
@@ -614,7 +728,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         label = new Label("Outer Radius");
         dimensionGrid.add(label, 0, row);
-        group = createAndBind(bulbFlat.getBulbOuterRadius(), false);
+        group = createAndBind(bulbFlat.getBulbOuterRadius(), bulbDataRequired);
         dimensionGrid.add(group, 1, row);
 
         label = new Label("Inner Radius");
@@ -624,14 +738,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         label = new Label("Bulb Angle");
         dimensionGrid.add(label, 0, row);
-        group = createAndBind(bulbFlat.getBulbAngle(), false);
+        group = createAndBind(bulbFlat.getBulbAngle(), bulbDataRequired);
         dimensionGrid.add(group, 1, row);
 
         // the width was added with 3.3.0
         if (isInSchema(BulbFlat.class, "width")) {
             label = new Label("Width");
             dimensionGrid.add(label, 2, row);
-            group = createAndBind(bulbFlat.getWidth(), false);
+            group = createAndBind(bulbFlat.getWidth(), widthRequired);
             dimensionGrid.add(group, 3, row);
         }
 
@@ -1033,7 +1147,18 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
     private void drawRoundBar(GraphicsContext gc) {
         var roundBar = object.getRoundBar();
-        var height = UnitHelper.toDefaultUnit(roundBar.getHeight());
+        // until 3.1.0 the size of a round bar was given as height, from 3.2.0 as diameter.
+        // Use the element of the loaded version, fall back to the other one if only that is given.
+        var useDiameter = isInSchema(RoundBar.class, "diameter");
+        var quantity = useDiameter ? roundBar.getDiameter() : roundBar.getHeight();
+        if (quantity == null) {
+            quantity = useDiameter ? roundBar.getHeight() : roundBar.getDiameter();
+        }
+        var height = UnitHelper.toDefaultUnit(quantity);
+        if (Double.isNaN(height)) {
+            drawMissingDimension(gc, useDiameter ? "Diameter" : "Height");
+            return;
+        }
         var scaleY = (canvasHeight - 200) / height;
         var scaleX = (canvasWidth - 200) / height;
 
@@ -1071,7 +1196,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         drawSolidArrowHead(gc, centerX + r + 40, offsetY - h, 0, 1);
         drawSolidArrowHead(gc, centerX + r + 40, offsetY, 0, -1);
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h=%.2f [mm]", height), centerX + r + 50, centerY);
+        gc.fillText(String.format(useDiameter ? "⌀ %.2f [mm]" : "h=%.2f [mm]", height), centerX + r + 50, centerY);
 
         // and the center
         gc.save();
@@ -1084,6 +1209,19 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         // Paint the coordinate system
         drawCossys(gc, offsetX, offsetY);
 
+    }
+
+    /**
+     * Instead of the sketch, show which dimension is missing
+     *
+     * @param gc        the graphics context
+     * @param dimension the name of the missing dimension
+     */
+    private void drawMissingDimension(GraphicsContext gc, String dimension) {
+        gc.setFill(textColor);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText(String.format("cannot draw the section, the %s required by OCX %s is missing",
+                dimension, getSchemaVersion().getDisplayName()), canvasWidth / 2.0, canvasHeight / 2.0);
     }
 
     private void drawOctagonBar(GraphicsContext gc) {
@@ -1322,7 +1460,22 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
     private void drawHalfRoundBar(GraphicsContext gc) {
         var halfRoundBar = object.getHalfRoundBar();
-        var diameter = UnitHelper.toDefaultUnit(halfRoundBar.getDiameter());
+        // until 3.0.0 the size was given as width (= diameter) and height (= radius), from 3.1.0 as diameter.
+        // Use the elements of the loaded version, fall back to the other ones if only those are given.
+        var useDiameter = isInSchema(HalfRoundBar.class, "diameter");
+        var fromDiameter = UnitHelper.toDefaultUnit(halfRoundBar.getDiameter());
+        var fromWidth = UnitHelper.toDefaultUnit(halfRoundBar.getWidth());
+        if (Double.isNaN(fromWidth)) {
+            fromWidth = 2.0 * UnitHelper.toDefaultUnit(halfRoundBar.getHeight());
+        }
+        var diameter = useDiameter ? fromDiameter : fromWidth;
+        if (Double.isNaN(diameter)) {
+            diameter = useDiameter ? fromWidth : fromDiameter;
+        }
+        if (Double.isNaN(diameter)) {
+            drawMissingDimension(gc, useDiameter ? "Diameter" : "Width and Height");
+            return;
+        }
         var scaleY = (canvasHeight - 200) / (diameter / 2.0);
         var scaleX = (canvasWidth - 200) / diameter;
 
@@ -1382,8 +1535,11 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var bulbFlat = object.getBulbFlat();
         var profileHeight = UnitHelper.toDefaultUnit(bulbFlat.getHeight());
         var webThickness = UnitHelper.toDefaultUnit(bulbFlat.getWebThickness());
-        var flangeWidth = bulbFlat.getFlangeWidth() != null ?
-                UnitHelper.toDefaultUnit(bulbFlat.getFlangeWidth()) : webThickness * 3;
+        // from 3.3.0 on the overall bulb width is given as Width, FlangeWidth (same meaning) is deprecated
+        var widthQuantity = isInSchema(BulbFlat.class, "width") && bulbFlat.getWidth() != null ?
+                bulbFlat.getWidth() : bulbFlat.getFlangeWidth();
+        var flangeWidth = widthQuantity != null ?
+                UnitHelper.toDefaultUnit(widthQuantity) : webThickness * 3;
         var radius = bulbFlat.getBulbOuterRadius() != null ?
                 UnitHelper.toDefaultUnit(bulbFlat.getBulbOuterRadius()) : webThickness;
         LOG.info("selected HP {}x{}, width {}, radius {}", profileHeight, webThickness, flangeWidth, radius);

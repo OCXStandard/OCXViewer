@@ -124,6 +124,14 @@ class SchematronValidatorTest {
                 "a validator must reject a second validate() call");
     }
 
+    @Test
+    void eqNameLocationsAreShortened() {
+        var ocxNs = "https://3docx.org/fileadmin//ocx_schema//V310//OCX_Schema.xsd";
+        assertEquals("/ocx:ocxXML[1]/ocx:Vessel[1]/item[2]/Q{urn:other}x[1]",
+                SchematronValidator.shortenEQNames(
+                        "/Q{" + ocxNs + "}ocxXML[1]/Q{" + ocxNs + "}Vessel[1]/Q{}item[2]/Q{urn:other}x[1]"));
+    }
+
     private static File write(Path dir, String name, String content) throws Exception {
         Path p = dir.resolve(name);
         Files.writeString(p, content);

@@ -115,6 +115,8 @@ class SchemaValidatorTest {
                 OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V320//OCX_Schema.xsd"));
         assertEquals(Optional.of(OCXSchemaVersion.V330),
                 OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V330//OCX_Schema.xsd"));
+        assertEquals(Optional.of(OCXSchemaVersion.V330),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd"));
         assertTrue(OCXSchemaVersion.fromNamespace(null).isEmpty());
         assertTrue(OCXSchemaVersion.fromNamespace("urn:something:else").isEmpty());
     }

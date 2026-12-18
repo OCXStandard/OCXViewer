@@ -94,6 +94,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         textField = new TextField();
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), panel, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, panel.getGUIDRef());
 
 
         // todo: use combobox to restrict entry

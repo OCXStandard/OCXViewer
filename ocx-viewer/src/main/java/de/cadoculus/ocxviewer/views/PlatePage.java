@@ -92,6 +92,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), plate, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, plate.getGUIDRef());
 
         //
         // physical properties until 3.1.0, mass properties from 3.2.0

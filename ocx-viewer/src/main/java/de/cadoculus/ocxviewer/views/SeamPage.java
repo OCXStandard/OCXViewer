@@ -89,6 +89,7 @@ public class SeamPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Seam> {
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), getObject(), "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, getObject().getGUIDRef());
 
 
         label = new Label("Custom Properties");

@@ -233,6 +233,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
             case PARAMETRIC_CIRCLE -> drawCircle(gc);
             case SYMMETRIC_HOLE -> drawSymmetricHole(gc);
             case SUPER_ELLIPTICAL -> drawSuperElliptical(gc);
+            case ELLIPSE -> drawEllipse(gc);
             case RECTANGULAR_HOLE -> drawRectangularHole(gc);
             case RECTANGULAR_MICKEY_MOUSE_EARS -> drawMickeyMouse(gc);
             default -> LOG.warn("unsupported hole shape {} ({})", sectionType, holeShape);
@@ -472,6 +473,34 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
 
     }
 
+    /**
+     * Draw an elliptical hole (added with 3.2.0). 3.2.0 gives the size as MajorDiameter and MinorDiameter,
+     * 3.3.0 as Height and Width; the diameters are deprecated there (MajorDiameter = Width, MinorDiameter = Height).
+     */
+    private void drawEllipse(GraphicsContext gc) {
+
+        var shape = selectedHoleShape.getValue().getParametricHole2D().getValue();
+        if (!(shape instanceof EllipseT ellipse)) {
+            LOG.error("expected an EllipseT but got {}", shape.getClass());
+            return;
+        }
+
+        var useWidthHeight = ellipse.getWidth() != null && ellipse.getHeight() != null;
+        var width = UnitHelper.toDefaultUnit(useWidthHeight ? ellipse.getWidth() : ellipse.getMajorDiameter());
+        var height = UnitHelper.toDefaultUnit(useWidthHeight ? ellipse.getHeight() : ellipse.getMinorDiameter());
+        if (Double.isNaN(width) || Double.isNaN(height)) {
+            gc.setFill(textColor);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.fillText(String.format("cannot draw the ellipse, the %s required by OCX %s is missing",
+                    isInSchema(EllipseT.class, "width") ? "Height/Width (or MajorDiameter/MinorDiameter)" : "MajorDiameter/MinorDiameter",
+                    getSchemaVersion().getDisplayName()), canvasWidth / 2.0, canvasHeight / 2.0);
+            return;
+        }
+        drawEllipticalShape(gc, width, height, 2.0,
+                useWidthHeight ? "w %.2f [mm]" : "major ⌀ %.2f [mm]",
+                useWidthHeight ? "h %.2f [mm]" : "minor ⌀ %.2f [mm]", false);
+    }
+
     private void drawSuperElliptical(GraphicsContext gc) {
 
         var shape = selectedHoleShape.getValue().getParametricHole2D().getValue();
@@ -480,8 +509,24 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
             return;
         }
 
-        var width = UnitHelper.toDefaultUnit(ellipticalHoleHole.getWidth());
-        var height = UnitHelper.toDefaultUnit(ellipticalHoleHole.getHeight());
+        // until 3.1.0 the size was given as Height and Width, from 3.2.0 as MajorDiameter (= 2a, along u)
+        // and MinorDiameter (= 2b, along v). Use the elements of the loaded version, fall back to the other ones.
+        var useDiameters = isInSchema(SuperEllipticalT.class, "majorDiameter");
+        var width = UnitHelper.toDefaultUnit(useDiameters ? ellipticalHoleHole.getMajorDiameter() : ellipticalHoleHole.getWidth());
+        var height = UnitHelper.toDefaultUnit(useDiameters ? ellipticalHoleHole.getMinorDiameter() : ellipticalHoleHole.getHeight());
+        if (Double.isNaN(width) || Double.isNaN(height)) {
+            width = UnitHelper.toDefaultUnit(useDiameters ? ellipticalHoleHole.getWidth() : ellipticalHoleHole.getMajorDiameter());
+            height = UnitHelper.toDefaultUnit(useDiameters ? ellipticalHoleHole.getHeight() : ellipticalHoleHole.getMinorDiameter());
+            useDiameters = !useDiameters;
+        }
+        if (Double.isNaN(width) || Double.isNaN(height)) {
+            gc.setFill(textColor);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.fillText(String.format("cannot draw the hole, the %s required by OCX %s is missing",
+                    isInSchema(SuperEllipticalT.class, "majorDiameter") ? "MajorDiameter/MinorDiameter" : "Height/Width",
+                    getSchemaVersion().getDisplayName()), canvasWidth / 2.0, canvasHeight / 2.0);
+            return;
+        }
         var exponent = ellipticalHoleHole.getExponent();
         if (exponent == 0) {
             exponent = 2;
@@ -490,6 +535,24 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
             LOG.error("powerNumerator {} out of range [1,4]", exponent);
             return;
         }
+        drawEllipticalShape(gc, width, height, exponent,
+                useDiameters ? "major ⌀ %.2f [mm]" : "w %.2f [mm]",
+                useDiameters ? "minor ⌀ %.2f [mm]" : "h %.2f [mm]", true);
+    }
+
+    /**
+     * Draw an ellipse (exponent 2) or super ellipse with its dimensions.
+     *
+     * @param gc           the graphics context
+     * @param width        the extent along the hole local u axis (horizontal)
+     * @param height       the extent along the hole local v axis (vertical)
+     * @param exponent     the exponent of the super ellipse equation, 2 for a normal ellipse
+     * @param widthFormat  the format of the width label, e.g. "w %.2f [mm]"
+     * @param heightFormat the format of the height label
+     * @param showExponent whether to show the exponent
+     */
+    private void drawEllipticalShape(GraphicsContext gc, double width, double height, double exponent,
+                                     String widthFormat, String heightFormat, boolean showExponent) {
 
         //The powerNumerator of the super ellipse equation (x/Height)**e + (y/Width)**e = 1.
         // If e=2.5 the result is a super ellipse while e=2.0 results in a normal ellipse.
@@ -561,7 +624,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
 
         gc.setFill(textColor);
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h %.2f [mm]", height), centerX + a + 50, centerY);
+        gc.fillText(String.format(heightFormat, height), centerX + a + 50, centerY);
 
         // width
         gc.strokeLine(centerX - a, centerY, centerX - a, centerY + b + 50);
@@ -573,7 +636,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
 
         gc.setFill(textColor);
         gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("w %.2f [mm]", width), centerX, centerY + b + 30);
+        gc.fillText(String.format(widthFormat, width), centerX, centerY + b + 30);
 
         // and the center
         gc.save();
@@ -584,9 +647,11 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.restore();
 
         // powerNumerator
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("powerNumerator %.2f", exponent), 120, 120);
+        if (showExponent) {
+            gc.setFill(textColor);
+            gc.setTextAlign(TextAlignment.LEFT);
+            gc.fillText(String.format("powerNumerator %.2f", exponent), 120, 120);
+        }
 
         // and the center
         gc.save();

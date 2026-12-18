@@ -106,6 +106,7 @@ public class SurfaceCollectionPage extends AbstractDataViewSubPage<SurfaceCollec
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), collection, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, collection.getGUIDRef());
 
         //
         // the table with the contained surfaces

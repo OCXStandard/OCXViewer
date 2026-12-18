@@ -33,7 +33,8 @@ public enum OCXSchemaVersion {
     // the released 3.2.0 schema still declares the namespace of its release candidate (V320rc6),
     // so files written against it use that segment; accept the plain V320 as well
     V320("3.2.0", "/xsds/v320/OCX_Schema.xsd", "V320rc6", "V320"),
-    V330("3.3.0", "/xsds/v330/OCX_Schema.xsd", "V330");
+    // the bundled 3.3.0 schema is release candidate 1 and declares the namespace segment V330rc1
+    V330("3.3.0", "/xsds/v330/OCX_Schema.xsd", "V330rc1", "V330");
 
     /**
      * The version segment inside an OCX target namespace, e.g. "V310" in

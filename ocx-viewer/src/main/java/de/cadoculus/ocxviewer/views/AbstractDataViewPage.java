@@ -531,6 +531,36 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     }
 
     /**
+     * Check the format of a GUID against the schema version of the loaded file (a UUID from 3.2.0 on,
+     * 1 to 40 characters before). If it is invalid, the GUID field is marked and a warning spanning all four
+     * columns of the default grid is added in the given row.
+     *
+     * @param gridPane  the grid to add the warning to
+     * @param row       the row for the warning, i.e. the row after the GUID field
+     * @param guidField the text field showing the GUID, may be null
+     * @param guid      the GUID, may be null as GUIDRef is optional
+     * @return the next free row: row + 1 if a warning was added, row otherwise
+     */
+    protected int addGuidCheck(GridPane gridPane, int row, TextField guidField, String guid) {
+        var problem = de.cadoculus.ocxviewer.utils.GuidHelper.validate(getSchemaVersion(), guid);
+        if (problem.isEmpty()) {
+            return row;
+        }
+        if (guidField != null) {
+            guidField.setStyle("-fx-background-color: -color-danger-1;");
+            guidField.setTooltip(new Tooltip(problem.get()));
+        }
+        var warning = new atlantafx.base.controls.Message(
+                "Warning",
+                problem.get(),
+                new org.kordamp.ikonli.javafx.FontIcon(org.kordamp.ikonli.materialdesign2.MaterialDesignA.ALERT)
+        );
+        warning.getStyleClass().add(Styles.WARNING);
+        gridPane.add(warning, 0, row++, 4, 1);
+        return row;
+    }
+
+    /**
      * Add a section title spanning all four columns of the default grid
      *
      * @param gridPane the grid

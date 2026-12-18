@@ -15,6 +15,7 @@ limitations under the License.
 */
 package de.cadoculus.ocxviewer.views;
 
+import de.cadoculus.ocxviewer.utils.RefPlaneHelper;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -71,11 +72,12 @@ public class RefPlanePage extends AbstractDataViewSubPage<RefPlaneT> {
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), refPlaneT, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, refPlaneT.getGUIDRef());
 
         label = new Label("Display");
         gridPane.add(label, 0, row);
         var cb = new CheckBox();
-        cb.setSelected(refPlaneT.isDisplayGrid());
+        cb.setSelected(RefPlaneHelper.isDisplayGrid(refPlaneT));
         gridPane.add(cb, 1, row++);
 
         label = new Label("Location");

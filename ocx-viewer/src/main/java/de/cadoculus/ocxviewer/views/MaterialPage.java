@@ -158,6 +158,7 @@ public class MaterialPage extends AbstractDataViewSubPage<NamedEntityT> {
         gridPane.add(typeField, 1, row);
 
         addText(2, "GUID", "The material's GUID", "GUIDRef");
+        row = addGuidCheck(gridPane, row, null, MaterialHelper.getGUIDRef(material));
     }
 
     /**

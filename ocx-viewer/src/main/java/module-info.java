@@ -36,9 +36,9 @@ module ocxviewer {
     requires java.logging;
     requires poly2tri;
     requires org.kordamp.ikonli.core;
-    requires com.helger.schematron;
-    requires com.helger.schematron.xslt;
-    requires com.helger.commons;
+    // ph-schematron 11 ships plain jars, so these are the automatic module names derived from the jar names
+    requires ph.schematron.api;
+    requires ph.schematron.schxslt2;
     requires org.slf4j;
 
 

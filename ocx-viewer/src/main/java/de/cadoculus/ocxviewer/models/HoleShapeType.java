@@ -26,6 +26,7 @@ public enum HoleShapeType {
     PARAMETRIC_CIRCLE("Parametric Circle"),
     SYMMETRIC_HOLE("Symmetrical Hole"),
     SUPER_ELLIPTICAL("SuperElliptical"),
+    ELLIPSE("Ellipse"),
     RECTANGULAR_HOLE("RectangularHole"),
     RECTANGULAR_MICKEY_MOUSE_EARS("RectangularMickeyMouseEarsT"),
     UNKNOWN("Unknown");
@@ -55,6 +56,10 @@ public enum HoleShapeType {
         }
         if (parametricHole2DT instanceof SuperEllipticalT) {
             return SUPER_ELLIPTICAL;
+        }
+        // added with 3.2.0
+        if (parametricHole2DT instanceof EllipseT) {
+            return ELLIPSE;
         }
         if (parametricHole2DT instanceof RectangularHoleT) {
             return RECTANGULAR_HOLE;

@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer.views;
 
+import de.cadoculus.ocxviewer.utils.RefPlaneHelper;
 import atlantafx.base.layout.InputGroup;
 import atlantafx.base.theme.Styles;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
@@ -204,7 +205,7 @@ public class CoordinateSystemPage extends AbstractDataViewSubPage<org.ocx_schema
 
         var tableColumn4 = new TableColumn<org.ocx_schema.v3x.RefPlaneT, Boolean>("Display");
         tableColumn4.setCellValueFactory(
-                c -> new SimpleBooleanProperty(c.getValue().isDisplayGrid())
+                c -> new SimpleBooleanProperty(RefPlaneHelper.isDisplayGrid(c.getValue()))
         );
 
         var tableColumn5 = new TableColumn<org.ocx_schema.v3x.RefPlaneT, QuantityT>("Location");

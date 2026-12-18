@@ -21,10 +21,13 @@ import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Scene;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.OcxXMLT;
 import org.ocx_schema.v3x.Vessel;
 
 import java.io.File;
+import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 /**
@@ -34,11 +37,14 @@ import java.util.prefs.Preferences;
  */
 public class WorkingContext {
 
+    private static final Logger LOG = LogManager.getLogger(WorkingContext.class);
+
     /** Preference keys, shared so every read/write site uses the same spelling. */
     public static final String PREF_LAST_OPEN_DIR = "lastOpenDir";
     public static final String PREF_SCHEMATRON_FILE = "schematronFile";
     public static final String PREF_WINDOW_WIDTH = "windowWidth";
     public static final String PREF_WINDOW_HEIGHT = "windowHeight";
+    public static final String PREF_DARK_MODE = "darkMode";
 
     private static WorkingContext INSTANCE;
     private File ocxFile;
@@ -67,6 +73,17 @@ public class WorkingContext {
 
     private WorkingContext() {
         preferences = Preferences.userRoot().node(OCXViewerApplication.class.getName());
+
+        // restore the last used UI mode and persist every change of it
+        darkMode.set(preferences.getBoolean(PREF_DARK_MODE, false));
+        darkMode.addListener((obs, oldValue, newValue) -> {
+            preferences.putBoolean(PREF_DARK_MODE, newValue);
+            try {
+                preferences.flush();
+            } catch (BackingStoreException e) {
+                LOG.warn("failed to flush preferences", e);
+            }
+        });
     }
 
     /**

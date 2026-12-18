@@ -96,6 +96,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), stiffener, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, stiffener.getGUIDRef());
 
 
         label = new Label("Function Type");

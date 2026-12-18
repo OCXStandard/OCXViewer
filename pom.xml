@@ -23,6 +23,7 @@
         <atlantafx.version>2.0.1</atlantafx.version>
 
         <hisrc-basicjaxb.version>2.2.1</hisrc-basicjaxb.version>
+        <ph-schematron.version>11.2.2</ph-schematron.version>
         <hisrc-higherjaxb-maven-plugin.version>2.2.1</hisrc-higherjaxb-maven-plugin.version>
 
         <!-- this is used to fill in the build timestamp in mvn.properties -->

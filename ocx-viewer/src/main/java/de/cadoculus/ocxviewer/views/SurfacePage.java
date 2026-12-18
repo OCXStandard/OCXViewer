@@ -101,6 +101,7 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), surface, "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, surface.getGUIDRef());
 
 
         switch (surface) {

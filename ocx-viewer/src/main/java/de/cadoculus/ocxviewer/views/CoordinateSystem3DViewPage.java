@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer.views;
 
+import de.cadoculus.ocxviewer.utils.RefPlaneHelper;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.ThemeEvent;
 import de.cadoculus.ocxviewer.models.CSSRecord;
@@ -83,7 +84,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
             titleBox.setSpacing(5);
         }
 
-        coosys.getXRefPlanes().getRefPlanes().stream().filter(rp-> rp.isDisplayGrid()).forEach( rp -> {
+        coosys.getXRefPlanes().getRefPlanes().stream().filter(RefPlaneHelper::isDisplayGrid).forEach( rp -> {
 
             minX = Math.min( UnitHelper.toDefaultUnit(rp.getReferenceLocation())/1000.0, minX);
             maxX = Math.max( UnitHelper.toDefaultUnit(rp.getReferenceLocation())/1000.0, maxX);
@@ -93,7 +94,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
         maxX += 0.1* maxX;
 
         if ( coosys.getYRefPlanes() != null && coosys.getYRefPlanes().getRefPlanes() != null) {
-            coosys.getYRefPlanes().getRefPlanes().stream().filter(rp -> rp.isDisplayGrid()).forEach(rp -> {
+            coosys.getYRefPlanes().getRefPlanes().stream().filter(RefPlaneHelper::isDisplayGrid).forEach(rp -> {
                 breadth = Math.max(UnitHelper.toDefaultUnit(rp.getReferenceLocation()) / 500.0, breadth);
             });
             breadth*=1.1;
@@ -102,7 +103,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
         }
 
         if ( coosys.getZRefPlanes()!=null && coosys.getZRefPlanes().getRefPlanes() != null) {
-            coosys.getZRefPlanes().getRefPlanes().stream().filter(rp -> rp.isDisplayGrid()).forEach(rp -> {
+            coosys.getZRefPlanes().getRefPlanes().stream().filter(RefPlaneHelper::isDisplayGrid).forEach(rp -> {
                 height = Math.max(UnitHelper.toDefaultUnit(rp.getReferenceLocation()) / 10000, height);
             });
         } else {
@@ -192,7 +193,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
         final List<RefPlane> frames = coosys.getXRefPlanes().getRefPlanes();
         for( int i =0; i < frames.size();i++) {
             var refPlane  = frames.get(i);
-            if (!ignoreDisplayGrid.get() && !refPlane.isDisplayGrid()) {
+            if (!ignoreDisplayGrid.get() && !RefPlaneHelper.isDisplayGrid(refPlane)) {
                 continue;
             }
             var x = (float) UnitHelper.toDefaultUnit(refPlane.getReferenceLocation());
@@ -215,7 +216,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
             final List<RefPlane> verticals = coosys.getZRefPlanes().getRefPlanes();
             for (int i = 0; i < verticals.size(); i++) {
                 var refPlane = verticals.get(i);
-                if (!ignoreDisplayGrid.get() && !refPlane.isDisplayGrid()) {
+                if (!ignoreDisplayGrid.get() && !RefPlaneHelper.isDisplayGrid(refPlane)) {
                     continue;
                 }
                 var z = (float) UnitHelper.toDefaultUnit(refPlane.getReferenceLocation());
@@ -237,7 +238,7 @@ public class CoordinateSystem3DViewPage extends AbstractDataViewSubPage<org.ocx_
             final List<RefPlane> longitudinals = coosys.getYRefPlanes().getRefPlanes();
             for (int i = 0; i < longitudinals.size(); i++) {
                 var refPlane = longitudinals.get(i);
-                if (!ignoreDisplayGrid.get() && !refPlane.isDisplayGrid()) {
+                if (!ignoreDisplayGrid.get() && !RefPlaneHelper.isDisplayGrid(refPlane)) {
                     continue;
                 }
                 var y = (float) UnitHelper.toDefaultUnit(refPlane.getReferenceLocation());

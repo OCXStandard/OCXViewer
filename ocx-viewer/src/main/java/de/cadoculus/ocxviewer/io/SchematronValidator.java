@@ -16,7 +16,7 @@
 package de.cadoculus.ocxviewer.io;
 
 import com.helger.schematron.ISchematronResource;
-import com.helger.schematron.sch.SchematronResourceSCH;
+import com.helger.schematron.schxslt2.xslt.SchematronResourceSchXslt2;
 import com.helger.schematron.svrl.ISVRLLocationBeautifier;
 import com.helger.schematron.svrl.SVRLHelper;
 import com.helger.schematron.svrl.jaxb.FailedAssert;
@@ -37,11 +37,13 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
  * Validates the raw XML of an OCX file against a Schematron rules file using the
- * ph-schematron library.
+ * ph-schematron library, using the SchXslt2 Schematron compiler.
  <p>
  * Because the OCX namespace is version specific, a rules file only fires against a
  * matching file. {@link #getFiredRuleCount()} returns 0 when no rule matched, which
@@ -57,6 +59,9 @@ public class SchematronValidator {
             namespaceURI != null && namespaceURI.contains("3docx.org") && namespaceURI.contains("ocx_schema")
                     ? "ocx:" + localName
                     : null;
+
+    // SchXslt2 (via Saxon) writes locations as XPath 3 EQNames: /Q{namespace}local[1]
+    private static final Pattern EQNAME = Pattern.compile("Q\\{([^}]*)}([^/\\[]+)");
 
     private final File ocxFile;
     private final File schematronFile;
@@ -101,7 +106,8 @@ public class SchematronValidator {
         updateProgress(status, "Compiling Schematron rules ...");
         updateProgress(progress, 0.0);
 
-        final ISchematronResource schematron = SchematronResourceSCH.fromFile(schematronFile);
+        // SchXslt2 compiles the rules into XSLT 3.0, which is then run by Saxon
+        final ISchematronResource schematron = SchematronResourceSchXslt2.builderFromFile(schematronFile).build();
         if (!schematron.isValidSchematron()) {
             throw new IllegalArgumentException("The Schematron rules file could not be compiled: "
                     + schematronFile.getName() + " (see the log for details)");
@@ -128,7 +134,7 @@ public class SchematronValidator {
 
         final var issues = new ArrayList<SchematronIssue>();
         firedRuleCount = 0;
-        for (Object entry : svrl.getActivePatternAndFiredRuleAndFailedAssert()) {
+        for (Object entry : svrl.getActivePatternOrActiveGroupAndFiredRule()) {
             if (entry instanceof FiredRule) {
                 firedRuleCount++;
             } else if (entry instanceof FailedAssert failedAssert) {
@@ -169,6 +175,7 @@ public class SchematronValidator {
             return null;
         }
         try {
+            location = shortenEQNames(location);
             return SVRLHelper.getBeautifiedLocation(location, OCX_LOCATION_BEAUTIFIER);
         } catch (RuntimeException exp) {
             LOG.debug("could not beautify SVRL location {}", location, exp);
@@ -176,16 +183,38 @@ public class SchematronValidator {
         }
     }
 
+    // Renders /Q{ocx-namespace}local as /ocx:local and /Q{}local as /local; other namespaces stay as they are.
+    static String shortenEQNames(String location) {
+        return EQNAME.matcher(location).replaceAll(match -> {
+            var namespaceURI = match.group(1);
+            var localName = match.group(2);
+            String replacement;
+            if (namespaceURI.isEmpty()) {
+                replacement = localName;
+            } else {
+                replacement = OCX_LOCATION_BEAUTIFIER.getReplacementText(namespaceURI, localName);
+                if (replacement == null) {
+                    replacement = match.group();
+                }
+            }
+            return Matcher.quoteReplacement(replacement);
+        });
+    }
+
     /**
-     * Derives a severity from the rule's flag (preferred) or role attribute.
+     * Derives a severity from the assertion's severity attribute (Schematron 2025),
+     * falling back to its first flag and then its role attribute.
      * An absent or unknown value defaults to ERROR.
      */
     private static SchematronIssue.Severity severityOf(FailedAssert failedAssert) {
-        var value = failedAssert.getFlag();
-        if (value == null || value.isBlank()) {
+        var value = failedAssert.getSeverity();
+        if (isBlank(value) && failedAssert.getFlagCount() > 0) {
+            value = failedAssert.getFlagAtIndex(0);
+        }
+        if (isBlank(value)) {
             value = failedAssert.getRole();
         }
-        if (value == null) {
+        if (isBlank(value)) {
             return SchematronIssue.Severity.ERROR;
         }
         return switch (value.trim().toLowerCase(Locale.ROOT)) {
@@ -201,13 +230,18 @@ public class SchematronValidator {
      * whitespace the .sch source uses for indentation into single spaces.
      */
     private static String extractMessage(FailedAssert failedAssert) {
-        var text = failedAssert.getDiagnosticReferenceOrPropertyReferenceOrText().stream()
-                .filter(Text.class::isInstance)
-                .map(Text.class::cast)
-                .flatMap(t -> t.getContent().stream())
+        final Text svrlText = failedAssert.getText();
+        if (svrlText == null) {
+            return "";
+        }
+        var text = svrlText.getContent().stream()
                 .map(Object::toString)
                 .collect(Collectors.joining(" "));
         return text.replaceAll("\\s+", " ").trim();
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /**

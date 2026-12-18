@@ -15,6 +15,7 @@ limitations under the License.
 */
 package de.cadoculus.ocxviewer.views;
 
+import de.cadoculus.ocxviewer.utils.RefPlaneHelper;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.ThemeEvent;
 import de.cadoculus.ocxviewer.geom.CurveGeometry;
@@ -162,7 +163,7 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
         double height = 30;
 
         for (var rp : coosys.getXRefPlanes().getRefPlanes()) {
-            if (rp == null || !rp.isDisplayGrid() || rp.getReferenceLocation() == null) {
+            if (rp == null || !RefPlaneHelper.isDisplayGrid(rp) || rp.getReferenceLocation() == null) {
                 continue;
             }
             double x = UnitHelper.toDefaultUnit(rp.getReferenceLocation()) / 1000.0;
@@ -175,7 +176,7 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
 
         if (coosys.getYRefPlanes() != null && coosys.getYRefPlanes().getRefPlanes() != null) {
             for (var rp : coosys.getYRefPlanes().getRefPlanes()) {
-                if (rp == null || !rp.isDisplayGrid() || rp.getReferenceLocation() == null) {
+                if (rp == null || !RefPlaneHelper.isDisplayGrid(rp) || rp.getReferenceLocation() == null) {
                     continue;
                 }
                 breadth = Math.max(UnitHelper.toDefaultUnit(rp.getReferenceLocation()) / 500.0, breadth);
@@ -187,7 +188,7 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
 
         if (coosys.getZRefPlanes() != null && coosys.getZRefPlanes().getRefPlanes() != null) {
             for (var rp : coosys.getZRefPlanes().getRefPlanes()) {
-                if (rp == null || !rp.isDisplayGrid() || rp.getReferenceLocation() == null) {
+                if (rp == null || !RefPlaneHelper.isDisplayGrid(rp) || rp.getReferenceLocation() == null) {
                     continue;
                 }
                 height = Math.max(UnitHelper.toDefaultUnit(rp.getReferenceLocation()) / 10000.0, height);

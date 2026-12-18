@@ -174,6 +174,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         textField = new TextField();
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), getObject(), "GUIDRef", String.class);
+        row = addGuidCheck(gridPane, row, textField, getObject().getGUIDRef());
 
 
         var tabSketch = createSketchTab();

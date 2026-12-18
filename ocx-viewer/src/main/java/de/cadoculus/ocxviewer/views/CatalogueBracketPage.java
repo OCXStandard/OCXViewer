@@ -57,6 +57,7 @@ public class CatalogueBracketPage extends AbstractDataViewSubPage<CatalogueBrack
         addSectionTitle(gridPane, row++, "Identification");
         row = addText(gridPane, row, "Name", catalogueBracket.getName(), "The name of the catalogue bracket");
         row = addText(gridPane, row, "GUIDRef", catalogueBracket.getGUIDRef(), "The unique identifier of the catalogue bracket");
+        row = addGuidCheck(gridPane, row, null, catalogueBracket.getGUIDRef());
         row = addText(gridPane, row, "Connection Kind", catalogueBracket.getConnectionKind(),
                 "Classification of the bracket by the kind of objects it connects");
         row = addText(gridPane, row, "Customer Catalogue Name", catalogueBracket.getCustomerCatalogRefName(),

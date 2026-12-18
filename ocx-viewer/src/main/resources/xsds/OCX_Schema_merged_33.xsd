@@ -69,7 +69,7 @@
         <xs:sequence>
             <xs:element ref="ocx:Header"/>
         </xs:sequence>
-        <!-- fixed differs between versions (3.0.0:3.0.0, 3.1.0:3.1.0, 3.2.0:3.2.0rc6, 3.3.0:3.3.0) -->
+        <!-- fixed differs between versions (3.0.0:3.0.0, 3.1.0:3.1.0, 3.2.0:3.2.0, 3.3.0:3.3.0rc1) -->
         <xs:attribute name="schemaVersion" type="xs:string" use="required">
             <xs:annotation>
                 <xs:documentation>Current XML schema version (format x.y.z). x: Incremented for backward incompatible changes (e.g. adding a required attribute). y: Major backward compatible changes (e.g. adding a new node, fixing major CRs). z: Minor backward compatible changes (e.g. adding an optional attribute).</xs:documentation>
@@ -385,6 +385,7 @@
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
+    <!-- differs between versions, substitutionGroup: 3.0.0: ocx:CatalogueRef, 3.1.0 - 3.3.0: ocx:StructureRef. The latest definition is used -->
     <xs:element name="HoleContourRef" type="ocx:HoleContourRef_T" substitutionGroup="ocx:StructureRef">
         <xs:annotation>
             <xs:documentation>A reference to a catalogue 2D hole contour. GUIDRef is required, so the referenced Hole2DContour must carry a GUIDRef.</xs:documentation>
@@ -395,6 +396,7 @@
             <xs:documentation>Type definition</xs:documentation>
         </xs:annotation>
         <xs:complexContent>
+            <!-- differs between versions, base: 3.0.0: ocx:CatalogueRef_T, 3.1.0 - 3.3.0: ocx:StructureRef_T. The latest definition is used -->
             <xs:extension base="ocx:StructureRef_T">
                 <xs:attribute ref="ocx:refType" use="required" fixed="ocx:Hole2DContour"/>
             </xs:extension>
@@ -876,6 +878,7 @@
         </xs:annotation>
         <xs:complexContent>
             <xs:extension base="ocx:StructureRef_T">
+                <!-- sequence added with version 3.1.0, removed after version 3.2.0 -->
                 <xs:sequence minOccurs="0">
                     <xs:element ref="ocx:ConnectionLength">
                         <xs:annotation>
@@ -2200,6 +2203,7 @@
         <xs:annotation>
             <xs:documentation>Bracket parameters necessary for the verification by the society.</xs:documentation>
         </xs:annotation>
+        <!-- unique added with version 3.3.0 -->
         <xs:unique name="BracketCopeCornerUnique">
             <xs:selector xpath="ocx:BracketCope"/>
             <xs:field xpath="@corner"/>
@@ -2545,6 +2549,7 @@
             <xs:documentation>Type definition</xs:documentation>
         </xs:annotation>
         <xs:complexContent>
+            <!-- differs between versions, base: 3.0.0 - 3.1.0: ocx:ReferenceBase_T, 3.2.0 - 3.3.0: ocx:StructureRef_T. The latest definition is used -->
             <xs:extension base="ocx:StructureRef_T">
                 <!-- removed after version 3.1.0 -->
                 <xs:attribute ref="ocx:position">
@@ -4524,7 +4529,7 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
                             </xs:appinfo>
                         </xs:annotation>
                     </xs:element>
-                    <!-- Normal: declared in Plane3D_T in 3.0.0 - 3.1.0, from 3.2.0 inherited from Surface_T. Only the Surface_T declaration is kept -->
+                    <!-- Normal: declared in Plane3D_T in 3.0.0 - 3.1.0, from 3.2.0 inherited from Surface_T. Only the Surface_T declaration is kept, so the 3.0.0 - 3.1.0 order (Origin before Normal) is not schema valid against this merged schema; JAXB unmarshalling does not depend on the order -->
                     <xs:element ref="ocx:UDirection" minOccurs="0">
                         <xs:annotation>
                             <xs:documentation>Optional local U direction of the plane.</xs:documentation>
@@ -5136,6 +5141,7 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
         <xs:complexType>
             <xs:complexContent>
                 <xs:extension base="ocx:RefPlanes_T">
+                    <!-- sequence present only in versions 3.0.0, 3.2.0, 3.3.0 -->
                     <xs:sequence minOccurs="0">
                         <!-- DistanceToAP: in 3.0.0, 3.2.0 and 3.3.0; not in 3.1.0 -->
                         <xs:element ref="ocx:DistanceToAP" minOccurs="0"/>
@@ -6306,6 +6312,7 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
+    <!-- differs between versions, substitutionGroup: 3.0.0 - 3.1.0: (none), 3.2.0 - 3.3.0: ocx:ParametricHole2D. The latest definition is used -->
     <xs:element name="RectangularMickeyMouseEars" type="ocx:RectangularMickeyMouseEars_T" substitutionGroup="ocx:ParametricHole2D">
         <xs:annotation>
             <xs:documentation>A rectangular hole with corner radii in the form of Mickey Mouse ears.</xs:documentation>
@@ -6684,7 +6691,7 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
                     </xs:appinfo>
                 </xs:annotation>
             </xs:element>
-            <!-- 3.0.0: required, 3.1.0 - 3.2.0: optional, 3.3.0: choice between Width and FlangeWidth -->
+            <!-- 3.0.0 - 3.1.0: optional, 3.2.0: required, 3.3.0: required choice between Width and FlangeWidth -->
             <xs:element ref="ocx:FlangeWidth" minOccurs="0">
                 <xs:annotation>
                     <xs:documentation>The overall (total)  flange width  of the bulb Section profile</xs:documentation>
@@ -6772,17 +6779,21 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
     </xs:element>
     <xs:complexType name="LBarOF_T">
         <xs:sequence>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element Height of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:Height. The latest definition is used -->
             <xs:element ref="ocx:Height">
                 <xs:annotation>
                     <xs:documentation>Gross profile height: the height of the box enclosing the profile, measured along the web (local V).</xs:documentation>
                 </xs:annotation>
             </xs:element>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element Width of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:Width. The latest definition is used -->
             <xs:element ref="ocx:Width">
                 <xs:annotation>
                     <xs:documentation>Gross profile width: the width of the box enclosing the profile, measured along the flange (local U).</xs:documentation>
                 </xs:annotation>
             </xs:element>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element WebThickness of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:WebThickness. The latest definition is used -->
             <xs:element ref="ocx:WebThickness"/>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element FlangeThickness of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:FlangeThickness. The latest definition is used -->
             <xs:element ref="ocx:FlangeThickness"/>
             <xs:element ref="ocx:Overshoot"/>
         </xs:sequence>
@@ -6998,16 +7009,19 @@ either a sweep direction and length or a sweep curve.</xs:documentation>
     </xs:element>
     <xs:complexType name="RectangularTube_T">
         <xs:sequence>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element Height of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:Height. The latest definition is used -->
             <xs:element ref="ocx:Height">
                 <xs:annotation>
                     <xs:documentation>Gross profile height: the height of the box enclosing the profile, measured along the web (local V).</xs:documentation>
                 </xs:annotation>
             </xs:element>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element Width of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:Width. The latest definition is used -->
             <xs:element ref="ocx:Width">
                 <xs:annotation>
                     <xs:documentation>Gross profile width: the width of the box enclosing the profile, measured along the flange (local U).</xs:documentation>
                 </xs:annotation>
             </xs:element>
+            <!-- definition differs between versions: 3.0.0 - 3.1.0: local element Thickness of type ocx:Quantity_T; 3.2.0 - 3.3.0: reference to the global element ocx:Thickness. The latest definition is used -->
             <xs:element ref="ocx:Thickness"/>
         </xs:sequence>
     </xs:complexType>

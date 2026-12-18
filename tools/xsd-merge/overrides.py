@@ -87,6 +87,8 @@ def post(root,g):
             a.getparent().remove(a)
         for ext in X(t,"xs:complexContent/xs:extension[@base='ocx:GUIDReferenceBase_T' or @base='ocx:GUIDBoundedRef_T']"):
             old=ext.get('base'); new='ocx:ReferenceBase_T' if old=='ocx:GUIDReferenceBase_T' else 'ocx:BoundedRef_T'
+            p=ext.getprevious()
+            if isinstance(p,etree._Comment) and p.text.startswith(' differs between versions, base'): ext.getparent().remove(p)
             ext.set('base',new)
             note(ext,'3.3.0 derives from %s (GUIDRef required), 3.0.0 - 3.2.0 from %s'%(old,new))
 
@@ -117,7 +119,7 @@ def post(root,g):
     s.remove(ch)
     fw.addprevious(w); annotate(w,[3])
     drop_annots(fw); fw.set('minOccurs','0')
-    note(fw,'3.0.0: required, 3.1.0 - 3.2.0: optional, 3.3.0: choice between Width and FlangeWidth')
+    note(fw,'3.0.0 - 3.1.0: optional, 3.2.0: required, 3.3.0: required choice between Width and FlangeWidth')
 
     # --- Ellipse_T ----------------------------------------------------------------------------
     el=ct('Ellipse_T'); ext=one(el,'xs:complexContent/xs:extension')
@@ -138,6 +140,7 @@ def post(root,g):
         while p is not None and isinstance(p,etree._Comment):
             q=p.getprevious(); pc.remove(p); p=q
         pc.remove(cc)
+    drop_annots(one(pc,'xs:choice'))
     ic=one(pc,"xs:choice/xs:element[@ref='ocx:InnerContour']"); drop_annots(ic)
     note(ic,'InnerContour: 3.0.0 (inherited from CutBy_T), 3.2.0 and 3.3.0; not in 3.1.0')
     note(one(pc,'xs:choice'),'3.0.0: extension of CutBy_T (choice Hole2DContour/InnerContour) plus SlotContour; from 3.1.0 a choice of Hole2DContour, OuterContour (3.1.0) or InnerContour (3.2.0+), SlotContour')
@@ -145,6 +148,8 @@ def post(root,g):
     # --- XRefPlanes: keep the CZ customisation (no substitution group) ------------------------
     xr=one(root,"xs:element[@name='XRefPlanes']")
     del xr.attrib['substitutionGroup']
+    p=xr.getprevious()
+    if isinstance(p,etree._Comment) and p.text.startswith(' differs between versions, substitutionGroup'): root.remove(p)
     note(xr,'CZ JAXB Does not generate the desired code for substitution groups so we define each element explicitly (substitutionGroup="ocx:ReferencePlane" removed)')
     d=one(xr,".//xs:element[@ref='ocx:DistanceToAP']"); drop_annots(d)
     note(d,'DistanceToAP: in 3.0.0, 3.2.0 and 3.3.0; not in 3.1.0')
@@ -156,7 +161,7 @@ def post(root,g):
         t=ct(n); drop_annots(t); note(t,txt)
 
     # --- elements which moved into a base type -----------------------------------------------
-    for tname,ename,txt in (('Plane3D_T','Normal','Normal: declared in Plane3D_T in 3.0.0 - 3.1.0, from 3.2.0 inherited from Surface_T. Only the Surface_T declaration is kept'),
+    for tname,ename,txt in (('Plane3D_T','Normal','Normal: declared in Plane3D_T in 3.0.0 - 3.1.0, from 3.2.0 inherited from Surface_T. Only the Surface_T declaration is kept, so the 3.0.0 - 3.1.0 order (Origin before Normal) is not schema valid against this merged schema; JAXB unmarshalling does not depend on the order'),
                             ('GridRef_T','Offset','Offset: 3.0.0 - 3.1.0 declare it only here; 3.2.0 - 3.3.0 inherit Offset from BoundedRef_T and additionally declare an optional Offset here. Only the BoundedRef_T declaration is kept')):
         e=one(ct(tname),".//xs:sequence/xs:element[@ref='ocx:%s']"%ename)
         drop_annots(e); note(e,txt)
