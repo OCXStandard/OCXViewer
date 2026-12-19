@@ -8065,7 +8065,8 @@ and represents the full load condition. The scantling draught is to be not less 
         </xs:simpleType>
     </xs:attribute>
     <!-- global element VoluntaryThicknessAddition: added with version 3.2.0 -->
-    <xs:element name="VoluntaryThicknessAddition">
+    <!-- VoluntaryThicknessAddition has no type in the official 3.2.0 and 3.3.0 schemas (xs:anyType), probably an oversight: all sibling elements (RenewalThickness, VoluntaryFlangeThicknessAddition, VoluntaryWebThicknessAddition) are ocx:Quantity_T. Typed as ocx:Quantity_T here so JAXB generates a QuantityT property -->
+    <xs:element name="VoluntaryThicknessAddition" type="ocx:Quantity_T">
         <xs:annotation>
             <xs:documentation>Voluntary thickness addition is the thickness that is voluntarily added by the owner or builder as extra margin against corrosion wastage, beyond what is required by the applicable rules.</xs:documentation>
         </xs:annotation>

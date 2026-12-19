@@ -170,6 +170,13 @@ def post(root,g):
             for c in list(sq): sq.addprevious(c) if isinstance(c,etree._Comment) else None
             sq.getparent().remove(sq)
 
+    # --- untyped elements in the official schemas ------------------------------------------------
+    vta=one(root,"xs:element[@name='VoluntaryThicknessAddition']")
+    vta.set('type','ocx:Quantity_T')
+    note(vta,'VoluntaryThicknessAddition has no type in the official 3.2.0 and 3.3.0 schemas (xs:anyType), probably an oversight: '
+             'all sibling elements (RenewalThickness, VoluntaryFlangeThicknessAddition, VoluntaryWebThicknessAddition) are ocx:Quantity_T. '
+             'Typed as ocx:Quantity_T here so JAXB generates a QuantityT property')
+
     post2(root,g)
     # --- annox cannot annotate elements which JAXB folds into a list property (repeated choice) ---
     AN='{http://jvnet.org/basicjaxb/xjc/annox}annotate'

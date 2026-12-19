@@ -117,6 +117,14 @@ class SchemaValidatorTest {
                 OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V330//OCX_Schema.xsd"));
         assertEquals(Optional.of(OCXSchemaVersion.V330),
                 OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd"));
+        // pre-release namespaces without explicit alias belong to the release they precede
+        assertEquals(Optional.of(OCXSchemaVersion.V300),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V300b4//OCX_Schema.xsd"));
+        assertEquals(Optional.of(OCXSchemaVersion.V310),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V310rc4//OCX_Schema.xsd"));
+        assertEquals(Optional.of(OCXSchemaVersion.V320),
+                OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V320rc8//OCX_Schema.xsd"));
+        assertTrue(OCXSchemaVersion.fromNamespace("https://3docx.org/fileadmin//ocx_schema//V399rc1//OCX_Schema.xsd").isEmpty());
         assertTrue(OCXSchemaVersion.fromNamespace(null).isEmpty());
         assertTrue(OCXSchemaVersion.fromNamespace("urn:something:else").isEmpty());
     }
