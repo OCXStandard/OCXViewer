@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * Javas Desktop API wrapper works only purely on Linux,
- * this is an implemtation from https://stackoverflow.com/questions/18004150/desktop-api-is-not-supported-on-the-current-platform
+ * this is an implemtation from <a href="https://stackoverflow.com/questions/18004150/desktop-api-is-not-supported-on-the-current-platform">https://stackoverflow.com/questions/18004150/desktop-api-is-not-supported-on-the-current-platform</a>
  *
  */
 public class DesktopApi {
@@ -198,7 +198,7 @@ public class DesktopApi {
 
     private static String[] prepareCommand(String command, String args, String file) {
 
-        List<String> parts = new ArrayList<String>();
+        List<String> parts = new ArrayList<>();
         parts.add(command);
 
         if (args != null) {

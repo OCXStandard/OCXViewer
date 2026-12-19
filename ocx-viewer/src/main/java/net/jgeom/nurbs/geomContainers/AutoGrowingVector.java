@@ -24,7 +24,7 @@ import java.util.Vector;
 
 public class AutoGrowingVector<E> implements Iterable {
 	int size = 0;
-	Vector<E> tab = new Vector<E>();
+	Vector<E> tab = new Vector<>();
 	private static final long serialVersionUID = 1L;
 	public void add(int index, E obj) {
 		E coo = (E) obj;

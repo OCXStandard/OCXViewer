@@ -22,7 +22,7 @@ package org.fxyz3d.shapes.primitives.helper.delaunay.jdt;
 import java.util.Iterator;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  * Created by IntelliJ IDEA. User: Aviad Segev Date: 22/11/2009 Time: 20:10:04
  * 

@@ -30,9 +30,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * See https://stackoverflow.com/questions/32625212/convert-color-from-css-to-javafx-color-object
+ * See <a href="https://stackoverflow.com/questions/32625212/convert-color-from-css-to-javafx-color-object">https://stackoverflow.com/questions/32625212/convert-color-from-css-to-javafx-color-object</a>
  *
- * @author https://stackoverflow.com/users/4866516/zydar
+ * @author <a href="https://stackoverflow.com/users/4866516/zydar">https://stackoverflow.com/users/4866516/zydar</a>
  */
 public class CssToColorHelper extends Parent {
     public static final Color DEFAULT_NAMED_COLOR = null;
@@ -41,7 +41,7 @@ public class CssToColorHelper extends Parent {
 
     public ObjectProperty<Color> namedColorProperty() {
         if (namedColor == null) {
-            namedColor = new StyleableObjectProperty<Color>(DEFAULT_NAMED_COLOR) {
+            namedColor = new StyleableObjectProperty<>(DEFAULT_NAMED_COLOR) {
 
                 @Override
                 protected void invalidated() {
@@ -78,7 +78,7 @@ public class CssToColorHelper extends Parent {
 
     private static class StyleableProperties {
         private static final CssMetaData<CssToColorHelper, Color> NAMED_COLOR =
-                new CssMetaData<CssToColorHelper, Color>("-named-color", ColorConverter.getInstance(),
+                new CssMetaData<>("-named-color", ColorConverter.getInstance(),
                         DEFAULT_NAMED_COLOR) {
 
                     @Override

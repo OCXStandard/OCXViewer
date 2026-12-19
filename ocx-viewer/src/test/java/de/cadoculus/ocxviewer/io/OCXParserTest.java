@@ -52,7 +52,7 @@ class OCXParserTest {
 
         var parser = new OCXParser(file);
 
-        parser.progressProperty().addListener(new ChangeListener<Number>() {
+        parser.progressProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends Number> observableValue, Number number, Number t1) {
                 LOG.info("total progress: {}%", String.format("%.2f", t1.doubleValue() * 100.0));
@@ -113,7 +113,7 @@ class OCXParserTest {
 
         var parser = new OCXParser(file);
 
-        parser.progressProperty().addListener(new ChangeListener<Number>() {
+        parser.progressProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends Number> observableValue, Number number, Number t1) {
                 LOG.info("total progress: {}%", String.format("%.2f", t1.doubleValue() * 100.0));

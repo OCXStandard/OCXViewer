@@ -107,7 +107,7 @@ public class SkinningMesh extends PolygonMesh {
         // For optimization purposes, store the indices of the non-zero weights
         weightIndices = new List[nJoints];
         for (int j = 0; j < nJoints; j++) {
-            weightIndices[j] = new ArrayList<Integer>();
+            weightIndices[j] = new ArrayList<>();
             for (int i = 0; i < nPoints; i++) {
                 if (weights[j][i] != 0.0f) {
                     weightIndices[j].add(i);

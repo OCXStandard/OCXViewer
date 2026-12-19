@@ -88,7 +88,7 @@ public class ScatterMesh extends Group implements TextureMode {
         updateMesh();
     }
 
-    private final ObjectProperty<List<Point3D>> scatterData = new SimpleObjectProperty<List<Point3D>>(DEFAULT_SCATTER_DATA){
+    private final ObjectProperty<List<Point3D>> scatterData = new SimpleObjectProperty<>(DEFAULT_SCATTER_DATA){
 
         @Override
         protected void invalidated() {
@@ -110,7 +110,7 @@ public class ScatterMesh extends Group implements TextureMode {
         return scatterData;
     }
 
-    private final ObjectProperty<List<Number>> functionData = new SimpleObjectProperty<List<Number>>(){
+    private final ObjectProperty<List<Number>> functionData = new SimpleObjectProperty<>(){
         @Override
         protected void invalidated() {
             if (meshes != null) {
@@ -132,7 +132,7 @@ public class ScatterMesh extends Group implements TextureMode {
     }
 
     // dot
-    private final ObjectProperty<MarkerFactory.Marker> marker = new SimpleObjectProperty<MarkerFactory.Marker>(this, "dot", MarkerFactory.Marker.TETRAHEDRA) {
+    private final ObjectProperty<MarkerFactory.Marker> marker = new SimpleObjectProperty<>(this, "dot", MarkerFactory.Marker.TETRAHEDRA) {
         @Override
         protected void invalidated() {
             if (meshes != null) {

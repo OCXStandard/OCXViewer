@@ -23,7 +23,7 @@ import java.io.Serializable;
 
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  * This class performs a 3D triangulation for each point inserted or deleted
  * 

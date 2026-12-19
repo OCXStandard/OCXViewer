@@ -43,7 +43,7 @@ import java.util.List;
  *
  * Tube around spline: S[t,u]=r[t]+aÂ·cos(u)Â·n[t]+aÂ·sin(u)Â·b[t] according
  * Frenet-Serret trihedron
- * http://www.usciences.edu/~lvas/math430/Curves.pdf
+ * <a href="http://www.usciences.edu/~lvas/math430/Curves.pdf">http://www.usciences.edu/~lvas/math430/Curves.pdf</a>
  * 
  * @author jpereda
  */

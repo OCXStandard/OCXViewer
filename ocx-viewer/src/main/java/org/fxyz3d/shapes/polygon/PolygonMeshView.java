@@ -86,7 +86,7 @@ public class PolygonMeshView extends Parent {
     public void setMesh(PolygonMesh mesh) { meshProperty().set(mesh);}
     public ObjectProperty<PolygonMesh> meshProperty() {
         if (meshProperty == null) {
-            meshProperty = new SimpleObjectProperty<PolygonMesh>();
+            meshProperty = new SimpleObjectProperty<>();
             meshProperty.addListener((observable, oldValue, newValue) -> {
                 if (oldValue != null) {
                     oldValue.getPoints().removeListener(meshPointsListener);
@@ -117,7 +117,7 @@ public class PolygonMeshView extends Parent {
     public final DrawMode getDrawMode() { return drawMode == null ? DrawMode.FILL : drawMode.get(); }
     public final ObjectProperty<DrawMode> drawModeProperty() {
         if (drawMode == null) {
-            drawMode = new SimpleObjectProperty<DrawMode>(PolygonMeshView.this, "drawMode", DrawMode.FILL) {
+            drawMode = new SimpleObjectProperty<>(PolygonMeshView.this, "drawMode", DrawMode.FILL) {
                 @Override protected void invalidated() {
                     meshView.setDrawMode(get());
                     pointsDirty = pointsSizeDirty = texCoordsDirty = facesDirty = true;
@@ -138,7 +138,7 @@ public class PolygonMeshView extends Parent {
     public final CullFace getCullFace() { return cullFace == null ? CullFace.BACK : cullFace.get(); }
     public final ObjectProperty<CullFace> cullFaceProperty() {
         if (cullFace == null) {
-            cullFace = new SimpleObjectProperty<CullFace>(PolygonMeshView.this, "cullFace", CullFace.BACK) {
+            cullFace = new SimpleObjectProperty<>(PolygonMeshView.this, "cullFace", CullFace.BACK) {
                 @Override protected void invalidated() {
                     meshView.setCullFace(get());
                 }
@@ -154,7 +154,7 @@ public class PolygonMeshView extends Parent {
      *
      * @defaultValue null
      */
-    private ObjectProperty<Material> materialProperty = new SimpleObjectProperty<Material>();
+    private ObjectProperty<Material> materialProperty = new SimpleObjectProperty<>();
     public Material getMaterial() { return materialProperty.get(); }
     public void setMaterial(Material material) { materialProperty.set(material); }
     public ObjectProperty<Material> materialProperty() { return materialProperty; }
@@ -199,7 +199,7 @@ public class PolygonMeshView extends Parent {
     public BoundaryMode getBoundaryMode() { return boundaryMode == null ? BoundaryMode.CREASE_EDGES : boundaryMode.get(); }
     public SimpleObjectProperty<BoundaryMode> boundaryModeProperty() {
         if (boundaryMode == null) {
-            boundaryMode = new SimpleObjectProperty<BoundaryMode>(getBoundaryMode()) {
+            boundaryMode = new SimpleObjectProperty<>(getBoundaryMode()) {
                 @Override protected void invalidated() {
                     if (subdivisionMesh != null) {
                         subdivisionMesh.setBoundaryMode(getBoundaryMode());
@@ -223,7 +223,7 @@ public class PolygonMeshView extends Parent {
     public MapBorderMode getMapBorderMode() { return mapBorderMode == null ? MapBorderMode.NOT_SMOOTH : mapBorderMode.get(); }
     public SimpleObjectProperty<MapBorderMode> mapBorderModeProperty() {
         if (mapBorderMode == null) {
-            mapBorderMode = new SimpleObjectProperty<MapBorderMode>(getMapBorderMode()) {
+            mapBorderMode = new SimpleObjectProperty<>(getMapBorderMode()) {
                 @Override protected void invalidated() {
                     if (subdivisionMesh != null) {
                         subdivisionMesh.setMapBorderMode(getMapBorderMode());

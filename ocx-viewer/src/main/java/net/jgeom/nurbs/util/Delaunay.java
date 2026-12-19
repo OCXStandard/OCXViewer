@@ -36,7 +36,7 @@ public class Delaunay {
 	private QuadEdge startingEdge = null;
  
 	// list of quadEdge belonging to Delaunay triangulation
-	private List<QuadEdge> quadEdge = new ArrayList<QuadEdge>();
+	private List<QuadEdge> quadEdge = new ArrayList<>();
  
 	// Bounding box of the triangulation
 	class BoundingBox {
@@ -193,7 +193,7 @@ public class Delaunay {
 	 *  compute and return the list of edges
 	 */
 	public List<Point[]> computeEdges() {
-		List<Point[]> edges = new ArrayList<Point[]>();
+		List<Point[]> edges = new ArrayList<>();
 		// do not return edges pointing to/from surrouding triangle
 		for(QuadEdge q:this.quadEdge) {
 			if ( q.orig()==bbox.a || q.orig()==bbox.b || q.orig()==bbox.c || q.orig()==bbox.d ) continue;
@@ -207,7 +207,7 @@ public class Delaunay {
 	 *  compute and return the list of triangles
 	 */
 	public List<Point[]> computeTriangles() {
-		List<Point[]> triangles = new ArrayList<Point[]>();
+		List<Point[]> triangles = new ArrayList<>();
  
 		// do not process edges pointing to/from surrouding triangle
 		// --> mark them as already computed
@@ -244,7 +244,7 @@ public class Delaunay {
 	}
  
 	public List<Point[]> computeVoronoi() {
-		List<Point[]> voronoi = new ArrayList<Point[]>();
+		List<Point[]> voronoi = new ArrayList<>();
  
 		// do not process edges pointing to/from surrouding triangle
 		// --> mark them as already computed
@@ -262,7 +262,7 @@ public class Delaunay {
 				if (qstart.mark) continue;
  
 				// new region start
-				List<Point> poly = new ArrayList<Point>();
+				List<Point> poly = new ArrayList<>();
 				poly.add(qstart.orig());
  
 				// walk around region

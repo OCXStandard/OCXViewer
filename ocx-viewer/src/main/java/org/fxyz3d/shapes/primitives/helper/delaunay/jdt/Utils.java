@@ -24,7 +24,7 @@ import java.io.IOException;
 import java.io.Writer;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  */
 public class Utils {

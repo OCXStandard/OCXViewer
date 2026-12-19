@@ -34,8 +34,8 @@ public class BasicNurbsSurface implements NurbsSurface {
 	protected KnotVector uKnots;
     protected KnotVector vKnots;
     protected ControlNet cpnet;
-    List<TrimCurve> innerTrimms = new LinkedList<TrimCurve>();
-    List<TrimCurve> outerTrimms = new LinkedList<TrimCurve>();
+    List<TrimCurve> innerTrimms = new LinkedList<>();
+    List<TrimCurve> outerTrimms = new LinkedList<>();
     
     /**
      * Create a Nurbs Surface form the given Controlnet and the knot values of
@@ -252,7 +252,7 @@ public ControlPoint4f[][] surfaceDerivs(float u, float v, int d) {
     // return a 3d representation of the trimming curve
 	public List<Point3f> computeTrimCurves3d(int index)
     {
-    	List<Point3f> polylines=new LinkedList<Point3f>();
+    	List<Point3f> polylines=new LinkedList<>();
     	TrimCurve tc=innerTrimms.get(index);
     		for(UVCoord2f uvCoord : tc.getCoordinates())
     		{

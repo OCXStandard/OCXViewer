@@ -23,7 +23,7 @@ import java.io.*;
 import java.util.*;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  */
 public class IOParsers {
 
@@ -117,7 +117,7 @@ public class IOParsers {
 	}
 
 	public static void exportSmf(List<Triangle> triangulation, Writer writer) {
-		Set<Point> pointSet = new HashSet<Point>();
+		Set<Point> pointSet = new HashSet<>();
 		for (Triangle t : triangulation) {
 			if (!t.isHalfplane()) {
 				pointSet.add(t.getA());
@@ -125,9 +125,9 @@ public class IOParsers {
 				pointSet.add(t.getC());
 			}
 		}
-		ArrayList<Point> pointList = new ArrayList<Point>(pointSet);
+		ArrayList<Point> pointList = new ArrayList<>(pointSet);
 		Collections.sort(pointList);
-		Map<Point, Integer> pointMap = new HashMap<Point, Integer>();
+		Map<Point, Integer> pointMap = new HashMap<>();
 		for (int i = 0; i < pointList.size(); i++) {
 			pointMap.put(pointList.get(i), i);
 		}

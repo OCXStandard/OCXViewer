@@ -172,7 +172,7 @@ public class TriangulatedMesh extends TexturedMesh {
     public DoubleProperty holeRadiusProperty() {
         return holeRadius;
     }
-    private final ObjectProperty<Bounds> bounds = new SimpleObjectProperty<Bounds>(){
+    private final ObjectProperty<Bounds> bounds = new SimpleObjectProperty<>(){
         @Override
         protected void invalidated() {
             if(mesh!=null){

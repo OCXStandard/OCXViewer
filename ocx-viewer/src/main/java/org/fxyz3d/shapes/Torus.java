@@ -40,7 +40,7 @@ import org.fxyz3d.shapes.primitives.TorusMesh;
 
 /**
  *
- * @author JDub https://github.com/jdub1581
+ * @author JDub <a href="https://github.com/jdub1581">https://github.com/jdub1581</a>
  * refactored by Sean refactored again by jdub
  */
 public class Torus extends ShapeContainer<TorusMesh> {

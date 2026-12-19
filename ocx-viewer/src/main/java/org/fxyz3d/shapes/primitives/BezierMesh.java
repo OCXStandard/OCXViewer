@@ -38,9 +38,9 @@ import org.fxyz3d.geometry.Face3;
 import org.fxyz3d.shapes.primitives.helper.BezierHelper;
 
 /**
- *  Spring based on this model:  http://en.wikipedia.org/wiki/Trefoil_knot
- *  Wrapped around a torus: http://mathoverflow.net/a/91459
-    *  Using Frenet-Serret trihedron: http://mathematica.stackexchange.com/a/18612
+ *  Spring based on this model:  <a href="http://en.wikipedia.org/wiki/Trefoil_knot">http://en.wikipedia.org/wiki/Trefoil_knot</a>
+ *  Wrapped around a torus: <a href="http://mathoverflow.net/a/91459">http://mathoverflow.net/a/91459</a>
+    *  Using Frenet-Serret trihedron: <a href="http://mathematica.stackexchange.com/a/18612">http://mathematica.stackexchange.com/a/18612</a>
  */
 public class BezierMesh extends TexturedMesh {
 
@@ -91,7 +91,7 @@ public class BezierMesh extends TexturedMesh {
         setMesh(mesh);
     }
     
-    private final ObjectProperty<BezierHelper> spline = new SimpleObjectProperty<BezierHelper>(){
+    private final ObjectProperty<BezierHelper> spline = new SimpleObjectProperty<>(){
         @Override protected void invalidated() {
             if(mesh!=null){
                 updateMesh();

@@ -56,7 +56,7 @@ public class Function3DMesh extends Group {
     }
 
     // surface
-    private final ObjectProperty<SurfacePlotMesh> surface = new SimpleObjectProperty<SurfacePlotMesh>() {
+    private final ObjectProperty<SurfacePlotMesh> surface = new SimpleObjectProperty<>() {
         @Override
         protected void invalidated() {
             getChildren().setAll(get());

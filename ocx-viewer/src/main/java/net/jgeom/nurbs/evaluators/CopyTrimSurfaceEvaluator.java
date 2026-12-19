@@ -67,7 +67,7 @@ public class CopyTrimSurfaceEvaluator extends TrimEvaluator {
 	class AutoGrowingVector<E> implements Iterable {
 		int size = 0;
 
-		Vector<Coordinate> tab = new Vector<Coordinate>();
+		Vector<Coordinate> tab = new Vector<>();
 
 		private static final long serialVersionUID = 1L;
 
@@ -119,7 +119,7 @@ public class CopyTrimSurfaceEvaluator extends TrimEvaluator {
 		int low = -step + 1;
 		int high = 0;
 
-		AutoGrowingVector<Coordinate> coordinates = new AutoGrowingVector<Coordinate>();
+		AutoGrowingVector<Coordinate> coordinates = new AutoGrowingVector<>();
 
 		this.surface = surface;
 		for (int i = 0; i <= segU;) {
@@ -180,8 +180,8 @@ public class CopyTrimSurfaceEvaluator extends TrimEvaluator {
 		for (int i = 0; i < stripIndexCounts.length; i++)
 			stripIndexCounts[0] = 4;
 
-		ArrayList<Integer> indexes = new ArrayList<Integer>();
-		ArrayList<Point3f> quadList = new ArrayList<Point3f>();
+		ArrayList<Integer> indexes = new ArrayList<>();
+		ArrayList<Point3f> quadList = new ArrayList<>();
 
 		for (int i = 0; i < coordinates.size(); i += 4) {
 			int trimmedVerticesBitMask = 0;
@@ -353,7 +353,7 @@ public class CopyTrimSurfaceEvaluator extends TrimEvaluator {
 	 * projection are the same (distance < delta), then returns null
 	 */
 	public Point2f closestIntersection(float u, float v) {
-		ArrayList<Point2f> intersections = new ArrayList<Point2f>();
+		ArrayList<Point2f> intersections = new ArrayList<>();
 		List trim = surface.getOuterTrimCurves();
 		Iterator it = trim.iterator();
 		while (it.hasNext()) {

@@ -56,7 +56,7 @@ public class TrimSurfaceEvaluator extends TrimEvaluator {
 	class AutoGrowingVector<E> implements Iterable {
 		int size = 0;
 
-		Vector<Coordinate> tab = new Vector<Coordinate>();
+		Vector<Coordinate> tab = new Vector<>();
 
 		private static final long serialVersionUID = 1L;
 
@@ -110,7 +110,7 @@ public class TrimSurfaceEvaluator extends TrimEvaluator {
 		int low = -step + 1;
 		int high = 0;
 
-		AutoGrowingVector<Coordinate> coordinates = new AutoGrowingVector<Coordinate>();
+		AutoGrowingVector<Coordinate> coordinates = new AutoGrowingVector<>();
 
 		this.surface = surface;
 		int i=0;
@@ -285,9 +285,9 @@ public class TrimSurfaceEvaluator extends TrimEvaluator {
 	
 	public GeometryArray evaluateSurface(NurbsSurface surface, int segU,
 			int segV) {
-		vertexList=new ArrayList<Point3f>();
-		uvCoords=new ArrayList<UVCoord2f>();
-		indexes = new ArrayList<Integer>();
+		vertexList=new ArrayList<>();
+		uvCoords=new ArrayList<>();
+		indexes = new ArrayList<>();
 		
 		this.mesh(surface, segU, segV);
         

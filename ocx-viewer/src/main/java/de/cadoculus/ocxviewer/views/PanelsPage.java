@@ -85,7 +85,7 @@ public class PanelsPage extends AbstractDataViewPage implements Page {
         filterText.textProperty().addListener((observable, oldValue, newValue) -> filterPanel(newValue));
 
         var tableColumn1 = new TableColumn<Panel, Panel>("ID");
-        tableColumn1.setCellValueFactory(c -> new SimpleObjectProperty<Panel>(c.getValue()));
+        tableColumn1.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue()));
         tableColumn1.setCellFactory(createHyperlinkCellfactory(this::selectedPanel));
 
         var tableColumn2 = new TableColumn<Panel, String>("GUID");
@@ -106,7 +106,7 @@ public class PanelsPage extends AbstractDataViewPage implements Page {
                 new SimpleStringProperty(cell.getValue().getTightness()));
 
 
-        table = new TableView<Panel>(filteredPanels);
+        table = new TableView<>(filteredPanels);
         vbox.getChildren().add(table);
         VBox.setVgrow(table, Priority.ALWAYS);
 

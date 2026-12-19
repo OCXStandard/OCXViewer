@@ -22,7 +22,7 @@ package org.fxyz3d.shapes.primitives.helper.delaunay.jdt;
 import java.util.*;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  * This class represents a Delaunay Triangulation. The class was written for a
  * large scale triangulation (1000 - 200,000 vertices). The application main use
@@ -51,7 +51,7 @@ import java.util.*;
  * @author Boaz Ben Moshe 5/11/05 <br>
  *         The project uses some ideas presented in the VoroGuide project,
  *         written by Klasse f?r Kreise (1996-1997), For the original applet
- *         see: http://www.pi6.fernuni-hagen.de/GeomLab/VoroGlide/ . <br>
+ *         see: <a href="http://www.pi6.fernuni-hagen.de/GeomLab/VoroGlide/">http://www.pi6.fernuni-hagen.de/GeomLab/VoroGlide/</a> . <br>
  */
 
 public class DelaunayTriangulation {
@@ -111,10 +111,10 @@ public class DelaunayTriangulation {
 		modCount2 = 0;
 		bbMin = null;
 		bbMax = null;
-		this.vertices = new TreeSet<Point>();
-		triangles = new Vector<Triangle>();
+		this.vertices = new TreeSet<>();
+		triangles = new Vector<>();
 		deletedTriangles = null;
-		addedTriangles = new Vector<Triangle>();
+		addedTriangles = new Vector<>();
 		allCollinear = true;
 		insertPoints(points);
 	}
@@ -747,7 +747,7 @@ public class DelaunayTriangulation {
 	 *         only a half plane - returns an empty iterator
 	 */
 	public Iterator<Triangle> getLastUpdatedTriangles() {
-		Vector<Triangle> tmp = new Vector<Triangle>();
+		Vector<Triangle> tmp = new Vector<>();
 		if (this.trianglesSize() > 1) {
 			Triangle t = currT;
 			allTriangles(t, tmp, this.modCount);
@@ -1145,8 +1145,8 @@ public class DelaunayTriangulation {
 	 * By Doron Ganel & Eyal Roth
 	 */
 	private Vector<Point> findConnectedVertices(Point point, boolean saveTriangles) {
-		Set<Point> pointsSet = new HashSet<Point>();
-		Vector<Point> pointsVec = new Vector<Point>();
+		Set<Point> pointsSet = new HashSet<>();
+		Vector<Point> pointsVec = new Vector<>();
 		Vector<Triangle> triangles = null;
 		// Getting one of the neigh
 		Triangle triangle = find(point);
@@ -1196,7 +1196,7 @@ public class DelaunayTriangulation {
 	// By Doron Ganel & Eyal Roth
 	// changed to public by Udi
 	public Vector<Triangle> findTriangleNeighborhood(Triangle firstTriangle, Point point) {
-		Vector<Triangle> triangles = new Vector<Triangle>(30);
+		Vector<Triangle> triangles = new Vector<>(30);
 		triangles.add(firstTriangle);
 
 		Triangle prevTriangle = null;
@@ -1377,7 +1377,7 @@ public class DelaunayTriangulation {
 	 */
 	public Iterator<Triangle> trianglesIterator() {
 		if (this.size() <= 2)
-			triangles = new Vector<Triangle>();
+			triangles = new Vector<>();
 		initTriangles();
 		return triangles.iterator();
 	}
@@ -1388,7 +1388,7 @@ public class DelaunayTriangulation {
 	 * @return iterator to the set of all the points on the XY-convex hull.
 	 */
 	public Iterator<Point> getConvexHullVerticesIterator() {
-		Vector<Point> ans = new Vector<Point>();
+		Vector<Point> ans = new Vector<>();
 		Triangle curr = this.startTriangleHull;
 		boolean cont = true;
 		double x0 = bbMin.getX(), x1 = bbMax.getX();
@@ -1422,8 +1422,8 @@ public class DelaunayTriangulation {
 			return;
 		if (this.size() > 2) {
 			modCount2 = modCount;
-			Vector<Triangle> front = new Vector<Triangle>();
-			triangles = new Vector<Triangle>();
+			Vector<Triangle> front = new Vector<>();
+			triangles = new Vector<>();
 			front.add(this.startTriangle);
 			while (front.size() > 0) {
 				Triangle t = front.remove(0);
@@ -1468,9 +1468,9 @@ public class DelaunayTriangulation {
 
 	public List<Triangle> getTriangulation() {
 		if (this.size() <= 2)
-			triangles = new Vector<Triangle>();
+			triangles = new Vector<>();
 		initTriangles();
-		List<Triangle> triangulation = new ArrayList<Triangle>(triangles);
+		List<Triangle> triangulation = new ArrayList<>(triangles);
 		return triangulation;
 	}
 }

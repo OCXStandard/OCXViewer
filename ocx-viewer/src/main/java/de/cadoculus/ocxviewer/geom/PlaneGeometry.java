@@ -251,7 +251,7 @@ public class PlaneGeometry {
 
     /**
      * Calculate the signed distance of a point to the plane. See
-     * https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html
+     * <a href="https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html">https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html</a>
      */
     public double signedDistance(Point3d p) {
         double d = -normal.dot(new Vector3d(refPoint));
@@ -260,7 +260,7 @@ public class PlaneGeometry {
 
     /**
      * Calculate the closes point on the plane to another point. See
-     * https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html
+     * <a href="https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html">https://graphics.stanford.edu/~mdfisher/Code/Engine/Plane.cpp.html</a>
      */
     public Point3d closestPoint(Point3d p) {
 

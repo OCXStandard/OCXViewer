@@ -95,7 +95,7 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
     protected TexturedMesh(){
         setMaterial(helper.getMaterial());
     }
-    private final ObjectProperty<SectionType> sectionType = new SimpleObjectProperty<SectionType>(SectionType.CIRCLE){
+    private final ObjectProperty<SectionType> sectionType = new SimpleObjectProperty<>(SectionType.CIRCLE){
 
         @Override
         protected void invalidated() {
@@ -118,7 +118,7 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
         return sectionType;
     }
 
-    private final ObjectProperty<TextureType> textureType = new SimpleObjectProperty<TextureType>(TextureType.NONE){
+    private final ObjectProperty<TextureType> textureType = new SimpleObjectProperty<>(TextureType.NONE){
 
         @Override
         protected void invalidated() {
@@ -327,7 +327,7 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
     public IntegerProperty colorsProperty() {
         return colors;
     }
-    private final ObjectProperty<ColorPalette> colorPalette = new SimpleObjectProperty<ColorPalette>(DEFAULT_COLOR_PALETTE){
+    private final ObjectProperty<ColorPalette> colorPalette = new SimpleObjectProperty<>(DEFAULT_COLOR_PALETTE){
 
         @Override protected void invalidated() {
             createPalette(get().getNumColors());
@@ -347,14 +347,14 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
     public ObjectProperty colorPaletteProperty() {
         return colorPalette;
     }
-    private final ObjectProperty<Color> diffuseColor = new SimpleObjectProperty<Color>(DEFAULT_DIFFUSE_COLOR){
+    private final ObjectProperty<Color> diffuseColor = new SimpleObjectProperty<>(DEFAULT_DIFFUSE_COLOR){
 
         @Override protected void invalidated() {
             updateMaterial();
         }
     };
 
-    private final ObjectProperty<CarbonPatterns> carbonPatterns = new SimpleObjectProperty<CarbonPatterns>(DEFAULT_PATTERN){
+    private final ObjectProperty<CarbonPatterns> carbonPatterns = new SimpleObjectProperty<>(DEFAULT_PATTERN){
         @Override
         protected void invalidated() {
             helper.getMaterialWithPattern(get());
@@ -384,7 +384,7 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
     }
 
 
-    private final ObjectProperty<Function<Point3D, Number>> density = new SimpleObjectProperty<Function<Point3D, Number>>(DEFAULT_DENSITY_FUNCTION){
+    private final ObjectProperty<Function<Point3D, Number>> density = new SimpleObjectProperty<>(DEFAULT_DENSITY_FUNCTION){
 
         @Override protected void invalidated() {
             helper.setDensity(density.get());
@@ -404,7 +404,7 @@ public abstract class TexturedMesh extends MeshView implements TextureMode {
         return density;
     }
 
-    private final ObjectProperty<Function<Number, Number>> function = new SimpleObjectProperty<Function<Number, Number>>(DEFAULT_UNIDIM_FUNCTION){
+    private final ObjectProperty<Function<Number, Number>> function = new SimpleObjectProperty<>(DEFAULT_UNIDIM_FUNCTION){
 
         @Override protected void invalidated() {
             helper.setFunction(function.get());

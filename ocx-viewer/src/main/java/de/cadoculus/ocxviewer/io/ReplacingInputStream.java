@@ -23,7 +23,7 @@ import java.util.LinkedList;
 import java.util.Queue;
 
 /**
- * This is based on an idea from Simon Lang published on https://stackoverflow.com/questions/41302330/given-inputstream-replace-character-and-produce-outputstream.
+ * This is based on an idea from Simon Lang published on <a href="https://stackoverflow.com/questions/41302330/given-inputstream-replace-character-and-produce-outputstream">https://stackoverflow.com/questions/41302330/given-inputstream-replace-character-and-produce-outputstream</a>.
  * It reads from an underlying InputStream and replaces all occurrences of a given byte sequence with another byte sequence.
  * THis is used to replace non-standard namespace declarations in OCX XML files on-the-fly during parsing, so we could use standard JAXB parsing
  * even for OCX files from a different namespace.

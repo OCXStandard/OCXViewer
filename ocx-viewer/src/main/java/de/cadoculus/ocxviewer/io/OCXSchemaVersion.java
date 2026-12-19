@@ -37,8 +37,8 @@ public enum OCXSchemaVersion {
     V330("3.3.0", "/xsds/v330/OCX_Schema.xsd", "V330rc1", "V330");
 
     /**
-     * The version segment inside an OCX target namespace, e.g. "V310" in
-     * "https://3docx.org/fileadmin//ocx_schema//V310//OCX_Schema.xsd".
+     * The version segment inside an OCX target namespace, e.g. {@code V310} in
+     * {@code https://3docx.org/fileadmin//ocx_schema//V310//OCX_Schema.xsd}.
      */
     private static final Pattern VERSION_SEGMENT = Pattern.compile("V\\d{3}[A-Za-z0-9]*");
 

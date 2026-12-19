@@ -43,7 +43,7 @@ import java.util.List;
  * - C2 in all the inner knots (2 ecuations x N-2 knots)
 
 *  Tridiagonal linear system -  Thomas algorithm
- *  See: http://www.particleincell.com/blog/2012/bezier-splines/
+ *  See: <a href="http://www.particleincell.com/blog/2012/bezier-splines/">http://www.particleincell.com/blog/2012/bezier-splines/</a>
  * 
  * @author jpereda
  */

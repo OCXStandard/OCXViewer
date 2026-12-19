@@ -22,7 +22,7 @@ package org.fxyz3d.shapes.primitives.helper.delaunay.jdt;
 import java.io.Serializable;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  * This class represents a 3D point, with some simple geometric methods
  * (pointLineTest).

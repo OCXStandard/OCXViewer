@@ -50,7 +50,7 @@ NurbsSurface surfaceCache=null;
  double minY=Double.MAX_VALUE;
  
  Polygon outerPolygon=new Polygon();
- ArrayList<Polygon> innerPolygons=new ArrayList<Polygon>();
+ ArrayList<Polygon> innerPolygons=new ArrayList<>();
  
   /**
    * This method calculates all the TrimCurves of a NurbsSurface into a LineStripArray array.
@@ -197,7 +197,7 @@ NurbsSurface surfaceCache=null;
 	 */
 	public Point2f closestIntersection(NurbsSurface surface, float u, float v) {
 		
-		ArrayList<Point2f> intersections = new ArrayList<Point2f>();
+		ArrayList<Point2f> intersections = new ArrayList<>();
 		List outerTrim = surface.getOuterTrimCurves();
 		
 		List innerTrim = surface.getInnerTrimCurves();
@@ -264,7 +264,7 @@ NurbsSurface surfaceCache=null;
 
 public double closestDistance(NurbsSurface surface, float u, float v) {
 		
-		ArrayList<Point2f> intersections = new ArrayList<Point2f>();
+		ArrayList<Point2f> intersections = new ArrayList<>();
 		List outerTrim = surface.getOuterTrimCurves();
 		
 		List innerTrim = surface.getInnerTrimCurves();

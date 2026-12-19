@@ -70,7 +70,7 @@ public class ListOfOne<E> implements List<E> {
 
     @Override
     public Iterator<E> iterator() {
-        return new Iterator<E>() {
+        return new Iterator<>() {
             
             private int n = 0;
 
@@ -198,7 +198,7 @@ public class ListOfOne<E> implements List<E> {
 
     @Override
     public ListIterator<E> listIterator(int index) {
-        return new ListIterator<E>() {
+        return new ListIterator<>() {
             
             private final int s = size - index;
             private int n = 0;

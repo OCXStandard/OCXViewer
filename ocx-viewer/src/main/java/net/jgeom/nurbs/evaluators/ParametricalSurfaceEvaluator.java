@@ -29,11 +29,11 @@ import java.util.ArrayList;
 
 public class ParametricalSurfaceEvaluator {
 
-	public ArrayList<Integer> indexes = new ArrayList<Integer>();
+	public ArrayList<Integer> indexes = new ArrayList<>();
 
-	public ArrayList<Point3f> vertexList = new ArrayList<Point3f>();
+	public ArrayList<Point3f> vertexList = new ArrayList<>();
 
-	public ArrayList<UVCoord2f> uvCoords = new ArrayList<UVCoord2f>();
+	public ArrayList<UVCoord2f> uvCoords = new ArrayList<>();
 
 	public ParametricalSurfaceEvaluator() {
 	}

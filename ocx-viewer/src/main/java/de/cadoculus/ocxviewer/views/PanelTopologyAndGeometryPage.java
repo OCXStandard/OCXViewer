@@ -340,7 +340,7 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
 
                 Hyperlink link = new Hyperlink(linkText);
                 link.setStyle("-fx-padding: 10px");
-                link.setOnAction(new EventHandler<ActionEvent>() {
+                link.setOnAction(new EventHandler<>() {
                     @Override
                     public void handle(ActionEvent event) {
                         var selectionEvent = new SelectionEvent(robert);
@@ -522,14 +522,14 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
 
         var tableColumnStart = new TableColumn<LimitedByRecord, Point3DT>("Start Point");
         tableColumnStart.setCellValueFactory(
-                c -> new SimpleObjectProperty<Point3DT>(c.getValue().startPoint()));
+                c -> new SimpleObjectProperty<>(c.getValue().startPoint()));
         tableColumnStart.setCellFactory(d -> new PointTableCell<>());
         tableColumnStart.setMinWidth(200);
         tableColumnStart.setMaxWidth(500);
 
         var tableColumnEnd = new TableColumn<LimitedByRecord, Point3DT>("End Point");
         tableColumnEnd.setCellValueFactory(
-                c -> new SimpleObjectProperty<Point3DT>(c.getValue().endPoint()));
+                c -> new SimpleObjectProperty<>(c.getValue().endPoint()));
         tableColumnEnd.setCellFactory(d -> new PointTableCell<>());
         tableColumnEnd.setMinWidth(200);
         tableColumnEnd.setMaxWidth(500);

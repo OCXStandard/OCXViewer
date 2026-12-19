@@ -175,7 +175,7 @@ public class CuboidMesh extends TexturedMesh {
         return level;
     }
     
-    private final ObjectProperty<Point3D> center = new SimpleObjectProperty<Point3D>(DEFAULT_CENTER){
+    private final ObjectProperty<Point3D> center = new SimpleObjectProperty<>(DEFAULT_CENTER){
 
         @Override
         protected void invalidated() {

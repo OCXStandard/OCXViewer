@@ -222,7 +222,7 @@ public class SchemaValidator {
 
     /**
      * Resolves the imports of the bundled OCX schemas to the bundled copies of the imported schemas.
-     * The official 3.2.0 and 3.3.0 schemas import UnitsML from https://3docx.org, which the hardened
+     * The official 3.2.0 and 3.3.0 schemas import UnitsML from <a href="https://3docx.org">https://3docx.org</a>, which the hardened
      * schema factory (rightly) refuses to download. Imports are matched by their file name, so
      * absolute, relative and remote locations of the same schema all end up at the bundled copy.
      * Unknown imports are left to the default resolution.

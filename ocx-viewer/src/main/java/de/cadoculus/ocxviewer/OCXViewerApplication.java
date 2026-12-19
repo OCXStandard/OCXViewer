@@ -86,13 +86,13 @@ public class OCXViewerApplication extends Application {
 
 
         // ... and the window events
-        scene.widthProperty().addListener(new ChangeListener<Number>() {
+        scene.widthProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends Number> observableValue, Number oldSceneWidth, Number newSceneWidth) {
                 DefaultEventBus.getInstance().publish(new WindowEvent(scene));
             }
         });
-        scene.heightProperty().addListener(new ChangeListener<Number>() {
+        scene.heightProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends Number> observableValue, Number oldSceneHeight, Number newSceneHeight) {
                 DefaultEventBus.getInstance().publish(new WindowEvent(scene));

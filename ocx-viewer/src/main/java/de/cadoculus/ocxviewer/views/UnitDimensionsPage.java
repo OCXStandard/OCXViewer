@@ -74,7 +74,7 @@ public class UnitDimensionsPage extends AbstractDataViewPage {
                 c -> new SimpleObjectProperty<>(c.getValue().types()));
 
         tableColumn3.setCellFactory(column -> {
-            return new TableCell<UnitDimensionRecord, List<DimensionTypesRecord>>() {
+            return new TableCell<>() {
                 @Override
                 protected void updateItem(List<DimensionTypesRecord> types, boolean empty) {
                     super.updateItem(types, empty);

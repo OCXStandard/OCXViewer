@@ -41,9 +41,9 @@ import org.fxyz3d.geometry.Face3;
 import org.fxyz3d.shapes.primitives.helper.CurvedSpringHelper;
 
 /**
- *  Spring based on this model:  http://math.stackexchange.com/a/461637
- *  Wrapped around a torus: http://math.stackexchange.com/a/324553
-    *  Using Frenet-Serret trihedron: http://mathematica.stackexchange.com/a/18612
+ *  Spring based on this model:  <a href="http://math.stackexchange.com/a/461637">http://math.stackexchange.com/a/461637</a>
+ *  Wrapped around a torus: <a href="http://math.stackexchange.com/a/324553">http://math.stackexchange.com/a/324553</a>
+    *  Using Frenet-Serret trihedron: <a href="http://mathematica.stackexchange.com/a/18612">http://mathematica.stackexchange.com/a/18612</a>
  */
 public class CurvedSpringMesh extends TexturedMesh {
 

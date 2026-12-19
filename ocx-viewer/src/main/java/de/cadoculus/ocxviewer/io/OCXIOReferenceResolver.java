@@ -107,8 +107,8 @@ class OCXIOReferenceResolver {
                 references.size(),
                 idBaseTs.size());
 
-        final Map<String, IdBaseT> idMap = new HashMap<String, IdBaseT>();
-        final Map<String, IdBaseT> guidMap = new HashMap<String, IdBaseT>();
+        final Map<String, IdBaseT> idMap = new HashMap<>();
+        final Map<String, IdBaseT> guidMap = new HashMap<>();
 
 
         idBaseTs.forEach(idT -> {

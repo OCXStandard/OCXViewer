@@ -82,7 +82,7 @@ public class CustomPropertiesPage extends AbstractDataViewSubPage<IdBaseT> {
         tableColumn4.setCellValueFactory(cell -> new SimpleStringProperty(getUnitDisplayValue(cell.getValue().getUnit())));
 
 
-        TableView<CustomProperty> table = new TableView<CustomProperty>(filteredCustomProperties);
+        TableView<CustomProperty> table = new TableView<>(filteredCustomProperties);
         vbox.getChildren().add(table);
         VBox.setVgrow(table, Priority.ALWAYS);
 

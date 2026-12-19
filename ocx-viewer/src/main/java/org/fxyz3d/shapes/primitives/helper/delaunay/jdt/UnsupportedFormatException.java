@@ -20,7 +20,7 @@
 package org.fxyz3d.shapes.primitives.helper.delaunay.jdt;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  */
 @SuppressWarnings("serial")

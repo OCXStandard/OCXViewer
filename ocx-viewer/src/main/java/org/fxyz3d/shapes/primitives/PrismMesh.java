@@ -151,7 +151,7 @@ public class PrismMesh extends TexturedMesh {
         return level;
     }
     
-    private final ObjectProperty<Point3D> axisOrigin = new SimpleObjectProperty<Point3D>(){
+    private final ObjectProperty<Point3D> axisOrigin = new SimpleObjectProperty<>(){
         @Override
         protected void invalidated() {
             if(getAxisOrigin()!=null && getAxisEnd()!=null){
@@ -171,7 +171,7 @@ public class PrismMesh extends TexturedMesh {
     public ObjectProperty axisOriginProperty() {
         return axisOrigin;
     }
-    private final ObjectProperty<Point3D> axisEnd = new SimpleObjectProperty<Point3D>(){
+    private final ObjectProperty<Point3D> axisEnd = new SimpleObjectProperty<>(){
         @Override
         protected void invalidated() {
             if(getAxisOrigin()!=null && getAxisEnd()!=null){

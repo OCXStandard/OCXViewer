@@ -91,7 +91,7 @@ public class CurveGeometry {
 
     /**
      * Calculate the center point for a circle given by the start, end and middle points of the given curve.
-     * See http://nickpisca.com/sherpa/?p=385.
+     * See <a href="http://nickpisca.com/sherpa/?p=385">http://nickpisca.com/sherpa/?p=385</a>.
      * If the provided points are collinear a null center will be returned.
      *
      * <param name="startPoint"> start point </param>

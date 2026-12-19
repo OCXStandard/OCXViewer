@@ -20,11 +20,11 @@
 package net.jgeom.nurbs.geomContainers;
 
 public class IndexedGeometryArray extends GeometryArray{
-	AutoGrowingVector<Integer>coordinateIndices=new AutoGrowingVector<Integer>();
+	AutoGrowingVector<Integer>coordinateIndices=new AutoGrowingVector<>();
 	
 	public void setCoordinateIndices(int index, int[] coordsIndices) 
 	{
-		coordinateIndices=new AutoGrowingVector<Integer>();
+		coordinateIndices=new AutoGrowingVector<>();
 		for(int i=0;i<coordsIndices.length;i++)
 		{
 			coordinateIndices.add(i, coordsIndices[i]);

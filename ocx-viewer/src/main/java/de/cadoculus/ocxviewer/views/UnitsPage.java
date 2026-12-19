@@ -160,7 +160,7 @@ public class UnitsPage extends AbstractDataViewPage {
                 c -> new SimpleObjectProperty<>(c.getValue().names()));
 
         tableColumn2.setCellFactory(column -> {
-            return new TableCell<UnitRecord, List<UnitName>>() {
+            return new TableCell<>() {
                 @Override
                 protected void updateItem(List<UnitName> names, boolean empty) {
                     super.updateItem(names, empty);

@@ -25,9 +25,9 @@ import java.util.Vector;
 
 public class GeometryArray extends Geometry {
 
-	AutoGrowingVector<Point3f> coordinates = new AutoGrowingVector<Point3f>();
+	AutoGrowingVector<Point3f> coordinates = new AutoGrowingVector<>();
 
-	AutoGrowingVector<Color3f> colors = new AutoGrowingVector<Color3f>();
+	AutoGrowingVector<Color3f> colors = new AutoGrowingVector<>();
 
 	public Vector<Point3f> getCoordinates() {
 		return coordinates.getAll();
@@ -68,7 +68,7 @@ public class GeometryArray extends Geometry {
 	}
 
 	public void setCoordinates(int index, Point3f[] coords) {
-		coordinates = new AutoGrowingVector<Point3f>();
+		coordinates = new AutoGrowingVector<>();
 		for (int i = 0; i < coords.length; i++) {
 			coordinates.add(i, coords[i]);
 		}

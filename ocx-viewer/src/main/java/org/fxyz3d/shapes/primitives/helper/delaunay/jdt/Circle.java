@@ -22,7 +22,7 @@ package org.fxyz3d.shapes.primitives.helper.delaunay.jdt;
 import java.io.Serializable;
 
 /**
- * @author Yonatan Graber https://github.com/yonatang/JDT
+ * @author Yonatan Graber <a href="https://github.com/yonatang/JDT">https://github.com/yonatang/JDT</a>
  *
  * this class represents a simple circle. <br />
  * it is used by the Delaunay Triangulation class. <br />

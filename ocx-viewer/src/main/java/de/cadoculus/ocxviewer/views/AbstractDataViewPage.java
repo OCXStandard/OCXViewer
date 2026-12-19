@@ -374,12 +374,12 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     public static <E, F>
     Callback<TableColumn<E, F>, TableCell<E, F>> createHyperlinkCellfactory(Consumer<F> selectFunction) {
 
-        return new Callback<TableColumn<E, F>, TableCell<E, F>>() {
+        return new Callback<>() {
 
             @Override
             public TableCell<E, F> call(TableColumn<E, F> tableColumn) {
 
-                final TableCell<E, F> cell = new TableCell<E, F>() {
+                final TableCell<E, F> cell = new TableCell<>() {
 
 
                     @Override
@@ -407,7 +407,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
                         }
                         Hyperlink link = new Hyperlink(label);
                         link.setStyle("-fx-padding: 10px");
-                        link.setOnAction(new EventHandler<ActionEvent>() {
+                        link.setOnAction(new EventHandler<>() {
                             @Override
                             public void handle(ActionEvent event) {
                                 selectFunction.accept(value);
@@ -431,12 +431,12 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
      */
     public static <E extends org.ocx_schema.v3x.IdBaseT> Callback<TableColumn<E, QuantityT>, TableCell<E, QuantityT>> createQuantityCellfactory() {
 
-        return new Callback<TableColumn<E, QuantityT>, TableCell<E, QuantityT>>() {
+        return new Callback<>() {
 
             @Override
             public TableCell<E, QuantityT> call(TableColumn<E, QuantityT> tableColumn) {
 
-                final TableCell<E, QuantityT> cell = new TableCell<E, QuantityT>() {
+                final TableCell<E, QuantityT> cell = new TableCell<>() {
                     @Override
                     public void updateItem(QuantityT quantity, boolean empty) {
                         super.updateItem(quantity, empty);

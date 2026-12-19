@@ -41,7 +41,7 @@ import org.fxyz3d.geometry.Face3;
 import org.fxyz3d.shapes.primitives.helper.SpringHelper;
 
 /**
- *  Spring based on this model:  http://math.stackexchange.com/a/461637
+ *  Spring based on this model:  <a href="http://math.stackexchange.com/a/461637">http://math.stackexchange.com/a/461637</a>
  */
 public class SpringMesh extends TexturedMesh {
 

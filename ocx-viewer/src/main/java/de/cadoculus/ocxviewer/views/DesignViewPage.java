@@ -188,7 +188,7 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
             @Override
             public TreeTableCell<DesignViewRecord, DesignViewRecord> call(TreeTableColumn<DesignViewRecord, DesignViewRecord> treeTableColumn) {
 
-                return new TreeTableCell<DesignViewRecord, DesignViewRecord>() {
+                return new TreeTableCell<>() {
                     private final Hyperlink hyperlink = new Hyperlink();
 
                     {

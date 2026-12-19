@@ -277,7 +277,7 @@ public class SegmentedSphereMesh extends TexturedMesh {
         return zOffset;
     }
     
-    private final ObjectProperty<Point3D> center = new SimpleObjectProperty<Point3D>(DEFAULT_CENTER){
+    private final ObjectProperty<Point3D> center = new SimpleObjectProperty<>(DEFAULT_CENTER){
 
         @Override
         protected void invalidated() {
