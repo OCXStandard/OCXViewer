@@ -1,5 +1,6 @@
 # Reference data from OCX Implementor Forum
 data/OCXInteroperabilityForum
+log.txt
 # Compiled class file
 *.class
 
