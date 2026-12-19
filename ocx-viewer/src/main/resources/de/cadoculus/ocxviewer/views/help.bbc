@@ -35,7 +35,9 @@ only matches files of the version it targets, so if no rule fires the rules prob
 
 
 [heading=2]OCX Version Support[/heading]
-This application tries to load OCX files according schema version 3.1.0. Other versions might be partially supported, but no guarantee is given that files of other versions are loaded correctly.
+This application tries to load OCX files according schema version 3.1.0, 3.2.0, or 3.3.0 in a lenient fashion.
+Other versions might be partially supported, but no guarantee is given that files of other versions are loaded correctly.
+Use the schema check to verify that the file is valid according to the schema of its declared version.
 
 [heading=2]Licenses[/heading]
 
@@ -53,7 +55,7 @@ All licenses allow free use, modification, and distribution of the software for 
 [li][b]Java/JavaFX[/b] Both Java and JavaFX are are published under [url=https://openjdk.org/legal/gplv2+ce.html]GNU General Public License, version 2, with the Classpath Exception[/url].[/li].
 [li][b]Java3d[/b] The Bounds, BoundingBox, and Transform3D classes from the old Java3D package are copied, they are under  [url=https://www.gnu.org/licenses/old-licenses/gpl-2.0.de.html]GNU General Public License, version 2[/url].[/li].
 [li][b]ph-schematron[/b] The [url=https://github.com/phax/ph-schematron]ph-schematron[/url] library used for the Schematron check is licensed under [url=https://www.apache.org/licenses/LICENSE-2.0]Apache License 2.0[/url].[/li].
-[li][b]Saxon-HE[/b] The [url=https://www.saxonica.com]Saxon-HE[/url] XSLT/XPath processor used by the Schematron check is licensed under the [url=https://www.mozilla.org/en-US/MPL/2.0/]Mozilla Public License 2.0[/url].[/li].
+[li][b]Saxon-HE[/b] The [url=https://www.saxonica.com]Saxon-HE[/url] XSLT/XPath processor used by the Schematron check is licensed under the [url=https://www.mozilla.org/en-US/MPL/2.0]Mozilla Public License 2.0[/url].[/li].
 
 [/ul]
 
