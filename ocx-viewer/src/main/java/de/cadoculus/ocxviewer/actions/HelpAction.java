@@ -39,16 +39,25 @@ import java.io.InputStreamReader;
  * @author Carsten Zerbst
  */
 public class HelpAction extends AbstractAction {
-    private static final Logger LOG = LogManager.getLogger(BarSectionsPage.class);
+    private static final Logger LOG = LogManager.getLogger(HelpAction.class);
 
     public final static KeyCodeCombination KEYS = new KeyCodeCombination(KeyCode.H, KeyCombination.CONTROL_DOWN);
     public final static String NAME = "Help";
 
-    //TODO: write the help text
+    /**
+     * Show the help window. Any exception, e.g. from a help text the BBCode parser rejects,
+     * is written to the log instead of being lost on the event bus.
+     */
     @Override
     public void run() {
+        try {
+            showHelp();
+        } catch (Exception exp) {
+            LOG.error("failed to show the help window", exp);
+        }
+    }
 
-
+    private void showHelp() {
         String helpText = "";
 
         try (var reader = new BufferedReader(new InputStreamReader(BarSectionsPage.class.getResource("help.bbc").openStream()))) {
