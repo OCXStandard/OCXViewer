@@ -6,7 +6,7 @@
 
     <groupId>com.prostep.openpdm</groupId>
     <artifactId>OCXViewer-parent</artifactId>
-    <version>0.5.0-SNAPSHOT</version>
+    <version>0.6.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>ocxviewer-parent</name>
 
@@ -51,5 +51,21 @@
         <main-app>de.cadoculus.ocxviewer.Main</main-app>
 
     </properties>
+
+    <profiles>
+        <!-- The jpackage delivery is Windows only (jpackage.exe, Windows app-image, MSI). On other systems it is
+             skipped automatically, so "mvn package" builds the jars there. -->
+        <profile>
+            <id>no-windows-delivery</id>
+            <activation>
+                <os>
+                    <family>!windows</family>
+                </os>
+            </activation>
+            <properties>
+                <skip-jpackage>true</skip-jpackage>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>
