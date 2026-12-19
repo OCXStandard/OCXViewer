@@ -28,7 +28,6 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.CompositeCurve3DT;
 import org.ocx_schema.v3x.Curve3DT;
-import org.ocx_schema.v3x.ExternalGeometryRef;
 import org.ocx_schema.v3x.IdBaseT;
 import org.ocx_schema.v3x.Inclination;
 import org.ocx_schema.v3x.Line3DT;
@@ -87,7 +86,9 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         row = addLimits(row, pillar);
         row = addHoles(row, pillar);
         row = addPenetrations(row, pillar.getPenetrations());
-        row = addExternalGeometry(row, pillar.getExternalGeometryRef());
+        if (isInSchema(StructurePartT.class, "externalGeometryRef")) {
+            row = addExternalGeometry(gridPane, row, pillar.getExternalGeometryRef());
+        }
 
         addCustomProperties(gridPane, row++, 0);
     }
@@ -359,36 +360,12 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         return row;
     }
 
-    private int addExternalGeometry(int row, ExternalGeometryRef externalGeometryRef) {
-        if (externalGeometryRef == null || !isInSchema(StructurePartT.class, "externalGeometryRef")) {
-            return row;
-        }
-        addSectionTitle(gridPane, row++, "External Geometry");
-
-        var label = new Label("Reference");
-        label.setTooltip(new Tooltip("The reference to the external geometry"));
-        gridPane.add(label, 0, row);
-        gridPane.add(readOnlyText(externalGeometryRef.getExternalRef()), 1, row);
-
-        label = new Label("Format");
-        label.setTooltip(new Tooltip("The format of the external geometry"));
-        gridPane.add(label, 2, row);
-        gridPane.add(readOnlyText(externalGeometryRef.getGeometryFormat()), 3, row++);
-        return row;
-    }
-
     private int addWarning(int row, String text) {
         var warning = new atlantafx.base.controls.Message("Warning", text, new FontIcon(MaterialDesignA.ALERT));
         warning.getStyleClass().add(Styles.WARNING);
         gridPane.add(warning, 0, row++, 4, 1);
         LOG.warn("pillar {} ({}): {}", getObject().getId(), getObject().getGUIDRef(), text);
         return row;
-    }
-
-    private static TextField readOnlyText(Object value) {
-        var textField = new TextField(value != null ? value.toString() : "");
-        textField.setEditable(false);
-        return textField;
     }
 
     /**

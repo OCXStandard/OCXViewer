@@ -28,7 +28,7 @@ import java.util.prefs.Preferences;
  */
 public final class Resources {
 
-    public static final String MODULE_DIR = "com/prostep/openpdm/ocxviewer/";
+    public static final String MODULE_DIR = "de/cadoculus/ocxviewer/";
 
     public static InputStream getResourceAsStream(String resource) {
         String path = resolve(resource);

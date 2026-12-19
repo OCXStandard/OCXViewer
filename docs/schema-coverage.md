@@ -25,7 +25,7 @@ Legend: **missing** = no page or tree entry; **stub** = the page exists but show
 | Material, Hole shape, X-section and Bracket catalogues | Catalogue | covered (bracket catalogue only for 3.3 files) |
 | Units | Units | covered |
 | **ProcessLayer** | – | **missing** |
-| **Equipments** | – | **missing** (in the schema a placeholder for a future extension) |
+| Equipments | Equipments | covered (new): list page and Equipment page with identification, external geometry reference and custom properties. The attributes of the `Equipments` container itself (ID, name, GUID) are not shown. In the schema Equipment is a placeholder for a future extension |
 
 ## 2. Base data
 

@@ -1,30 +1,17 @@
 /*
+ * Copyright 2025 Carsten Zerbst
  *
- *            ##   ##            ##
- *           ##   ##            ##
- *       ##############        ##
- *         #    #             ##
- *     ##############        ##
- *       ##   ##
- *      ##   ##            ##
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * Hamburg Toolkit by HH-SI (Hamburg System Integration)
+ *    http://www.apache.org/licenses/LICENSE-2.0
  *
- * All rights reserved
- *
- * This software is furnished under a license and may be used and
- * copied only in accordance with the terms of such license and
- * with the inclusion of the above copyright notice. This
- * software or any other copies thereof may not be provided or
- * otherwise made available to a third person. No title to and
- * ownership of the software is hereby transferred.
- *
- * The information in this software is subject to change without
- * notice and should not be construed as a commitment by ProSTEP
- * The PROSTEP AG assumes only responsibility defined in a contract
- * and no responsibility for the use or reliability of its software
- * on equipment which is not supplied by the PROSTEP AG.
- *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 package de.cadoculus.ocxviewer;
 

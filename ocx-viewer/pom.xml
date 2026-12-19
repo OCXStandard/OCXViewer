@@ -13,6 +13,13 @@
     <artifactId>OCXViewer</artifactId>
     <name>ocx-viewer</name>
 
+    <properties>
+        <!-- JUnit tags excluded from a normal test run; the interop tests read ~770 MB of OCX Interoperability
+             Forum files and run for about 13 minutes, so they only run on request with the profile "interop" -->
+        <test.excludedGroups>interop</test.excludedGroups>
+        <test.groups></test.groups>
+    </properties>
+
 
     <dependencies>
         <!-- SchemaVersion annotation module -->
@@ -357,6 +364,8 @@
                     <useModulePath>false</useModulePath>
                     <!-- the tests read their test files from data/ in the repository root -->
                     <workingDirectory>${project.basedir}/..</workingDirectory>
+                    <groups>${test.groups}</groups>
+                    <excludedGroups>${test.excludedGroups}</excludedGroups>
                 </configuration>
             </plugin>
             <plugin>
@@ -598,4 +607,15 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <!-- run only the tests using the OCX Interoperability Forum files: mvn test -Pinterop -->
+        <profile>
+            <id>interop</id>
+            <properties>
+                <test.groups>interop</test.groups>
+                <test.excludedGroups></test.excludedGroups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

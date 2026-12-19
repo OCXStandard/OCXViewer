@@ -23,11 +23,13 @@ import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
+import org.ocx_schema.v3x.ExternalGeometryRef;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -84,6 +86,46 @@ public abstract class AbstractDataViewSubPage<T extends org.ocx_schema.v3x.IdBas
         box.setAlignment(Pos.CENTER_LEFT);
         grid.add(box, column, row, 2, 1);
         GridPane.setHalignment(box, HPos.LEFT);
+    }
+
+    /**
+     * Add the section "External Geometry" with the reference and the format of an external geometry.
+     * Nothing is added when there is no external geometry. Callers check whether the file's version
+     * defines the external geometry for their element.
+     *
+     * @param grid                the grid
+     * @param row                 the first row to use
+     * @param externalGeometryRef the external geometry, may be null
+     * @return the next free row
+     */
+    protected int addExternalGeometry(GridPane grid, int row, ExternalGeometryRef externalGeometryRef) {
+        if (externalGeometryRef == null) {
+            return row;
+        }
+        addSectionTitle(grid, row++, "External Geometry");
+
+        var label = new Label("Reference");
+        label.setTooltip(new Tooltip("The reference to the external geometry"));
+        grid.add(label, 0, row);
+        grid.add(readOnlyText(externalGeometryRef.getExternalRef()), 1, row);
+
+        label = new Label("Format");
+        label.setTooltip(new Tooltip("The format of the external geometry"));
+        grid.add(label, 2, row);
+        grid.add(readOnlyText(externalGeometryRef.getGeometryFormat()), 3, row++);
+        return row;
+    }
+
+    /**
+     * A text field showing a value which cannot be edited.
+     *
+     * @param value the value, shown by its string representation, may be null
+     * @return the text field
+     */
+    protected static TextField readOnlyText(Object value) {
+        var textField = new TextField(value != null ? value.toString() : "");
+        textField.setEditable(false);
+        return textField;
     }
 
     @Override

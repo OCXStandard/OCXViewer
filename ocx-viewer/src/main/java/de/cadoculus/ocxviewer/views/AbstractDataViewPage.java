@@ -1237,6 +1237,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             type2page.put(Stiffener.class, StiffenerPage.class);
             type2page.put(EdgeReinforcement.class, FlangePage.class);
             type2page.put(PillarT.class, PillarPage.class);
+            type2page.put(Equipment.class, EquipmentPage.class);
             type2page.put(Plate.class, PlatePage.class);
             type2page.put(Seam.class, SeamPage.class);
             type2page.put(Bracket.class, BracketPage.class);

@@ -117,6 +117,9 @@ public final class PageTree extends TreeView<PageRecord> {
         arrangementsGroup.setExpanded(false);
         arrangementsGroup.getChildren().add(Item.page(ArrangementPage.NAME, new FontIcon(MaterialDesignC.CUBE_OUTLINE), ArrangementPage.class));
 
+        // Equipments, a sibling of the Vessel in every supported schema version
+        root.getChildren().add(Item.page(EquipmentsPage.NAME, new FontIcon(MaterialDesignS.SWITCH), EquipmentsPage.class));
+
         // Hull
         var hullGroup = Item.group("Hull Structure", new FontIcon(MaterialDesignG.GRID_LARGE));
         root.getChildren().add(hullGroup);

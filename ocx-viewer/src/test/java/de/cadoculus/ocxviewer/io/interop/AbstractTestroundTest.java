@@ -22,6 +22,7 @@ import de.cadoculus.ocxviewer.io.SchemaValidator;
 import de.cadoculus.ocxviewer.logging.LoggerHelper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 import java.io.File;
@@ -46,8 +47,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * </ul>
  * Each file results in its own dynamic test, so a failing file does not hide the others.
  * The tests run headless (no JavaFX window open).
+ * <p>
+ * Because of their runtime the tests are tagged {@value #TAG} and only run on request: {@code mvn test -Pinterop}.
+ * </p>
  */
+@Tag(AbstractTestroundTest.TAG)
 abstract class AbstractTestroundTest {
+
+    /** The JUnit tag of the interoperability forum tests, excluded from the default test run */
+    static final String TAG = "interop";
 
     /** The root folder of the interoperability forum test data, relative to the project root */
     static final Path FORUM_DATA = Path.of("data", "OCXInteroperabilityForum");
