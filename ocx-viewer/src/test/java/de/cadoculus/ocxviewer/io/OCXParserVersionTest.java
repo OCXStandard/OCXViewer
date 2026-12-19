@@ -41,6 +41,8 @@ class OCXParserVersionTest {
 
     @BeforeAll
     static void setUp() {
+
+        System.out.println("Running " + OCXParserVersionTest.class.getSimpleName() + " in " + new File(".").getAbsolutePath());
         LoggerHelper.initLogging(new File("data/testLog4j2.xml"));
     }
 

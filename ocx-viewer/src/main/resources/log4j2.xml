@@ -1,4 +1,4 @@
-<Configuration status="WARN" strict="true" name="XMLConfigTest" packages="de.cadoculus.ocxviewer.logging">
+<Configuration status="WARN" strict="true" name="XMLConfigTest" >
 
     <Properties>
         <Property name="filename">log.txt</Property>

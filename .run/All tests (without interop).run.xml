@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="All tests (without interop)" type="JUnit" factoryName="JUnit">
+    <module name="OCXViewer (1)" />
+    <useClassPathOnly />
+    <option name="ALTERNATIVE_JRE_PATH" value="25" />
+    <option name="MAIN_CLASS_NAME" value="" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="tags" />
+    <option name="WORKING_DIRECTORY" value="$ProjectFileDir$" />
+    <tag value="!interop" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

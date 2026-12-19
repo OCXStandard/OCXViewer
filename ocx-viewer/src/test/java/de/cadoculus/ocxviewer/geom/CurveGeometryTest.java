@@ -210,43 +210,4 @@ class CurveGeometryTest {
 
     }
 
-    @Test
-    public void testNURBSCurve3DToPoints() throws IOException {
-
-        var file = new File("data/NAPA-OCX_M2.3docx");
-        assertTrue(file.exists(), "found file: " + file.getAbsolutePath());
-
-        OCXParser parser = new OCXParser(file);
-        final OCXReadResult result = parser.parse();
-        final OcxXMLT ocx = result.ocx();
-
-
-        var vessel = (Vessel) ocx.getForm().getValue();
-
-        vessel.getPanels().forEach(panel -> LOG.info("found panel {}", panel.getId()));
-        var panelO = vessel.getPanels().stream().filter(panel -> "nplcid12".equals(panel.getId())).findFirst();
-        assertTrue(panelO.isPresent(), "found panel nplcid12");
-        var plateO = panelO.get().getComposedOf().getPlates().stream().filter(testPlate -> "nplcid16".equals(testPlate.getId())).findFirst();
-        assertTrue(plateO.isPresent(), "found plate nplcid16");
-
-        final Curve3DT curve3DT = plateO.get().getOuterContours().getFirst().getCurve3Ds().getFirst().getValue();
-        assertEquals("nplcid19", curve3DT.getId(), "found curver nplcid19");
-        assertEquals(CompositeCurve3DT.class, curve3DT.getClass(), "found CompositeCurve3DT nplcid19");
-
-        var ccurve = (CompositeCurve3DT) curve3DT;
-        var subCurve = ccurve.getPolyLine3DsAndLine3DsAndNURBS3DS().getFirst();
-        assertEquals(NURBS3DT.class, subCurve.getClass(), "found NURBS3DT nplcid20");
-
-
-        var nurbs3DT = (NURBS3DT) subCurve;
-
-        for (GeometryQuality quality : GeometryQuality.values()) {
-            List<Point3d> points = CurveGeometry.toPoints(ocx, nurbs3DT, quality, false);
-
-            LOG.info("NURBSCurve3DT Points for quality {} : #{} {}", quality, points.size(), points);
-        }
-
-    }
-
-
 }

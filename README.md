@@ -48,6 +48,20 @@ The differences are only the module-path separator (``:`` on Linux, ``;`` on Win
 The unit tests run with ``mvn test``. They read their test files from ``data/`` in the repository root, the
 Maven working directory of the tests is set accordingly.
 
+The test should be run from the repository root, so the test data is found. If you run them from an IDE, ensure the working directory is set to the repository root.
+E.g. in Idea go to Run -> Edit Configurations and set the JUNIT Template options
+
+![JUnit Template](data/images/ideaJunitConfigTemplates.png)
+![Add Run Options](data/images/ideaAddRunOptions.png)
+
+If do not want to run the Testround[2-5] tests in IDEA, create a run configuration that filters by tag:
+
+1. Run → Edit Configurations… → + → JUnit, and name it e.g. "All tests (without interop)".
+2. Set Test kind to Tags and the Tag expression to !interop.
+3. Set Search for tests to the ocx-viewer module, and the Working directory to $PROJECT_DIR$ (see the previous fix).
+4. Optionally tick Store as project file. That saves the configuration in .idea/runConfigurations/, so it's versioned and shared.
+
+
 ### OCX Interoperability Forum tests (on request only)
 The test classes in ``de.cadoculus.ocxviewer.io.interop`` use the files of the OCX Interoperability Forum test
 rounds found below ``data/OCXInteroperabilityForum``. There is one test class per test round:
