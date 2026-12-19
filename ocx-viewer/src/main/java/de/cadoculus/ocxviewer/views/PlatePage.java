@@ -141,12 +141,17 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         group1 = createAndBind(plate.getOffset(), true);
         gridPane.add(group1, 3, row++);
 
-        // renewal thickness was added with 3.2.0
+        // renewal thickness and voluntary thickness addition were added with 3.2.0
         if (isInSchema(PlateMaterialRefT.class, "renewalThickness")) {
             label = new Label("Renewal Thickness");
             label.setTooltip(new Tooltip("The thickness at which the plate must be renewed"));
             gridPane.add(label, 0, row);
-            gridPane.add(createAndBind(plate.getPlateMaterial().getRenewalThickness(), false), 1, row++);
+            gridPane.add(createAndBind(plate.getPlateMaterial().getRenewalThickness(), false), 1, row);
+
+            label = new Label("Voluntary Thickness Addition");
+            label.setTooltip(new Tooltip("Thickness voluntarily added by the owner or builder as extra margin against corrosion wastage, beyond what is required by the applicable rules"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createAndBind(plate.getPlateMaterial().getVoluntaryThicknessAddition(), false), 3, row++);
         }
 
         // the point on surface was added with 3.2.0

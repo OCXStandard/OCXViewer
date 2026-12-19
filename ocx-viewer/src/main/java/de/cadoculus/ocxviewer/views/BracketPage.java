@@ -723,12 +723,17 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             group1 = createAndBind(bracket.getOffset(), true);
             dimensionGrid.add(group1, 3, row++);
 
-            // renewal thickness was added with 3.2.0
+            // renewal thickness and voluntary thickness addition were added with 3.2.0
             if (isInSchema(PlateMaterialRefT.class, "renewalThickness")) {
                 label = new Label("Renewal Thickness");
                 label.setTooltip(new Tooltip("The thickness at which the bracket must be renewed"));
                 dimensionGrid.add(label, 0, row);
-                dimensionGrid.add(createAndBind(bracket.getPlateMaterial().getRenewalThickness(), false), 1, row++);
+                dimensionGrid.add(createAndBind(bracket.getPlateMaterial().getRenewalThickness(), false), 1, row);
+
+                label = new Label("Voluntary Thickness Addition");
+                label.setTooltip(new Tooltip("Thickness voluntarily added by the owner or builder as extra margin against corrosion wastage, beyond what is required by the applicable rules"));
+                dimensionGrid.add(label, 2, row);
+                dimensionGrid.add(createAndBind(bracket.getPlateMaterial().getVoluntaryThicknessAddition(), false), 3, row++);
             }
 
 

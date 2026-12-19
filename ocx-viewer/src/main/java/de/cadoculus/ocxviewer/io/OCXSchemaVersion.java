@@ -42,6 +42,11 @@ public enum OCXSchemaVersion {
      */
     private static final Pattern VERSION_SEGMENT = Pattern.compile("V\\d{3}[A-Za-z0-9]*");
 
+    /**
+     * A pre-release version segment, e.g. "V300b4" or "V320rc8"; group 1 is the release segment ("V300", "V320").
+     */
+    private static final Pattern PRERELEASE_SEGMENT = Pattern.compile("(V\\d{3})(?:b|rc)\\d+");
+
     private final String displayName;
     private final List<String> namespaceSegments;
     private final String resourcePath;
@@ -54,6 +59,7 @@ public enum OCXSchemaVersion {
 
     /**
      * Determine the schema version a file declares from its target namespace.
+     * Pre-release namespaces (e.g. V300rc7) are mapped to the version they precede.
      *
      * @param namespace the namespace found in the OCX file, may be null
      * @return the matching version (or empty for unknown namespaces)
@@ -70,6 +76,17 @@ public enum OCXSchemaVersion {
         for (var version : values()) {
             if (version.namespaceSegments.contains(segment)) {
                 return Optional.of(version);
+            }
+        }
+        // a pre-release namespace (beta or release candidate, e.g. V300b4, V310rc4 or V320rc8) without an explicit
+        // alias belongs to the release it precedes; its content is closer to that release than to the latest one
+        var prerelease = PRERELEASE_SEGMENT.matcher(segment);
+        if (prerelease.matches()) {
+            var release = prerelease.group(1);
+            for (var version : values()) {
+                if (version.namespaceSegments.contains(release)) {
+                    return Optional.of(version);
+                }
             }
         }
         return Optional.empty();

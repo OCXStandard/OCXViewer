@@ -693,13 +693,30 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             label.setTooltip(new Tooltip("The width of the bracket flange edge reinforcement."));
             gridPane.add(label, 0, row);
             group = createAndBind(bracketParameters.getFlangeEdgeReinforcement().getFlangeWidth(), false);
-            gridPane.add(group, 1, row++);
+            gridPane.add(group, 1, row);
 
             label = new Label("Radius");
             label.setTooltip(new Tooltip("The bend radius of the transition zone between bracket web and bracket flange."));
             gridPane.add(label, 2, row);
             group = createAndBind(bracketParameters.getFlangeEdgeReinforcement().getRadius(), false);
             gridPane.add(group, 3, row++);
+
+            // snipe angle and flange direction were added with 3.3.0
+            if (isInSchema(FlangeEdgeReinforcement.class, "flangeSnipeAngle")) {
+                var reinforcement = bracketParameters.getFlangeEdgeReinforcement();
+                label = new Label("Flange Snipe Angle");
+                label.setTooltip(new Tooltip("Snipe angle of the flange end, measured in the flange plane from the square end. "
+                        + "Absence or a value of 0 means a square flange end."));
+                gridPane.add(label, 0, row);
+                group = createAndBind(reinforcement.getFlangeSnipeAngle(), false);
+                gridPane.add(group, 1, row);
+
+                label = new Label("Flange Direction");
+                label.setTooltip(new Tooltip("Flange direction relative to the bracket surface normal: "
+                        + "WithNormal (along the normal) or AgainstNormal (against the normal)."));
+                gridPane.add(label, 2, row);
+                gridPane.add(new Label(Objects.toString(reinforcement.getFlangeDirection(), "-")), 3, row++);
+            }
         }
 
 

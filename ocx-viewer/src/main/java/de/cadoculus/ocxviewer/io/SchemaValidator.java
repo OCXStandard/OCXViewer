@@ -27,6 +27,8 @@ import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
+import org.w3c.dom.ls.LSInput;
+import org.w3c.dom.ls.LSResourceResolver;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
@@ -37,6 +39,8 @@ import javax.xml.validation.Validator;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,6 +102,7 @@ public class SchemaValidator {
 
         var schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
         harden(schemaFactory);
+        schemaFactory.setResourceResolver(new BundledSchemaResolver());
         var schema = schemaFactory.newSchema(schemaResource);
 
         final var issues = new ArrayList<SchemaValidationIssue>();
@@ -213,6 +218,58 @@ public class SchemaValidator {
         } else {
             Platform.runLater(() -> status.set(newValue));
         }
+    }
+
+    /**
+     * Resolves the imports of the bundled OCX schemas to the bundled copies of the imported schemas.
+     * The official 3.2.0 and 3.3.0 schemas import UnitsML from https://3docx.org, which the hardened
+     * schema factory (rightly) refuses to download. Imports are matched by their file name, so
+     * absolute, relative and remote locations of the same schema all end up at the bundled copy.
+     * Unknown imports are left to the default resolution.
+     */
+    static final class BundledSchemaResolver implements LSResourceResolver {
+
+        /** File names of the schemas bundled in /xsds, which other schemas import */
+        private static final java.util.Set<String> BUNDLED = java.util.Set.of("unitsmlSchema_lite-0.9.18.xsd", "xml.xsd");
+
+        @Override
+        public LSInput resolveResource(String type, String namespaceURI, String publicId, String systemId, String baseURI) {
+            if (systemId == null) {
+                return null;
+            }
+            var fileName = systemId.substring(systemId.lastIndexOf('/') + 1);
+            if (!BUNDLED.contains(fileName)) {
+                return null;
+            }
+            var url = SchemaValidator.class.getResource("/xsds/" + fileName);
+            if (url == null) {
+                return null;
+            }
+            LOG.debug("resolve schema import {} to bundled {}", systemId, url);
+            return new BundledInput(publicId, url.toExternalForm(), baseURI);
+        }
+    }
+
+    /**
+     * Minimal LSInput for a bundled schema; the parser opens the stream from the system id itself.
+     */
+    private record BundledInput(String publicId, String systemId, String baseURI) implements LSInput {
+        public Reader getCharacterStream() { return null; }
+        public void setCharacterStream(Reader characterStream) { throw new UnsupportedOperationException(); }
+        public InputStream getByteStream() { return null; }
+        public void setByteStream(InputStream byteStream) { throw new UnsupportedOperationException(); }
+        public String getStringData() { return null; }
+        public void setStringData(String stringData) { throw new UnsupportedOperationException(); }
+        public String getSystemId() { return systemId; }
+        public void setSystemId(String systemId) { throw new UnsupportedOperationException(); }
+        public String getPublicId() { return publicId; }
+        public void setPublicId(String publicId) { throw new UnsupportedOperationException(); }
+        public String getBaseURI() { return baseURI; }
+        public void setBaseURI(String baseURI) { throw new UnsupportedOperationException(); }
+        public String getEncoding() { return null; }
+        public void setEncoding(String encoding) { throw new UnsupportedOperationException(); }
+        public boolean getCertifiedText() { return false; }
+        public void setCertifiedText(boolean certifiedText) { throw new UnsupportedOperationException(); }
     }
 
     // XXE / DoS hardening for user-supplied documents. The bundled schema is trusted
