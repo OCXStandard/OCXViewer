@@ -36,4 +36,4 @@ Sample files: `data/Schema310/` (3.1.0) and `data/TestRound5/TR05 Model Uploads/
 ## Workflow follow-up
 
 - Archive the change with `openspec archive baseline-ocx-viewer` once the multiSchema branch has settled. This creates `openspec/specs/<capability>/spec.md` for all 11 capabilities.
-- After archiving, run `openspec list --specs` and verify that all 11 capabilities are listed and have their Purpose set.
+- After archiving, run openspec list --specs and verify that all 11 capabilities are listed and have their Purpose set.
