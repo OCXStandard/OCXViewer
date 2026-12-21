@@ -226,3 +226,54 @@ The OCXIO class is the main entry point to read and write OCX files. It enforces
 
 This project is licensed under the Apache License - see the [LICENSE](LICENSE) file for details.
 
+
+# Use in Your Own Project 
+## Allow native access (required)
+
+The library uses the FFM API, so the JVM must allow native access. Without it you get warnings now, and future JDKs will block the calls. Use one of these:
+
+- Command line:
+  - Classpath: java --enable-native-access=ALL-UNNAMED -cp ... your.Main
+  - Module path: java --enable-native-access=occt.java -p ... -m your.module/your.Main
+- Executable jar: put Enable-Native-Access: ALL-UNNAMED in the jar's manifest. With the maven-jar-plugin:
+  <archive>
+  <manifestEntries>
+  <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+  </manifestEntries>
+  </archive>
+  Only ALL-UNNAMED is allowed in the manifest, and only in the jar you start with java -jar.
+- jpackage / jlink launchers: pass it via --java-options "--enable-native-access=ALL-UNNAMED", or the module name if you use the module path.
+- Your own tests: surefire needs the flag too:
+  <plugin>
+  <artifactId>maven-surefire-plugin</artifactId>
+  <configuration><argLine>--enable-native-access=ALL-UNNAMED</argLine></configuration>
+  </plugin>
+
+## Use Java 25
+
+The jars are compiled with release 25, so the app must build and run on JDK 25 or newer.
+
+## Check the Target Machine
+
+- Linux x86_64: libGL and libX11 must be installed. They are on any desktop system. On a minimal server or Docker image, install libgl1 and libx11-6 (Debian/Ubuntu) or mesa-libGL and libX11 (RHEL/SUSE). The OCCT and occjfx libraries come from the jar.
+- Windows x64: nothing extra. The MSVC runtime DLLs come from the JDK's bin folder. If you ship a jlink image, check that it still contains vcruntime140.dll and msvcp140.dll; normally it does.
+- Cache directory: the first start writes about 85 MB to ~/.cache/occjfx/natives (%LOCALAPPDATA%\occjfx\natives on Windows). If the home directory is read-only, or noexec as in some containers or locked-down machines, set -Doccjfx.natives.cache=/some/writable/exec/dir. Old versions stay in the cache after upgrades, so you can delete stale <hash> folders.
+
+## Getting the artifacts (for now)
+
+Nothing is deployed to a repository yet, so 0.1.0-SNAPSHOT exists only in the local ~/.m2 of the machine where you ran mvn install. Others need it installed or deployed to a shared repository (e.g. Nexus or GitHub Packages) first.
+
+Packaging your application
+
+- Fat jar (shade/assembly): works. The natives are plain resources under META-INF/native/occjfx/... and are copied over. Just don't filter META-INF/native/** out.
+- jpackage / jlink: works with both jars on the classpath or the module path.
+- Both platforms in one app: add both natives jars. The loader picks the right one at runtime, and the other just adds size.
+
+## Using the API
+
+- Memory: objects are freed by a Cleaner. For heavy loops, call close() or use try-with-resources so native memory doesn't pile up while waiting for the GC.
+- Errors: OCCT exceptions arrive as the unchecked OcctException.
+- Debugging loading problems: Native.librarySource() tells you which library was actually loaded: the cache, occjfx.library.path, or the system path.
+
+The minimal setup is the two dependencies, JDK 25 and --enable-native-access. On Linux servers, also make sure libGL/libX11 are installed.
+
