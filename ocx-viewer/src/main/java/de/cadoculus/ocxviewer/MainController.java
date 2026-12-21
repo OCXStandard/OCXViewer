@@ -21,6 +21,7 @@ import de.cadoculus.ocxviewer.actions.*;
 import de.cadoculus.ocxviewer.event.*;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.ui.PreferencesDialog;
 import de.cadoculus.ocxviewer.views.*;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -629,6 +630,12 @@ public class MainController {
     public void schematronCheck(ActionEvent actionEvent) {
         var hke = new HotkeyEvent(SchematronAction.KEYS);
         DefaultEventBus.getInstance().publish(hke);
+    }
+
+    public void preferences(ActionEvent actionEvent) {
+        var context = WorkingContext.getInstance();
+        var owner = context.getMainScene() != null ? context.getMainScene().getWindow() : null;
+        new PreferencesDialog(owner, context.getNavigatorPreferences()).showAndWait();
     }
 
     public void switchUIMode(ActionEvent actionEvent) {

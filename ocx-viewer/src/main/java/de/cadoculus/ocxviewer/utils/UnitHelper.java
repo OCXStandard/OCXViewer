@@ -205,11 +205,11 @@ public class UnitHelper {
                         // return always in mm
                         scale *= 1000;
                     } else if ("inch".equals(rootUnit.getUnit())) {
-                        scale *= 25.41;
+                        scale *= 25.4;
                     } else if ("second".equals(rootUnit.getUnit())) {
                         // return always in seconds
                     } else if ("foot".equals(rootUnit.getUnit())) {
-                        scale *= 304.9;
+                        scale *= 304.8;
                     } else if ("yard".equals(rootUnit.getUnit())) {
                         scale *= 914.4;
                     } else {

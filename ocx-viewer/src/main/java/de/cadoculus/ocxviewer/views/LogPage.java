@@ -26,6 +26,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -94,7 +95,7 @@ public class LogPage extends AbstractDataViewPage {
         title.getStyleClass().add(Styles.TITLE_2);
         titleBox.setPadding(new Insets(0, 0, 10, 0));
         titleBox.getChildren().add(title);
-        final TextFlow formattedText = BBCodeParser.createFormattedText("Shows the applications internal log messages");
+        final TextFlow formattedText = new TextFlow(new Text("Shows the applications internal log messages"));
         titleBox.getChildren().add(formattedText);
 
 

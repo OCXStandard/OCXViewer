@@ -44,6 +44,11 @@
                                 <FontIcon iconLiteral="mdi2t-theme-light-dark" iconSize="15"/>
                             </graphic>
                         </MenuItem>
+                        <MenuItem mnemonicParsing="false" onAction="#preferences" text="Preferences…">
+                            <graphic>
+                                <FontIcon iconLiteral="mdi2c-cog-outline" iconSize="15"/>
+                            </graphic>
+                        </MenuItem>
                         <MenuItem mnemonicParsing="false" text="Back" onAction="#navigateBack" accelerator="alt-left">
                             <graphic>
                                 <FontIcon iconLiteral="mdi2a-arrow-left" iconSize="15"/>

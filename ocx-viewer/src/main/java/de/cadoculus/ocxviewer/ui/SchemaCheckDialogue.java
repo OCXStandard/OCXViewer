@@ -15,21 +15,16 @@
  */
 package de.cadoculus.ocxviewer.ui;
 
-import atlantafx.base.theme.Styles;
-import atlantafx.base.util.BBCodeParser;
 import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import de.cadoculus.ocxviewer.io.SchemaValidationIssue;
 import de.cadoculus.ocxviewer.io.SchemaValidator;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -38,10 +33,14 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignE;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignF;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
- * Dialogue for schema checking options and results
+ * Dialogue for schema checking options and results.
+ * The layout is in {@code schema-check-dialogue.fxml}, with this dialogue as its controller;
+ * the cell factories and the behaviour are set up here.
  *
  * @author Carsten Zerbst
  */
@@ -49,33 +48,38 @@ public class SchemaCheckDialogue {
 
     private static final Logger LOG = LogManager.getLogger(SchemaCheckDialogue.class);
 
-    private final BorderPane root = new BorderPane();
-    private final TextField fileField = new TextField();
-    private final Button browseButton = new Button("Select File ...");
-    private final ComboBox<OCXSchemaVersion> versionCombo = new ComboBox<>();
-    private final Button validateButton = new Button("Validate");
-    private final Label detectedLabel = new Label();
-    private final TableView<SchemaValidationIssue> table = new TableView<>();
-    private final Label summaryLabel = new Label();
-    private final ProgressBarWithText progressBar = new ProgressBarWithText();
+    private final BorderPane root;
+    @FXML
+    private TextField fileField;
+    @FXML
+    private Button browseButton;
+    @FXML
+    private ComboBox<OCXSchemaVersion> versionCombo;
+    @FXML
+    private Button validateButton;
+    @FXML
+    private Label detectedLabel;
+    @FXML
+    private TableView<SchemaValidationIssue> table;
+    @FXML
+    private TableColumn<SchemaValidationIssue, SchemaValidationIssue.Severity> severityCol;
+    @FXML
+    private TableColumn<SchemaValidationIssue, Number> lineCol;
+    @FXML
+    private TableColumn<SchemaValidationIssue, Number> columnCol;
+    @FXML
+    private TableColumn<SchemaValidationIssue, String> messageCol;
+    @FXML
+    private Label summaryLabel;
+    @FXML
+    private ProgressBarWithText progressBar;
 
     private File selectedFile;
     private OCXSchemaVersion detectedVersion;
 
     public SchemaCheckDialogue() {
 
-        root.getStyleClass().add("content-pane");
-        root.setPadding(new Insets(15));
-
-        var title = new Label("Schema Check");
-        title.getStyleClass().add(Styles.TITLE_2);
-        var description = BBCodeParser.createFormattedText(
-                "Validates an OCX file against the official XSD schema of the selected version");
-
-        fileField.setEditable(false);
-        fileField.setPromptText("Select an OCX file to validate ...");
-        HBox.setHgrow(fileField, Priority.ALWAYS);
-        browseButton.setOnAction(e -> chooseFile());
+        root = loadContent();
 
         versionCombo.getItems().addAll(OCXSchemaVersion.values());
         // preselect the version of the loaded file (or the latest), it is replaced by the detected version of a chosen file
@@ -96,44 +100,23 @@ public class SchemaCheckDialogue {
         });
         versionCombo.valueProperty().addListener((obs, oldVal, newVal) -> updateDetectedHint());
 
-        validateButton.getStyleClass().add(Styles.ACCENT);
-        validateButton.setDisable(true);
-        validateButton.setOnAction(e -> runValidation());
-
-        var controls = new HBox(10,
-                new Label("File:"), fileField, browseButton,
-                new Label("Schema version:"), versionCombo,
-                validateButton);
-        controls.setAlignment(Pos.CENTER_LEFT);
-
-        var titleBox = new VBox(5, title, description, controls, detectedLabel);
-        titleBox.setPadding(new Insets(0, 0, 10, 0));
-        root.setTop(titleBox);
-
-        // results table
-        buildTable();
-        root.setCenter(table);
-
-        // bottom bar: summary, progress, close
-        summaryLabel.getStyleClass().add(Styles.TITLE_4);
-        HBox.setHgrow(summaryLabel, Priority.ALWAYS);
-        summaryLabel.setMaxWidth(Double.MAX_VALUE);
-
-        progressBar.setVisible(false);
-        progressBar.setPrefWidth(200);
-
-        var closeButton = new Button("Close");
-        closeButton.setOnAction(e -> close());
-
-        var bottomBox = new HBox(10, summaryLabel, progressBar, closeButton);
-        bottomBox.setAlignment(Pos.CENTER_LEFT);
-        bottomBox.setPadding(new Insets(10, 0, 0, 0));
-        root.setBottom(bottomBox);
+        setupTable();
 
         // preselect the file currently opened in the viewer, if any
         var currentFile = WorkingContext.getInstance().getOCXFile();
         if (currentFile != null && currentFile.canRead()) {
             setFile(currentFile);
+        }
+    }
+
+    /** Load the layout from its FXML file and inject the controls into this dialogue. */
+    private BorderPane loadContent() {
+        var loader = new FXMLLoader(SchemaCheckDialogue.class.getResource("schema-check-dialogue.fxml"));
+        loader.setController(this);
+        try {
+            return loader.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot load schema-check-dialogue.fxml", e);
         }
     }
 
@@ -144,13 +127,18 @@ public class SchemaCheckDialogue {
         WorkingContext.getInstance().getMainController().showFullWindowPane(root);
     }
 
+    /** The root pane, for tests. */
+    BorderPane getRoot() {
+        return root;
+    }
+
+    @FXML
     private void close() {
         WorkingContext.getInstance().getMainController().restoreMainView();
     }
 
-    private void buildTable() {
+    private void setupTable() {
 
-        var severityCol = new TableColumn<SchemaValidationIssue, SchemaValidationIssue.Severity>("Severity");
         severityCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().severity()));
         severityCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -170,20 +158,8 @@ public class SchemaCheckDialogue {
             }
         });
 
-        severityCol.setPrefWidth(110);
-        severityCol.setMaxWidth(140);
-
-        var lineCol = new TableColumn<SchemaValidationIssue, Number>("Line");
         lineCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().line()));
-        lineCol.setPrefWidth(70);
-        lineCol.setMaxWidth(100);
-
-        var columnCol = new TableColumn<SchemaValidationIssue, Number>("Column");
         columnCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().column()));
-        columnCol.setPrefWidth(70);
-        columnCol.setMaxWidth(100);
-
-        var messageCol = new TableColumn<SchemaValidationIssue, String>("Message");
         messageCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().message()));
         messageCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -201,10 +177,6 @@ public class SchemaCheckDialogue {
                 }
             }
         });
-
-        table.getColumns().addAll(List.of(severityCol, lineCol, columnCol, messageCol));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label("No validation results"));
 
         table.setRowFactory(tv -> new TableRow<>() {
             @Override
@@ -229,6 +201,7 @@ public class SchemaCheckDialogue {
         });
     }
 
+    @FXML
     private void chooseFile() {
 
         FileChooser fileChooser = new FileChooser();
@@ -293,6 +266,7 @@ public class SchemaCheckDialogue {
         }
     }
 
+    @FXML
     private void runValidation() {
         final var file = selectedFile;
         final var version = versionCombo.getValue();

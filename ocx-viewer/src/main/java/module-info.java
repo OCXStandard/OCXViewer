@@ -55,6 +55,8 @@ module ocxviewer {
     exports de.cadoculus.ocxviewer.utils to javafx.fxml;
     exports de.cadoculus.ocxviewer.io to javafx.fxml, org.glassfish.jaxb.runtime;
     exports de.cadoculus.ocxviewer.views.threed to javafx.fxml;
+    // FXML injects the @FXML fields of the dialogs
+    opens de.cadoculus.ocxviewer.ui to javafx.fxml;
 
 
 }

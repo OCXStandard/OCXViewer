@@ -15,21 +15,15 @@
  */
 package de.cadoculus.ocxviewer.ui;
 
-import atlantafx.base.theme.Styles;
-import atlantafx.base.util.BBCodeParser;
 import de.cadoculus.ocxviewer.io.SchematronIssue;
 import de.cadoculus.ocxviewer.io.SchematronValidator;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,92 +33,52 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignF;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignI;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
  * Dialogue to pick an OCX file and a Schematron rules file, run the Schematron
  * validation and list the findings. Shown inside the main window, mirroring
  * {@link SchemaCheckDialogue}.
+ * The layout is in {@code schematron-check-dialogue.fxml}, with this dialogue as its controller;
+ * the cell factories and the behaviour are set up here.
  */
 public class SchematronCheckDialogue {
 
     private static final Logger LOG = LogManager.getLogger(SchematronCheckDialogue.class);
 
-    private final BorderPane root = new BorderPane();
-    private final TextField ocxField = new TextField();
-    private final Button ocxBrowseButton = new Button("Select File ...");
-    private final TextField rulesField = new TextField();
-    private final Button rulesBrowseButton = new Button("Select Rules ...");
-    private final Button validateButton = new Button("Validate");
-    private final TableView<SchematronIssue> table = new TableView<>();
-    private final Label summaryLabel = new Label();
-    private final ProgressBarWithText progressBar = new ProgressBarWithText();
+    private final BorderPane root;
+    @FXML
+    private TextField ocxField;
+    @FXML
+    private Button ocxBrowseButton;
+    @FXML
+    private TextField rulesField;
+    @FXML
+    private Button rulesBrowseButton;
+    @FXML
+    private Button validateButton;
+    @FXML
+    private TableView<SchematronIssue> table;
+    @FXML
+    private TableColumn<SchematronIssue, SchematronIssue.Severity> severityCol;
+    @FXML
+    private TableColumn<SchematronIssue, String> locationCol;
+    @FXML
+    private TableColumn<SchematronIssue, String> messageCol;
+    @FXML
+    private Label summaryLabel;
+    @FXML
+    private ProgressBarWithText progressBar;
 
     private File selectedOcxFile;
     private File selectedRulesFile;
 
     public SchematronCheckDialogue() {
 
-        root.getStyleClass().add("content-pane");
-        root.setPadding(new Insets(15));
-
-        var title = new Label("Schematron Check");
-        title.getStyleClass().add(Styles.TITLE_2);
-        var description = BBCodeParser.createFormattedText(
-                "Runs a Schematron rules file (.sch) against the raw XML of an OCX file and "
-                        + "lists all violations. The OCX namespace is version specific, "
-                        + "so a rules file only matches files of the version it targets.");
-
-        ocxField.setEditable(false);
-        ocxField.setPromptText("Select an OCX file to validate ...");
-        ocxField.setMaxWidth(Double.MAX_VALUE);
-        ocxBrowseButton.setOnAction(e -> chooseOcxFile());
-
-        rulesField.setEditable(false);
-        rulesField.setPromptText("Select a Schematron (.sch) rules file ...");
-        rulesField.setMaxWidth(Double.MAX_VALUE);
-        rulesBrowseButton.setOnAction(e -> chooseRulesFile());
-
-        validateButton.getStyleClass().add(Styles.ACCENT);
-        validateButton.setDisable(true);
-        validateButton.setOnAction(e -> runValidation());
-
-        var grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(8);
-        grid.add(new Label("OCX file:"), 0, 0);
-        grid.add(ocxField, 1, 0);
-        grid.add(ocxBrowseButton, 2, 0);
-        grid.add(new Label("Rules file:"), 0, 1);
-        grid.add(rulesField, 1, 1);
-        grid.add(rulesBrowseButton, 2, 1);
-        grid.add(validateButton, 3, 1);
-        GridPane.setHgrow(ocxField, Priority.ALWAYS);
-        GridPane.setHgrow(rulesField, Priority.ALWAYS);
-
-        var titleBox = new VBox(5, title, description, grid);
-        titleBox.setPadding(new Insets(0, 0, 10, 0));
-        root.setTop(titleBox);
-
-        // results table
-        buildTable();
-        root.setCenter(table);
-
-        // bottom bar: summary, progress, close
-        summaryLabel.getStyleClass().add(Styles.TITLE_4);
-        HBox.setHgrow(summaryLabel, Priority.ALWAYS);
-        summaryLabel.setMaxWidth(Double.MAX_VALUE);
-
-        progressBar.setVisible(false);
-        progressBar.setPrefWidth(200);
-
-        var closeButton = new Button("Close");
-        closeButton.setOnAction(e -> close());
-
-        var bottomBox = new HBox(10, summaryLabel, progressBar, closeButton);
-        bottomBox.setAlignment(Pos.CENTER_LEFT);
-        bottomBox.setPadding(new Insets(10, 0, 0, 0));
-        root.setBottom(bottomBox);
+        root = loadContent();
+        setupTable();
 
         // preselect the file currently opened in the viewer, if any
         var currentFile = WorkingContext.getInstance().getOCXFile();
@@ -138,17 +92,33 @@ public class SchematronCheckDialogue {
         }
     }
 
+    /** Load the layout from its FXML file and inject the controls into this dialogue. */
+    private BorderPane loadContent() {
+        var loader = new FXMLLoader(SchematronCheckDialogue.class.getResource("schematron-check-dialogue.fxml"));
+        loader.setController(this);
+        try {
+            return loader.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("cannot load schematron-check-dialogue.fxml", e);
+        }
+    }
+
+    /** The root pane, for tests. */
+    BorderPane getRoot() {
+        return root;
+    }
+
     public void show() {
         WorkingContext.getInstance().getMainController().showFullWindowPane(root);
     }
 
+    @FXML
     private void close() {
         WorkingContext.getInstance().getMainController().restoreMainView();
     }
 
-    private void buildTable() {
+    private void setupTable() {
 
-        var severityCol = new TableColumn<SchematronIssue, SchematronIssue.Severity>("Severity");
         severityCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().severity()));
         severityCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -167,10 +137,7 @@ public class SchematronCheckDialogue {
                 }
             }
         });
-        severityCol.setPrefWidth(80);
-        severityCol.setMaxWidth(110);
 
-        var locationCol = new TableColumn<SchematronIssue, String>("Location");
         locationCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().location()));
         locationCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -188,10 +155,7 @@ public class SchematronCheckDialogue {
                 }
             }
         });
-        locationCol.setPrefWidth(190);
-        locationCol.setMaxWidth(350);
 
-        var messageCol = new TableColumn<SchematronIssue, String>("Message");
         messageCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().message()));
         messageCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -215,10 +179,6 @@ public class SchematronCheckDialogue {
             }
         });
 
-        table.getColumns().addAll(List.of(severityCol, locationCol, messageCol));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label("No validation results"));
-
         table.setRowFactory(tv -> new TableRow<>() {
             @Override
             protected void updateItem(SchematronIssue item, boolean empty) {
@@ -239,6 +199,7 @@ public class SchematronCheckDialogue {
         });
     }
 
+    @FXML
     private void chooseOcxFile() {
         var fileChooser = new FileChooser();
         fileChooser.setTitle("Select OCX File");
@@ -260,6 +221,7 @@ public class SchematronCheckDialogue {
         setOcxFile(file);
     }
 
+    @FXML
     private void chooseRulesFile() {
         var fileChooser = new FileChooser();
         fileChooser.setTitle("Select Schematron Rules File");
@@ -308,6 +270,7 @@ public class SchematronCheckDialogue {
         alert.showAndWait();
     }
 
+    @FXML
     private void runValidation() {
         final var ocx = selectedOcxFile;
         final var rules = selectedRulesFile;

@@ -14,11 +14,15 @@ Before the first file is loaded, the main area SHALL show an animated "OCX Viewe
 - **THEN** the main area shows the animated logo and no navigation tree
 
 ### Requirement: Navigation tree layout
-After a file is loaded, the navigation tree SHALL show these groups, in this order: Base Data, Geometry, Design Views (a single entry), Arrangements, Hull Structure, Catalogue, Units, Internal. Base Data, Hull Structure and Internal SHALL be expanded at first; the other groups collapsed.
+After a file is loaded, the navigation tree SHALL show these groups, in this order: Base Data, Geometry, Design Views (a single entry), Arrangements, Equipments (a single entry), Hull Structure, Catalogue, Units, Internal. Base Data, Hull Structure and Internal SHALL be expanded at first; the other groups collapsed.
 
 #### Scenario: Groups after loading
 - **WHEN** a file is loaded for the first time
-- **THEN** the tree shows the eight top-level entries in the listed order, with Base Data, Hull Structure and Internal expanded
+- **THEN** the tree shows the nine top-level entries in the listed order, with Base Data, Hull Structure and Internal expanded
+
+#### Scenario: Equipments entry
+- **WHEN** a file of any supported version is loaded
+- **THEN** the tree shows the Equipments entry with a switch icon between Arrangements and Hull Structure, also when the file contains no equipment
 
 ### Requirement: Navigation tree entries
 Each group SHALL contain these entries:
@@ -53,7 +57,7 @@ After each successful load, the system SHALL discard the detail pages of the pre
 - **THEN** the Header page of the second file is shown
 
 ### Requirement: Drill down through references
-A reference to another element that has a detail page SHALL be shown as a link. Following the link SHALL open the referenced element's page. Element kinds with detail pages: panel, plate, stiffener, bracket, seam, pillar, edge reinforcement, material, bar section, catalogue bracket, surface, surface collection, reference plane, compartment, physical space and vessel.
+A reference to another element that has a detail page SHALL be shown as a link. Following the link SHALL open the referenced element's page. Element kinds with detail pages: panel, plate, stiffener, bracket, seam, pillar, edge reinforcement, material, bar section, catalogue bracket, surface, surface collection, reference plane, compartment, physical space, equipment and vessel.
 
 #### Scenario: Follow a link
 - **WHEN** on a panel page the user clicks a plate's ID in the Plates tab
@@ -66,6 +70,10 @@ A reference to another element that has a detail page SHALL be shown as a link. 
 #### Scenario: Unresolved reference
 - **WHEN** a reference could not be resolved while loading
 - **THEN** the page shows a warning label in place of the link
+
+#### Scenario: Reference to an equipment
+- **WHEN** a reference resolves to an equipment
+- **THEN** it is shown as a link that opens the Equipment page
 
 ### Requirement: Breadcrumbs
 A drilled-down page SHALL show the path of the pages above it as breadcrumbs, with the current page as the title. Clicking a breadcrumb SHALL show that page and drop the pages after it from the path.
@@ -104,11 +112,15 @@ Selecting a tree entry SHALL replace the current path with that entry's page.
 - **THEN** the Header page is shown and Back does nothing
 
 ### Requirement: Filter list pages
-List pages with many elements (panels, plates, stiffeners, brackets, pillars, custom properties, surfaces of a collection) SHALL offer a search field that filters the rows by name or ID, ignoring case.
+List pages with many elements (panels, plates, stiffeners, brackets, pillars, equipments, custom properties, surfaces of a collection) SHALL offer a search field that filters the rows by name or ID, ignoring case.
 
 #### Scenario: Filter panels
 - **WHEN** the user types "DECK" in the Panels search field
 - **THEN** only panels whose name or ID contains "deck" in any case are listed
+
+#### Scenario: Filter equipments
+- **WHEN** the user types "winch" in the Equipments search field
+- **THEN** only equipments whose name or ID contains "winch" in any case are listed
 
 ### Requirement: Fall back to the log on page errors
 If a page cannot be built, the system SHALL show the Log page instead, and the error SHALL be logged there.
@@ -132,7 +144,7 @@ When a value that the schema requires is missing, the detail page SHALL show "no
 - **THEN** its field reads "no value given" with a red background
 
 ### Requirement: Flag invalid GUIDs
-Detail pages of panels, plates, stiffeners, brackets, pillars, seams, materials, bar sections, catalogue brackets, reference planes, surfaces and surface collections SHALL check the element's GUID. From OCX 3.2.0 on, a GUID SHALL be a UUID written as 8-4-4-4-12 hexadecimal digits. For earlier versions it SHALL be 1 to 40 characters without tabs or line breaks. An invalid GUID SHALL be shown in danger colour, with the problem as tooltip and as a warning box on the page.
+Detail pages of panels, plates, stiffeners, brackets, pillars, seams, materials, bar sections, catalogue brackets, reference planes, surfaces, surface collections and equipments SHALL check the element's GUID. From OCX 3.2.0 on, a GUID SHALL be a UUID written as 8-4-4-4-12 hexadecimal digits. For earlier versions it SHALL be 1 to 40 characters without tabs or line breaks. An invalid GUID SHALL be shown in danger colour, with the problem as tooltip and as a warning box on the page.
 
 #### Scenario: Non-UUID GUID in a 3.2.0 file
 - **WHEN** a 3.2.0 plate has the GUID `PL-0815`
@@ -141,6 +153,10 @@ Detail pages of panels, plates, stiffeners, brackets, pillars, seams, materials,
 #### Scenario: Short GUID in a 3.1.0 file
 - **WHEN** a 3.1.0 plate has the GUID `PL-0815`
 - **THEN** the plate page shows no GUID warning
+
+#### Scenario: Non-UUID GUID of an equipment
+- **WHEN** a 3.3.0 equipment has the GUID `EQ-1`
+- **THEN** the equipment page shows the GUID in danger colour and the UUID warning
 
 ### Requirement: Detail pages do not change the file
 Detail pages SHALL NOT write to the OCX file. The application offers no save function.

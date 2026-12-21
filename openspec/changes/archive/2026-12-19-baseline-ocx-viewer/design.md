@@ -36,15 +36,15 @@ See proposal.md (Why). The specs are derived from reading the code on branch `mu
 
 ## Known limitations observed (not specified)
 
-- `OCXIO.write` does nothing, so the viewer cannot save files.
-- The README says files are read with the 3.1.0 binding. In the working tree they are read with the merged 3.0–3.3 binding. The README is out of date.
-- Pages that exist but show "Not implemented yet": Flange (edge reinforcement), End cut, and the panel's "Limits View" tab.
-- Missing from the tree: ProcessLayer, Equipments. `docs/schema-coverage.md` still lists pillars as missing and is out of date there. Seams and edge reinforcements are reachable only through their panel.
+Gaps are recorded in exactly one place. Schema content that the GUI does not show (missing pages and tree entries, "Not implemented yet" stubs, unshown attributes, missing 3D views) is listed in `docs/schema-coverage.md`. The list below holds only application defects that do not depend on schema content. Last checked against the code on 2026-12-21, after the walkthroughs in tasks 2–4.
+
+- `OCXIO.write` does nothing (its body is commented out), so the viewer cannot save files.
 - Detail page fields can be typed into, but nothing is saved. Only a few fields are read-only.
-- The "Limit by Boundary" option of the surface collection 3D view does nothing (clipping not implemented), and the Fit View tooltip names Ctrl+0, which has no key binding. Neither is specified.
-- Inch and foot scale factors in the unit helper are 25.41 and 304.9 instead of 25.4 and 304.8. A millimetre unit is looked up by the name "test".
-- The help text is out of date: it mentions menu entries and a toolbar that do not exist, and only OCX 3.1.0.
-- No 3D view of structure (plates, stiffeners, brackets) or of compartments. `Sweep` surfaces are not rendered.
+- The README says files are read and written with the 3.1.0 binding. They are read with the merged 3.0–3.3 binding. The README is out of date.
+- The "Limit by Boundary" option of the surface collection 3D view does nothing (clipping is not implemented, only a debug message is logged). Not specified.
+- The Fit View tooltip names Ctrl+0, which has no key binding. Not specified.
+- A millimetre unit is looked up by the name "test", so the file's own millimetre unit is never found and a new one is created. (The inch and foot factors, formerly 25.41 and 304.9, were corrected to 25.4 and 304.8 on 2026-12-21.)
+- The help text is partly out of date: it mentions a "File -> Open OCX File..." menu entry (the entry is "Open") and a toolbar, neither of which exists.
 
 ## Migration Plan
 

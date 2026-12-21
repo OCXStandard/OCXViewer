@@ -57,6 +57,7 @@ public class WorkingContext {
     private OCXSchemaVersion schemaVersion;
     private BooleanProperty darkMode = new SimpleBooleanProperty(false);
     private final RecentFiles recentFiles;
+    private final NavigatorPreferences navigatorPreferences;
     private MainController mainController;
 
 
@@ -76,6 +77,7 @@ public class WorkingContext {
         preferences = Preferences.userRoot().node(OCXViewerApplication.class.getName());
 
         recentFiles = new RecentFiles(preferences);
+        navigatorPreferences = new NavigatorPreferences(preferences);
 
         // restore the last used UI mode and persist every change of it
         darkMode.set(preferences.getBoolean(PREF_DARK_MODE, false));
@@ -97,6 +99,15 @@ public class WorkingContext {
      */
     public Preferences getPreferences() {
         return preferences;
+    }
+
+    /**
+     * The settings of the view navigator in the 3D views, shared by all views.
+     *
+     * @return the navigator preferences
+     */
+    public NavigatorPreferences getNavigatorPreferences() {
+        return navigatorPreferences;
     }
 
     /**

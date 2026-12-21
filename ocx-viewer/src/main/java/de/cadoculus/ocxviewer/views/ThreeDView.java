@@ -45,6 +45,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fxyz3d.scene.Skybox;
 import org.fxyz3d.shapes.primitives.Text3DMesh;
+import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.views.navigator.CameraPose;
+import de.cadoculus.ocxviewer.views.navigator.NavigatorHost;
+import de.cadoculus.ocxviewer.views.navigator.ViewNavigator;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignE;
@@ -87,6 +91,14 @@ class ThreeDView extends BorderPane {
     private static final double MAX_PITCH_DEG = 85.0;
     private static final double MIN_CAMERA_PIVOT_DISTANCE = 1e-3;
     private static final double BILLBOARD_SCALE = 0.01;
+    /** The numeric keypad shortcuts of the standard views; the main keyboard digits are not used. */
+    private static final java.util.Map<KeyCode, String> KEYPAD_VIEWS = java.util.Map.of(
+            KeyCode.NUMPAD1, "Fore",
+            KeyCode.NUMPAD2, "Top",
+            KeyCode.NUMPAD3, "SB",
+            KeyCode.NUMPAD4, "Aft",
+            KeyCode.NUMPAD5, "Bot",
+            KeyCode.NUMPAD6, "PS");
     private static final KeyCodeCombination CTRL_PLUS = new KeyCodeCombination(KeyCode.PLUS, CONTROL_DOWN);
     private static final KeyCodeCombination CTRL_ADD = new KeyCodeCombination(KeyCode.ADD, CONTROL_DOWN);
     private static final KeyCodeCombination CTRL_EQUALS = new KeyCodeCombination(KeyCode.EQUALS, CONTROL_DOWN);
@@ -104,13 +116,15 @@ class ThreeDView extends BorderPane {
     private boolean primaryDragActive;
     private boolean middlePanActive;
     private InformationProvider selectedProvider;
+    /** The element last clicked in the view; the navigator fits it on a facet double-click. */
+    private Node clickedElement;
     private VBox infoPaneContainer;
     private FadeTransition infoPaneFadeOut;
     private PerspectiveCamera camera;
     private Group world;
     private SubScene subScene;
-    private SubScene cornerOverlaySubScene;
-    private Affine cornerCameraAffine;
+    private ViewNavigator viewNavigator;
+    private ComboBox<String> viewSelector;
     private PauseTransition zoomAllDebounce;
     private PauseTransition zoomCursorReset;
     private Cursor zoomInCursor;
@@ -447,13 +461,24 @@ class ThreeDView extends BorderPane {
         // now add all the event listeners used to control the 3D view
         subScene.setOnScroll(event -> {
             if (event.isControlDown()) {
+                if (viewNavigator != null) {
+                    viewNavigator.stopAnimation();
+                }
                 showZoomCursor(event.getDeltaY());
                 zoom(event.getDeltaY());
                 event.consume();
             }
         });
+        subScene.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_CLICKED, event -> {
+            if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
+                rememberClickedElement(event.getPickResult());
+            }
+        });
         subScene.setOnMousePressed(event -> {
             subScene.requestFocus();
+            if (viewNavigator != null) {
+                viewNavigator.stopAnimation();
+            }
             if (event.getButton() == MouseButton.PRIMARY) {
                 rotateStartMouseX = event.getX();
                 rotateStartMouseY = event.getY();
@@ -545,6 +570,12 @@ class ThreeDView extends BorderPane {
         });
 
         subScene.setOnKeyPressed(event -> {
+            var keypadView = KEYPAD_VIEWS.get(event.getCode());
+            if (keypadView != null) {
+                selectPresetView(keypadView);
+                event.consume();
+                return;
+            }
             if (CTRL_PLUS.match(event) || CTRL_ADD.match(event) || CTRL_EQUALS.match(event)) {
                 showZoomCursor(KEYBOARD_ZOOM_DELTA);
                 zoom(KEYBOARD_ZOOM_DELTA);
@@ -605,113 +636,13 @@ class ThreeDView extends BorderPane {
 
         });
 
-        Group cornerOverlayRoot = new Group();
-        // Orientation cube built from 6 individual face panels with 3D text labels
-        double boxSize = 2.0;
-        double half = boxSize / 2.0;
-        double textOffset = 0.02;  // text slightly proud of face surface
-        double textScale = 0.012;
-
-        // 6 individual face panels with 3D text labels
-        // Each face: createOrientFace(label, faceSize, tx,ty,tz, faceRotation, textScale, rightX,Y,Z, normalX,Y,Z)
-        // "right" = screen-right direction when looking at the face from outside
-        cornerOverlayRoot.getChildren().addAll(
-                createOrientFace("Fore", boxSize, half + textOffset, 0, 0,
-                        new Rotate(-90, Rotate.Y_AXIS), textScale,
-                        0, 1, 0,     // text right = +Y
-                        1, 0, 0),    // outward normal +X
-                createOrientFace("Aft", boxSize, -half - textOffset, 0, 0,
-                        new Rotate(90, Rotate.Y_AXIS), textScale,
-                        0, -1, 0,    // text right = -Y
-                        -1, 0, 0),
-                createOrientFace("PS", boxSize, 0, half + textOffset, 0,
-                        new Rotate(90, Rotate.X_AXIS), textScale,
-                        -1, 0, 0,    // text right = -X
-                        0, 1, 0),
-                createOrientFace("SB", boxSize, 0, -half - textOffset, 0,
-                        new Rotate(-90, Rotate.X_AXIS), textScale,
-                        1, 0, 0,     // text right = +X
-                        0, -1, 0),
-                createOrientFace("Top", boxSize, 0, 0, half + textOffset,
-                        null, textScale,
-                        1, 0, 0,     // text right = +X
-                        0, 0, 1),
-                createOrientFace("Bot", boxSize, 0, 0, -half - textOffset,
-                        new Rotate(180, Rotate.X_AXIS), textScale,
-                        1, 0, 0,     // text right = +X
-                        0, 0, -1)
-        );
-
-        // 12 edge bars – one per cube edge, darker than the faces.
-        // Span 2/3 of boxSize along the edge direction, 10% of boxSize in cross-section.
-        double edgeLen = 2.0 / 3.0 * boxSize;
-        double edgeW   = 0.1 * boxSize;
-        // Y-axis edges (Top/Bot × Fore/Aft)
-        cornerOverlayRoot.getChildren().addAll(
-                createOrientEdge("Top-Fore",  half,  0,  half, edgeW, edgeLen, edgeW),
-                createOrientEdge("Top-Aft",  -half,  0,  half, edgeW, edgeLen, edgeW),
-                createOrientEdge("Bot-Fore",  half,  0, -half, edgeW, edgeLen, edgeW),
-                createOrientEdge("Bot-Aft",  -half,  0, -half, edgeW, edgeLen, edgeW),
-                // X-axis edges (Top/Bot × PS/SB)
-                createOrientEdge("Top-PS",  0,  half,  half, edgeLen, edgeW, edgeW),
-                createOrientEdge("Top-SB",  0, -half,  half, edgeLen, edgeW, edgeW),
-                createOrientEdge("Bot-PS",  0,  half, -half, edgeLen, edgeW, edgeW),
-                createOrientEdge("Bot-SB",  0, -half, -half, edgeLen, edgeW, edgeW),
-                // Z-axis edges (Fore/Aft × PS/SB)
-                createOrientEdge("Fore-PS",  half,  half, 0, edgeW, edgeW, edgeLen),
-                createOrientEdge("Fore-SB",  half, -half, 0, edgeW, edgeW, edgeLen),
-                createOrientEdge("Aft-PS",  -half,  half, 0, edgeW, edgeW, edgeLen),
-                createOrientEdge("Aft-SB",  -half, -half, 0, edgeW, edgeW, edgeLen)
-        );
-
-        // Camera for the overlay – fixed distance, rotation-only
-        PerspectiveCamera cornerCamera = new PerspectiveCamera(true);
-        cornerCamera.setNearClip(0.1);
-        cornerCamera.setFarClip(100);
-        cornerCameraAffine = new Affine();
-        cornerCameraAffine.append(new Translate(0, 0, -8));
-        cornerCamera.getTransforms().add(cornerCameraAffine);
-        cornerOverlayRoot.getChildren().add(cornerCamera);
-
-        cornerOverlaySubScene = new SubScene(cornerOverlayRoot, 100, 100, true, SceneAntialiasing.BALANCED);
-        cornerOverlaySubScene.setFill(Color.TRANSPARENT);
-        cornerOverlaySubScene.setCamera(cornerCamera);
-
-        // Click on a face of the orientation box triggers the corresponding preset view
-        cornerOverlaySubScene.setOnMouseClicked(event -> {
-            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 1) {
-                Node picked = event.getPickResult().getIntersectedNode();
-                String viewName = findFaceViewName(picked);
-                if (viewName != null) {
-                    applyPresetView(viewName);
-                    event.consume();
-                }
-            }
-        });
-
-        // Highlight face/edge on hover
-        PhongMaterial faceHoverMat  = new PhongMaterial(Color.WHITESMOKE);
-        PhongMaterial faceNormalMat = new PhongMaterial(Color.LIGHTGRAY);
-        PhongMaterial edgeHoverMat  = new PhongMaterial(Color.GRAY);
-        PhongMaterial edgeNormalMat = new PhongMaterial(Color.DIMGRAY);
-        cornerOverlaySubScene.setOnMouseMoved(event -> {
-            Node picked = event.getPickResult().getIntersectedNode();
-            String hoveredName = findFaceViewName(picked);
-            for (Node child : cornerOverlayRoot.getChildren()) {
-                highlightOrientFace(child, hoveredName, faceHoverMat, faceNormalMat, edgeHoverMat, edgeNormalMat);
-            }
-        });
-        cornerOverlaySubScene.setOnMouseExited(a -> {
-            for (Node child : cornerOverlayRoot.getChildren()) {
-                highlightOrientFace(child, null, faceHoverMat, faceNormalMat, edgeHoverMat, edgeNormalMat);
-            }
-        });
-
+        viewNavigator = new ViewNavigator(new Host(), WorkingContext.getInstance().getNavigatorPreferences());
+        viewNavigator.installHoverTracking(this);
 
         SubSceneResizer subSceneHost = new SubSceneResizer(subScene);
         subSceneHost.setMinSize(0, 0);
 
-        StackPane overlayPane = new StackPane(subSceneHost, infoPaneContainer, legendScroll, cornerOverlaySubScene);
+        StackPane overlayPane = new StackPane(subSceneHost, infoPaneContainer, legendScroll, viewNavigator);
         infoPaneContainer.toFront();
         overlayPane.setMinSize(0, 0);
         setMinSize(0, 0);
@@ -719,10 +650,10 @@ class ThreeDView extends BorderPane {
         StackPane.setAlignment(infoPaneContainer, Pos.TOP_LEFT);
         StackPane.setMargin(infoPaneContainer, new Insets(10, 0, 0, 10));
         StackPane.setAlignment(legendScroll, Pos.TOP_RIGHT);
-        // Place legend below the top-right orientation/view control box.
-        StackPane.setMargin(legendScroll, new Insets(120, 10, 0, 0));
-        StackPane.setAlignment(cornerOverlaySubScene, Pos.TOP_RIGHT);
-        StackPane.setMargin(cornerOverlaySubScene, new Insets(10, 10, 0, 0));
+        // Place the legend below the view navigator when that sits in the top-right corner.
+        StackPane.setMargin(legendScroll, new Insets(10 + viewNavigator.reservedTopProperty().get(), 10, 0, 0));
+        viewNavigator.reservedTopProperty().addListener((obs, oldValue, newValue) ->
+                StackPane.setMargin(legendScroll, new Insets(10 + newValue.doubleValue(), 10, 0, 0)));
         setCenter(overlayPane);
 
 
@@ -757,7 +688,7 @@ class ThreeDView extends BorderPane {
         toolbar.getItems().add(zoomOutButton);
 
         var views = List.of("SB", "Top", "Fore", "PS", "Bot", "Aft");
-        var viewSelector = new ComboBox<String>();
+        viewSelector = new ComboBox<String>();
         viewSelector.setPromptText("View");
         viewSelector.getItems().addAll(views);
         viewSelector.setValue("SB");
@@ -830,10 +761,10 @@ class ThreeDView extends BorderPane {
 
         // Sync overlay camera rotation with main camera
         var mainAffine = (Affine) camera.getTransforms().getFirst();
-        syncCornerCamera(mainAffine);
+        syncNavigator(mainAffine);
         updateBillboards(mainAffine);
         mainAffine.setOnTransformChanged(a -> {
-            syncCornerCamera(mainAffine);
+            syncNavigator(mainAffine);
             updateBillboards(mainAffine);
             rebuildCoordinateSystemGrid();
         });
@@ -1129,6 +1060,123 @@ class ThreeDView extends BorderPane {
         fitAll(ZOOM_ALL_MARGIN);
 
 
+    }
+
+    /**
+     * Select a standard view through the view selector, so the selector shows it.
+     */
+    private void selectPresetView(String view) {
+        if (viewSelector == null) {
+            applyPresetView(view);
+        } else if (view.equals(viewSelector.getValue())) {
+            // the selector only reports changes, so apply the same view again directly
+            applyPresetView(view);
+        } else {
+            viewSelector.setValue(view);
+        }
+    }
+
+    /**
+     * Remember the element clicked in the view, or forget it when empty space, the skybox or the ship grid
+     * was clicked.
+     */
+    private void rememberClickedElement(PickResult pickResult) {
+        Node node = pickResult != null ? pickResult.getIntersectedNode() : null;
+        if (node == null || !isDescendantOf(node, world)
+                || (coordinateSystemGroup != null && isDescendantOf(node, coordinateSystemGroup))) {
+            clickedElement = null;
+            return;
+        }
+        // prefer the element as a whole (an information provider node) over one of its meshes
+        Node current = node;
+        while (current != null && current != world) {
+            if (current instanceof InformationProvider) {
+                node = current;
+                break;
+            }
+            current = current.getParent();
+        }
+        clickedElement = node;
+    }
+
+    /**
+     * The bounds of all geometry in world coordinates, without the ship grid.
+     *
+     * @return the bounds, or null when there is no geometry
+     */
+    private Bounds geometryBounds() {
+        if (world == null) {
+            return null;
+        }
+        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
+        boolean any = false;
+        for (Node child : world.getChildren()) {
+            if (child == coordinateSystemGroup || child == skyboxNode || !child.isVisible()) {
+                continue;
+            }
+            Bounds b = child.getBoundsInParent();
+            if (b == null || b.isEmpty()) {
+                continue;
+            }
+            any = true;
+            minX = Math.min(minX, b.getMinX());
+            minY = Math.min(minY, b.getMinY());
+            minZ = Math.min(minZ, b.getMinZ());
+            maxX = Math.max(maxX, b.getMaxX());
+            maxY = Math.max(maxY, b.getMaxY());
+            maxZ = Math.max(maxZ, b.getMaxZ());
+        }
+        return any ? new BoundingBox(minX, minY, minZ, maxX - minX, maxY - minY, maxZ - minZ) : null;
+    }
+
+    /** What the view navigator needs from this view. */
+    private final class Host implements NavigatorHost {
+
+        @Override
+        public CameraPose currentPose() {
+            return CameraPose.fromAffine((Affine) camera.getTransforms().getFirst(), pivotPoint);
+        }
+
+        @Override
+        public void setPose(CameraPose pose) {
+            pivotPoint = pose.pivot();
+            pose.applyTo((Affine) camera.getTransforms().getFirst());
+        }
+
+        @Override
+        public Bounds selectionBounds() {
+            if (clickedElement == null || clickedElement.getScene() == null
+                    || !isDescendantOf(clickedElement, world)) {
+                return null;
+            }
+            Bounds b = world.sceneToLocal(clickedElement.localToScene(clickedElement.getBoundsInLocal()));
+            return b == null || b.isEmpty() ? null : b;
+        }
+
+        @Override
+        public Bounds geometryBounds() {
+            return ThreeDView.this.geometryBounds();
+        }
+
+        @Override
+        public double tanHalfFovV() {
+            double fov = camera.getFieldOfView();
+            double h = subScene.getHeight();
+            double w = subScene.getWidth();
+            double tanHalf = Math.tan(Math.toRadians(fov / 2));
+            if (camera.isVerticalFieldOfView() || w <= 0 || h <= 0) {
+                return tanHalf;
+            }
+            // a horizontal field of view: convert to the vertical one
+            return tanHalf * h / w;
+        }
+
+        @Override
+        public double aspect() {
+            double h = subScene.getHeight();
+            return h > 0 ? subScene.getWidth() / h : 1;
+        }
     }
 
     private void applyPresetView(String view) {
@@ -1868,11 +1916,6 @@ class ThreeDView extends BorderPane {
     }
 
     /**
-     * Creates a textured face panel for the orientation cube.
-     * Renders the label text into an image and applies it as diffuse map.
-     */
-
-    /**
      * ZPLANE view (camera along Z): draw X, Y and Z axes on the XY plane (Z=0).
      * X ticks → +Y direction, Y ticks → -Z direction, Z ticks → +X direction.
      */
@@ -1968,88 +2011,7 @@ class ThreeDView extends BorderPane {
         return billboard;
     }
 
-    /**
-     * Creates one face of the orientation cube: a thin Box panel (pickable) with a Text3DMesh label.
-     * The text is placed using an Affine built from the face's outward normal and a "right" direction,
-     * so it always sticks out and reads correctly when viewed from outside.
-     */
-    private Node createOrientFace(String text, double faceSize,
-                                  double tx, double ty, double tz,
-                                  Transform faceRotation, double tScale,
-                                  double rx, double ry, double rz,
-                                  double nx, double ny, double nz) {
-        // --- pickable face panel ---
-        double thickness = 0.02;
-        Box facePanel = new Box(faceSize, faceSize, thickness);
-        facePanel.setMaterial(new PhongMaterial(Color.LIGHTGRAY));
-        facePanel.setId("orient-face-" + text);
-        // Position & rotate the panel at the face center (without the textOffset)
-        double faceTx = tx - nx * 0.02;  // pull back to face surface
-        double faceTy = ty - ny * 0.02;
-        double faceTz = tz - nz * 0.02;
-        Group faceGroup = new Group(facePanel);
-        faceGroup.getTransforms().add(new Translate(faceTx, faceTy, faceTz));
-        if (faceRotation != null) {
-            faceGroup.getTransforms().add(faceRotation);
-        }
 
-        // --- 3D text label ---
-        var tm = new Text3DMesh(text, 0.05);
-        var meshes = tm.getMeshes();
-        PhongMaterial textMat = new PhongMaterial(Color.rgb(40, 40, 40));
-        for (var mv : meshes) {
-            if (mv instanceof javafx.scene.shape.MeshView meshView) {
-                meshView.setMaterial(textMat);
-            }
-        }
-
-        Group rawText = new Group();
-        rawText.getChildren().addAll(meshes);
-        Bounds tb = rawText.getBoundsInLocal();
-
-        // Compute up = right × normal (right-handed: text readable from outside)
-        double upX = ry * nz - rz * ny;
-        double upY = rz * nx - rx * nz;
-        double upZ = rx * ny - ry * nx;
-
-        // Build an Affine that maps text-local coords → world coords:
-        //   text +X (reading direction) → right
-        //   text +Y (height)            → up
-        //   text +Z (depth/toward viewer) → normal (outward)
-        // Columns: [right | up | normal | position]
-        Affine textAffine = new Affine(
-                rx * tScale, upX * tScale, nx * tScale, tx,
-                ry * tScale, upY * tScale, ny * tScale, ty,
-                rz * tScale, upZ * tScale, nz * tScale, tz
-        );
-
-        // Center the text: shift so that the text's center maps to the face center
-        double cxOff = -(tb.getMinX() + tb.getWidth() / 2.0);
-        double cyOff = -(tb.getMinY() + tb.getHeight() / 2.0);
-        double czOff = -(tb.getMinZ() + tb.getDepth() / 2.0);
-        rawText.getTransforms().add(new Translate(cxOff, cyOff, czOff));
-
-        Group textGroup = new Group(rawText);
-        textGroup.getTransforms().add(textAffine);
-
-        // Outer group – just holds face + text together
-        var group = new Group(faceGroup, textGroup);
-        return group;
-    }
-
-    /**
-     * Creates a thin bar centred on a cube edge for the orientation widget.
-     * bx/by/bz are the box dimensions: the longest axis runs along the edge direction.
-     */
-    private Node createOrientEdge(String name, double tx, double ty, double tz,
-                                  double bx, double by, double bz) {
-        Box edgeBox = new Box(bx, by, bz);
-        edgeBox.setId("orient-edge-" + name);
-        edgeBox.setMaterial(new PhongMaterial(Color.DIMGRAY));
-        Group edgeGroup = new Group(edgeBox);
-        edgeGroup.getTransforms().add(new Translate(tx, ty, tz));
-        return edgeGroup;
-    }
 
     /**
      * Sets the main camera's Affine transform and re-registers the sync listener for the corner overlay.
@@ -2059,46 +2021,7 @@ class ThreeDView extends BorderPane {
      * The billboard always faces the camera.
      */
 
-    /**
-     * Walks up from the picked node to find the face group whose id encodes the view name.
-     */
-    private String findFaceViewName(Node node) {
-        Node current = node;
-        while (current != null) {
-            String id = current.getId();
-            if (id != null && id.startsWith("orient-face-")) {
-                return id.substring("orient-face-".length());
-            }
-            if (id != null && id.startsWith("orient-edge-")) {
-                return id.substring("orient-edge-".length());
-            }
-            current = current.getParent();
-        }
-        return null;
-    }
 
-    /**
-     * Recursively sets materials on orient-face and orient-edge Box nodes.
-     */
-    private void highlightOrientFace(Node node, String hoveredName,
-                                     PhongMaterial faceHoverMat, PhongMaterial faceNormalMat,
-                                     PhongMaterial edgeHoverMat, PhongMaterial edgeNormalMat) {
-        String id = node.getId();
-        if (id != null && node instanceof Box box) {
-            if (id.startsWith("orient-face-")) {
-                String name = id.substring("orient-face-".length());
-                box.setMaterial(name.equals(hoveredName) ? faceHoverMat : faceNormalMat);
-            } else if (id.startsWith("orient-edge-")) {
-                String name = id.substring("orient-edge-".length());
-                box.setMaterial(name.equals(hoveredName) ? edgeHoverMat : edgeNormalMat);
-            }
-        }
-        if (node instanceof Group group) {
-            for (Node child : group.getChildren()) {
-                highlightOrientFace(child, hoveredName, faceHoverMat, faceNormalMat, edgeHoverMat, edgeNormalMat);
-            }
-        }
-    }
 
     /**
      * Adds a billboard label at the given world coordinates with the specified text and colour.
@@ -2176,37 +2099,24 @@ class ThreeDView extends BorderPane {
         camera.getTransforms().clear();
         camera.getTransforms().setAll(newAffine);
         newAffine.setOnTransformChanged(a -> {
-            syncCornerCamera(newAffine);
+            syncNavigator(newAffine);
             updateBillboards(newAffine);
             rebuildCoordinateSystemGrid();
         });
-        syncCornerCamera(newAffine);
+        syncNavigator(newAffine);
         updateBillboards(newAffine);
         rebuildCoordinateSystemGrid();
     }
 
+
     /**
-     * Copies only the rotational part of the main camera affine to the corner overlay camera.
+     * Turns the navigator cube with the main camera.
      */
-    private void syncCornerCamera(Affine source) {
-        if (cornerCameraAffine == null || source == null) {
+    private void syncNavigator(Affine source) {
+        if (viewNavigator == null || source == null) {
             return;
         }
-        // Build rotation-only affine with fixed translation along the view axis
-        cornerCameraAffine.setMxx(source.getMxx());
-        cornerCameraAffine.setMxy(source.getMxy());
-        cornerCameraAffine.setMxz(source.getMxz());
-        cornerCameraAffine.setMyx(source.getMyx());
-        cornerCameraAffine.setMyy(source.getMyy());
-        cornerCameraAffine.setMyz(source.getMyz());
-        cornerCameraAffine.setMzx(source.getMzx());
-        cornerCameraAffine.setMzy(source.getMzy());
-        cornerCameraAffine.setMzz(source.getMzz());
-        // Fixed distance along the camera's forward (z column)
-        double dist = 8.0;
-        cornerCameraAffine.setTx(source.getMxz() * (-dist));
-        cornerCameraAffine.setTy(source.getMyz() * (-dist));
-        cornerCameraAffine.setTz(source.getMzz() * (-dist));
+        viewNavigator.viewChanged(CameraPose.fromAffine(source, pivotPoint));
     }
 
     /**
@@ -2220,6 +2130,7 @@ class ThreeDView extends BorderPane {
         coordinateSystemGroup = null;
         csBillboardAffines.clear();
         currentGridPlane = MainPlane.UNDEFINED;
+        clickedElement = null;
     }
 
     /**

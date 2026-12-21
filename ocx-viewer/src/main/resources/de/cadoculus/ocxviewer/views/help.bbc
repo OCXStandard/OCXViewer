@@ -19,6 +19,38 @@ in the navigation tree. It supports drilling down into the content of the node, 
 to the previous view using either the breadcrumps at the top of the main view or
 the back shortcut (ALT+LEFT) on the keyboard.
 
+[heading=2]3D Views[/heading]
+
+[heading=3]View Navigator[/heading]
+Every 3D view shows a navigator cube in its top-right or bottom-right corner. It turns with the model, so its labels
+([b]FORE[/b], [b]AFT[/b], [b]PS[/b], [b]SB[/b], [b]TOP[/b], [b]BOT[/b]) always show how you look at the ship.
+[ul]
+[li][b]Click a facet[/b] (face, chamfered edge or corner) to look at the model from that side. The view turns around
+the current rotation point and keeps its distance.[/li]
+[li][b]Double-click a facet[/b] to look from that side and fit the element you clicked last in the view, or all
+geometry when nothing is selected. The ship grid is not taken into account.[/li]
+[/ul]
+
+When the mouse comes near the cube, a ring of buttons fades in around it:
+[ul]
+[li][b]Arrows[/b] (left, right): turn the model by 45° in the arrow's direction. (up, down): move the view by 45° up over
+the model or down under it.[/li]
+[li][b]Curved arrows[/b] (top left, top right): turn the model by 45° counter-clockwise or clockwise on the screen.[/li]
+[li][b]Home[/b] (bottom right): look forward, down and to port, with all geometry fitted into the view.[/li]
+[li][b]Flip[/b] (bottom left): look at the same spot from the opposite side.[/li]
+[/ul]
+Keep an arrow or curved arrow pressed for half a second or longer to turn the model slowly until you release the mouse
+button; any shorter press counts as a click.
+
+Select [b]View -> Preferences...[/b] to choose the navigator's corner and cube size, and whether view changes are
+animated.
+
+[heading=3]Keyboard[/heading]
+While a 3D view has the focus (click into it), the numeric keypad selects the standard views; NumLock must be on:
+[ul]
+[li][b]1[/b] Fore, [b]2[/b] Top, [b]3[/b] SB, [b]4[/b] Aft, [b]5[/b] Bot, [b]6[/b] PS[/li]
+[/ul]
+
 [heading=2]Actions[/heading]
 
 [heading=3]Schema Check[/heading]

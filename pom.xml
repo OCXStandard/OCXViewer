@@ -6,7 +6,7 @@
 
     <groupId>com.prostep.openpdm</groupId>
     <artifactId>ocxviewer-parent</artifactId>
-    <version>0.6.0-SNAPSHOT</version>
+    <version>0.6.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>ocxviewer-parent</name>
 

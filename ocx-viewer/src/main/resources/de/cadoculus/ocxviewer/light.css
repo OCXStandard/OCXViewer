@@ -21,7 +21,7 @@
     /*  colour */
     -fx-background-color: -color-danger-5;
     /* hatchColour, hatchColour2, bar contour colour, cosys */
-    -fx-border-color: -color-light, -color-base-2, -color-warning-6, -color-accent-6;
+    -fx-border-color: -color-light -color-base-2 -color-warning-6 -color-accent-6;
     /* bar countour, dimension line, coordinate system */
     -fx-border-width: 2 1 4 0;
     -fx-font-size: 10px;
@@ -32,7 +32,7 @@
     /*  colour of frame #0 */
     -fx-background-color: -color-accent-2;
     /* even colour, odd colour */
-    -fx-border-color: -color-accent-6,-color-accent-8, -color-warning-6, -color-accent-6;
+    -fx-border-color: -color-accent-6 -color-accent-8 -color-warning-6 -color-accent-6;
     -fx-border-width: 1;
 }
 

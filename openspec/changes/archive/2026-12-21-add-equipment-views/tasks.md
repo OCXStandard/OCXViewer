@@ -21,8 +21,8 @@ Code lives in `ocx-viewer/src/main/java/de/cadoculus/ocxviewer/views/`; tests in
 ## 4. Documentation and integration
 
 - [x] 4.1 Update `docs/schema-coverage.md`: change the Equipments row from missing to shown (list and detail page, container attributes not shown). Verify the row no longer says "missing".
-- [ ] 4.2 Walk through every scenario in `specs/equipment-views/spec.md` and the changed scenarios in `specs/model-navigation/spec.md` with the test file, in light and dark theme. Verify each scenario holds.
-- [ ] 4.3 Run `mvn -pl ocx-viewer test` and `openspec validate add-equipment-views --strict`. Verify both succeed.
+- [x] 4.2 Walk through every scenario in `specs/equipment-views/spec.md` and the changed scenarios in `specs/model-navigation/spec.md` with the test file, in light and dark theme. Verify each scenario holds.
+- [x] 4.3 Run `mvn -pl ocx-viewer test` and `openspec validate add-equipment-views --strict`. Verify both succeed.
 
 ## Workflow follow-up
 
