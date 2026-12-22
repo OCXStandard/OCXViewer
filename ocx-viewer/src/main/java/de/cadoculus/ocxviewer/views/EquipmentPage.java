@@ -67,6 +67,7 @@ public class EquipmentPage extends AbstractDataViewSubPage<Equipment> {
         label.setTooltip(new Tooltip("The equipment's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), equipment, "id", String.class);
 
@@ -74,6 +75,7 @@ public class EquipmentPage extends AbstractDataViewSubPage<Equipment> {
         label.setTooltip(new Tooltip("The equipment's name"));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), equipment, "name", String.class);
 
@@ -81,6 +83,7 @@ public class EquipmentPage extends AbstractDataViewSubPage<Equipment> {
         label.setTooltip(new Tooltip("The equipment's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), equipment, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, equipment.getGUIDRef());

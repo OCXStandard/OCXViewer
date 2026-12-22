@@ -15,7 +15,7 @@ limitations under the License.
 */
 module ocxviewer {
 
-    requires commons.cli;
+    requires org.apache.commons.cli;
     requires ocxschemaversion;
     requires hisrc.basicjaxb.runtime;
     requires jakarta.xml.bind;

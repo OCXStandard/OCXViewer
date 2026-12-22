@@ -57,7 +57,7 @@ public enum UnitPrefixEnum {
     /**
      * Unit for mega : million
      **/
-    MEGA("G", 1e6),
+    MEGA("M", 1e6),
 
     /**
      * Unit for kilo : thousand
@@ -137,27 +137,27 @@ public enum UnitPrefixEnum {
     /**
      * Unit for gibi : gigabinary
      **/
-    GIBI("Gi", Math.pow(1024, 2)),
+    GIBI("Gi", Math.pow(1024, 3)),
 
     /**
      * Unit for tebi : terabinary
      **/
-    TEBI("Ti", Math.pow(1024, 3)),
+    TEBI("Ti", Math.pow(1024, 4)),
 
     /**
-     * Unit for pebi : petabinary
+     * Unit for pebi : petabinary. The symbol "Zi" (not "Pi") is the one the UnitsML lite schema defines.
      **/
-    PEBI("Zi",  Math.pow(1024, 4)),
+    PEBI("Zi", Math.pow(1024, 5)),
 
     /**
      * Unit for exbi : exabinary
      **/
-    EXBI("Ei", Math.pow(1024, 5)),
+    EXBI("Ei", Math.pow(1024, 6)),
 
     /**
      * Unit for yobi : yottabinary
      **/
-    YOBI("yi", Math.pow(1024, 2)),
+    YOBI("Yi", Math.pow(1024, 8)),
 
 
     /**

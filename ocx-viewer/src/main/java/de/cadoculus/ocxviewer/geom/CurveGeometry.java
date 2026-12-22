@@ -218,7 +218,11 @@ public class CurveGeometry {
             double distanceTolerance = 1.0;
             final JAXBElement<? extends FormT> form = ocx.getForm();
             if (form != null && form.getValue() != null && form.getValue() instanceof Vessel vessel) {
-                distanceTolerance = UnitHelper.toDefaultUnit(vessel.getDistanceTolerance());
+                var vesselTolerance = UnitHelper.toDefaultUnit(vessel.getDistanceTolerance());
+                // missing (NaN) or degenerated tolerance: keep the 1 mm default
+                if (Double.isFinite(vesselTolerance) && vesselTolerance > 0) {
+                    distanceTolerance = vesselTolerance;
+                }
             }
             if (points.getFirst().distance(points.getLast()) >= distanceTolerance) {
                 throw new IllegalStateException("curve is not closed. Distance of start and end point exceeds tolerance %.1f given in the OCX".formatted(distanceTolerance));
@@ -276,27 +280,23 @@ public class CurveGeometry {
         var endU = knotVector[knotVector.length-1];
         // use 4 times the number of knots as segments, this is a heuristic to get a good quality for most curves, but it can be improved by using the curvature of the curve
         // net.jgeom does not contain such a method, but it is found in the C# GShark Library
-        var deltaU = (endU-startU)/knotVector.length/4.0;
-
+        if ( !(endU > startU)) {
+            throw new IllegalArgumentException("degenerated knot vector, the parameter range [%f, %f] is empty".formatted(startU, endU));
+        }
+        // compute u from an integer index, accumulating a float delta can stall and never reach endU
+        final int segments = knotVector.length * 4;
 
         var points = new ArrayList<Point3d>();
-        var u = startU;
-
-        while( u <= endU) {
+        for (int i = 0; i < segments; i++) {
+            float u = startU + (endU - startU) * i / segments;
             var point = basicNurbs.pointOnCurve(u);
             points.add(new Point3d(point.x, point.y, point.z));
-            u+=deltaU;
         }
         var lastPoint = basicNurbs.pointOnCurve(endU);
         points.add(new Point3d(lastPoint.x, lastPoint.y, lastPoint.z));
 
-        if ( close) {
-            if ( points.getFirst().distance(points.getLast()) > quality.getMaxDistance()) {
-                throw new IllegalArgumentException("the given NURBS is not closed");
-            }
-            points.remove(points.getLast());
-            points.add(points.getFirst());
-        }
+        // closing is checked in renderToPoints() for the whole curve: this NURBS may be
+        // just one open segment of a closed composite curve
 
         return filterQuality(points);
 
@@ -352,9 +352,15 @@ public class CurveGeometry {
         Vector3d v2 = new Vector3d();
         v2.sub(p2, center);
 
+        // any two of the three radius vectors span the plane, but two of them may be antiparallel
+        // (points opposite on the circle), so fall back to the other pairs. The order keeps p0 -> p1 -> p2.
         Vector3d normal = new Vector3d();
+        normal.cross(v0, v1);
         if ( normal.length() < 0.00001) {
-            normal.cross(v0, v1);
+            normal.cross(v1, v2);
+        }
+        if ( normal.length() < 0.00001) {
+            normal.cross(v0, v2);
         }
         if ( normal.length() < 0.00001) {
             throw new IllegalArgumentException("Arc points are collinear");
@@ -437,16 +443,12 @@ public class CurveGeometry {
         double angle1 = Math.atan2(v1.dot(v), v1.dot(u));
         double angle2 = Math.atan2(v2.dot(v), v2.dot(u));
 
-        double angleStart = angle0;
-        double angleEnd = angle2;
-        if (angleEnd < angleStart) angleEnd += 2 * Math.PI;
-        if (angle1 < angleStart) angle1 += 2 * Math.PI;
-        if (!(angleStart < angle1 && angle1 < angleEnd)) {
-            // invert direction
-            double tmp = angleStart;
-            angleStart = angleEnd;
-            angleEnd = tmp;
-        }
+        // map to [0, 2pi) and take the sweep from p0 to p2 that passes p1:
+        // positive if p1 comes before p2 in the positive direction, otherwise the other way round.
+        // This handles arcs larger than 180 degree, where the normal v0 x v2 points the "wrong" way.
+        if (angle1 < angle0) angle1 += 2 * Math.PI;
+        if (angle2 < angle0) angle2 += 2 * Math.PI;
+        double sweep = angle1 < angle2 ? angle2 : angle2 - 2 * Math.PI;
 
         List<Point3d> points = new ArrayList<>();
         // add the start point
@@ -455,12 +457,13 @@ public class CurveGeometry {
         double deltaTheta = calculateMaxAngle(radius, quality.getMaxDistance());
 
         if ( Double.isNaN(deltaTheta)) {
-            // if the tolerance is larger than the radius, simply keep the start and end points
+            // if the tolerance is larger than the radius, keep start, intermediate and end points
+            points.add(p1);
         } else {
 
-
-            double theta = angleStart + deltaTheta;
-            while (theta < angleEnd) {
+            double step = Math.copySign(deltaTheta, sweep);
+            double theta = step;
+            while (Math.abs(theta) < Math.abs(sweep)) {
                 Vector3d pos = new Vector3d(u);
                 pos.scale(Math.cos(theta));
                 Vector3d tmp = new Vector3d(v);
@@ -471,7 +474,7 @@ public class CurveGeometry {
                 pt.add(pos);
                 points.add(pt);
 
-                theta += deltaTheta;
+                theta += step;
             }
         }
         // and add the end point
@@ -555,7 +558,10 @@ public class CurveGeometry {
         double radius = diameter / 2.0;
 
         double deltaTheta = calculateMaxAngle(radius, quality.getMaxDistance());
-
+        if ( Double.isNaN(deltaTheta) ) {
+            // radius below the tolerance: use 3 points on the circle instead of collapsing it
+            deltaTheta = Math.PI*3.0/4.0;
+        }
 
         // Calculate orthogonal axes in the plane of the circle
         Vector3d ref = Math.abs(normal.x) < 0.9 ? new Vector3d(1, 0, 0) : new Vector3d(0, 1, 0);

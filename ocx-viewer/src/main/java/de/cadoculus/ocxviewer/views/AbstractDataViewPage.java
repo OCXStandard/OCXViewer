@@ -77,14 +77,14 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     private static final Logger LOG = LogManager.getLogger(AbstractDataViewPage.class);
     // I think this is possible, as we never run this outside the event thread
     private final static DecimalFormat DEC4 = new DecimalFormat("0.00##");
-    public static double SIN_30 = 0.5;
-    public static double COS_30 = Math.sqrt(3) / 2;
-    public static double SIN_60 = Math.sqrt(3) / 2;
-    public static double COS_60 = Math.sqrt(3) / 2;
-    public static double SIN_45 = 1 / Math.sqrt(2);
-    public static double COS_45 = SIN_45;
-    public static double COS_225 = 0.923879533;
-    public static double SIN_225 = 0.382683432;
+    public static final double SIN_30 = 0.5;
+    public static final double COS_30 = Math.sqrt(3) / 2;
+    public static final double SIN_60 = Math.sqrt(3) / 2;
+    public static final double COS_60 = 0.5;
+    public static final double SIN_45 = 1 / Math.sqrt(2);
+    public static final double COS_45 = SIN_45;
+    public static final double COS_225 = 0.923879533;
+    public static final double SIN_225 = 0.382683432;
     private final String name;
     private final Map<Class<?>, Class<? extends AbstractDataViewPage>> type2page = new HashMap<>();
 
@@ -912,8 +912,10 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         if (inputGroup == null) {
             valueField = new TextField();
+            valueField.setEditable(false);
             valueField.setAlignment(Pos.CENTER_RIGHT);
             unitField = new TextField();
+            unitField.setEditable(false);
             unitField.setPrefWidth(80);
             inputGroup = new atlantafx.base.layout.InputGroup(valueField, unitField);
         } else {
@@ -960,6 +962,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         if (inputGroup == null) {
             valueField = new TextField();
+            valueField.setEditable(false);
             valueField.setAlignment(Pos.CENTER_RIGHT);
             inputGroup = new atlantafx.base.layout.InputGroup(valueField);
         } else {
@@ -998,8 +1001,10 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         if (inputGroup == null) {
             valueField = new TextField();
+            valueField.setEditable(false);
             valueField.setAlignment(Pos.CENTER_RIGHT);
             unitField = new TextField();
+            unitField.setEditable(false);
             unitField.setPrefWidth(80);
             inputGroup = new atlantafx.base.layout.InputGroup(valueField, unitField);
         } else {
@@ -1062,9 +1067,11 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     protected InputGroup createAndBind(QuantityT quantity, boolean mandatory) {
 
         var valueField = new TextField();
+        valueField.setEditable(false);
         valueField.getStyleClass().add("quantity-input-value");
         valueField.setAlignment(Pos.CENTER_RIGHT);
         var unitField = new TextField();
+        unitField.setEditable(false);
         unitField.setPrefWidth(120);
         unitField.getStyleClass().add("quantity-input-unit");
         var group = new atlantafx.base.layout.InputGroup(valueField, unitField);

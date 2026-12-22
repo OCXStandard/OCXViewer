@@ -21,6 +21,7 @@ import de.cadoculus.ocxviewer.actions.ActionDispatcher;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.WindowEvent;
 import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.utils.FontHelper;
 import de.cadoculus.ocxviewer.views.LogoPage;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -55,6 +56,9 @@ public class OCXViewerApplication extends Application {
             Platform.exit();
             System.exit(0);
         });
+
+        // the bundled fonts must be registered before any stylesheet refers to them
+        FontHelper.loadFonts();
 
         // This loads the main-view.fxml file and thus starts the complete UI of the application
         // See MainController for the actual logic

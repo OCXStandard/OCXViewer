@@ -17,6 +17,7 @@ package de.cadoculus.ocxviewer.utils;
 
 import oasis.unitsml.EnumeratedRootUnit;
 import oasis.unitsml.RootUnits;
+import de.cadoculus.ocxviewer.models.UnitPrefixEnum;
 import oasis.unitsml.Unit;
 import org.junit.jupiter.api.Test;
 import org.ocx_schema.v3x.QuantityT;
@@ -27,10 +28,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class UnitHelperTest {
 
     private static Unit unit(String name, String prefix) {
+        return unit(name, prefix, 1);
+    }
+
+    private static Unit unit(String name, String prefix, int power) {
         var rootUnit = new EnumeratedRootUnit();
         rootUnit.setUnit(name);
         rootUnit.setPrefix(prefix);
-        rootUnit.setPowerNumerator((byte) 1);
+        rootUnit.setPowerNumerator((byte) power);
         var unit = new Unit();
         unit.setRootUnits(new RootUnits());
         unit.getRootUnits().getEnumeratedRootUnits().add(rootUnit);
@@ -56,5 +61,24 @@ class UnitHelperTest {
         quantity.setUnit(unit("foot", null));
         quantity.setNumericvalue(3.0);
         assertEquals(914.4, UnitHelper.toDefaultUnit(quantity), 1e-9, "3 foot are one yard");
+    }
+
+    @Test
+    void powersScaleWithTheirExponent() {
+        assertEquals(1.0, UnitHelper.getScaleFactor(unit("meter", "m", 2)), 1e-12, "mm^2");
+        assertEquals(1e6, UnitHelper.getScaleFactor(unit("meter", null, 2)), 1e-6, "m^2 -> mm^2");
+        assertEquals(1e9, UnitHelper.getScaleFactor(unit("meter", null, 3)), 1e-3, "m^3 -> mm^3");
+        assertEquals(1e6, UnitHelper.getScaleFactor(unit("meter", "k", 1)), 1e-6, "km -> mm");
+    }
+
+    @Test
+    void prefixesFollowUnitsML() {
+        assertEquals(UnitPrefixEnum.MEGA, UnitPrefixEnum.parse("M"));
+        assertEquals(1e9, UnitHelper.getScaleFactor(unit("meter", "M")), 1e-3, "Mm -> mm");
+        assertEquals(Math.pow(1024, 3), UnitPrefixEnum.parse("Gi").getFactor());
+        assertEquals(Math.pow(1024, 4), UnitPrefixEnum.parse("Ti").getFactor());
+        assertEquals(Math.pow(1024, 5), UnitPrefixEnum.parse("Zi").getFactor(), "the UnitsML schema uses Zi for pebi");
+        assertEquals(Math.pow(1024, 6), UnitPrefixEnum.parse("Ei").getFactor());
+        assertEquals(Math.pow(1024, 8), UnitPrefixEnum.parse("Yi").getFactor());
     }
 }

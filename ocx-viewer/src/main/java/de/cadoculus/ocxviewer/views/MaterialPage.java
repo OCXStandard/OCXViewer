@@ -116,6 +116,7 @@ public class MaterialPage extends AbstractDataViewSubPage<NamedEntityT> {
         label.setTooltip(new Tooltip(tooltip));
         gridPane.add(label, column, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, column + 1, row);
         bindToBean(textField.textProperty(), getObject(), property, String.class);
         if (column > 0) {

@@ -27,6 +27,7 @@ import org.apache.logging.log4j.Logger;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.ClassNotation;
+import org.ocx_schema.v3x.ClassificationData;
 import org.ocx_schema.v3x.ClassificationSociety;
 
 import java.util.Arrays;
@@ -60,6 +61,19 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
 
         int row = 0;
 
+        // ClassificationData is optional, show empty fields without modifying the loaded model
+        ClassificationData classificationData = WorkingContext.getInstance().getVessel().getClassificationData();
+        if (classificationData == null) {
+            var warning = new atlantafx.base.controls.Message(
+                    "Warning",
+                    "No Classification Data found in Vessel/ClassificationData !",
+                    new FontIcon(MaterialDesignA.ALERT)
+            );
+            warning.getStyleClass().add(Styles.WARNING);
+            gridPane.add(warning, 0, ++row, 4, 1);
+            classificationData = new ClassificationData();
+        }
+
         var label = new Label("Classification Society");
         label.getStyleClass().add(Styles.TITLE_4);
         gridPane.add(label, 0, ++row);
@@ -76,7 +90,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
 
         StringProperty nbcs = new SimpleStringProperty();
         try {
-            ClassificationSociety enu = WorkingContext.getInstance().getVessel().getClassificationData().getNewbuildingSociety();
+            ClassificationSociety enu = classificationData.getNewbuildingSociety();
             nbcs.setValue(enu != null ? enu.name() : "unset");
         } catch (Exception e) {
             LOG.error("Error getting Newbuilding Society", e);
@@ -90,6 +104,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         gridPane.add(label, 2, row);
 
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row);
 
         // Society
@@ -106,7 +121,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         societyCombo.valueProperty().bindBidirectional(cs);
 
         try {
-            ClassificationSociety enu = WorkingContext.getInstance().getVessel().getClassificationData().getSociety();
+            ClassificationSociety enu = classificationData.getSociety();
             cs.setValue(enu != null ? enu.name() : "unset");
 
         } catch (Exception e) {
@@ -120,9 +135,10 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
 
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row);
 
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getVessel().getClassificationData(), "SocietyName", String.class);
+        bindToBean(textField.textProperty(), classificationData, "SocietyName", String.class);
 
 
         label = new Label("Class Notation");
@@ -132,7 +148,8 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         GridPane.setHalignment(label, HPos.LEFT);
 
 
-        if (WorkingContext.getInstance().getVessel().getClassificationData().getClassNotation() == null) {
+        ClassNotation classNotation = classificationData.getClassNotation();
+        if (classNotation == null) {
 
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
@@ -147,15 +164,15 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
             gridPane.add(warning, 0, ++row, 4, 1);
 
 
-            // we add a dummy objects to prevent null pointer exceptions
-            WorkingContext.getInstance().getVessel().getClassificationData().setClassNotation(new ClassNotation());
+            // a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+            classNotation = new ClassNotation();
         }
-        final ClassNotation classNotation = WorkingContext.getInstance().getVessel().getClassificationData().getClassNotation();
 
         label = new Label("Hull");
         label.setTooltip(new Tooltip("The notation given to the hull of the ship by the classification society as a result of its approval activities done on the hull."));
         gridPane.add(label, 0, ++row);
         var classNotationHull = new TextField();
+        classNotationHull.setEditable(false);
         bindToBean(classNotationHull.textProperty(), classNotation, "Hull", String.class);
         gridPane.add(classNotationHull, 1, row);
 
@@ -164,6 +181,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("The notation given to the machinery on the ship by the classification society as a result of its approval activities done on the machinery."));
         gridPane.add(label, 2, row);
         var classNotationMachinery = new TextField();
+        classNotationMachinery.setEditable(false);
         bindToBean(classNotationMachinery.textProperty(), classNotation, "Machinery", String.class);
         gridPane.add(classNotationMachinery, 3, row);
 
@@ -171,6 +189,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("The area or route in which the ship operates. NOTE: This may include information about waterway, wave, weather and wind conditions."));
         gridPane.add(label, 0, ++row);
         var classNotationServiceArea = new TextField();
+        classNotationServiceArea.setEditable(false);
         bindToBean(classNotationServiceArea.textProperty(), classNotation, "ServiceArea", String.class);
         gridPane.add(classNotationServiceArea, 1, row);
 
@@ -178,6 +197,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("The service area of the ship and the waves that occur in that area. The service factor should be in the range of 0.5 to 1.0."));
         gridPane.add(label, 2, row);
         var classNotationServiceFactor = new TextField();
+        classNotationServiceFactor.setEditable(false);
 
 
         bindToBean(classNotationServiceFactor.textProperty(), classNotation, "ServiceFactor", Double.TYPE);
@@ -187,6 +207,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("The type of class notation given to the ship indicating the ice conditions in which the ship has been approved to operate."));
         gridPane.add(label, 0, ++row);
         var classNotationIceClass = new TextField();
+        classNotationIceClass.setEditable(false);
         bindToBean(classNotationIceClass.textProperty(), classNotation, "IceClass", String.class);
         gridPane.add(classNotationIceClass, 1, row);
 
@@ -195,6 +216,7 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("Additional notations assigned by the society."));
         gridPane.add(label, 0, ++row);
         var classNotationAdditional = new TextField();
+        classNotationAdditional.setEditable(false);
         bindToBean(classNotationAdditional.textProperty(), classNotation, "AdditionalNotations", String.class);
         gridPane.add(classNotationAdditional, 1, row);
 

@@ -25,7 +25,6 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
-import org.ocx_schema.v3x.QuantityT;
 
 /**
  * The PrincipalParticularsPage class is a subclass of AbstractDataViewPage and is used to display the principal particulars of a vessel.
@@ -65,7 +64,6 @@ public class TolerancesPage extends AbstractDataViewPage {
             warningIcon.getStyleClass().add(Styles.WARNING);
             gridPane.add(warning, 0, ++row, 4, 1);
 
-            WorkingContext.getInstance().getVessel().setAngleTolerance(new QuantityT());
         }
 
         if (WorkingContext.getInstance().getVessel().getDistanceTolerance() == null) {
@@ -79,7 +77,6 @@ public class TolerancesPage extends AbstractDataViewPage {
             warningIcon.getStyleClass().add(Styles.WARNING);
             gridPane.add(warning, 0, ++row, 4, 1);
 
-            WorkingContext.getInstance().getVessel().setDistanceTolerance(new QuantityT());
         }
 
         var label = new Label("Tolerances");

@@ -130,7 +130,9 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
 
         final OcxXMLT ocx = WorkingContext.getInstance().getOcx();
 
-        if (ocx.getClassCatalogue() == null) {
+        // ClassCatalogue and MaterialCatalogue are optional, the loaded model stays unchanged
+        ClassCatalogue classCatalogue = ocx.getClassCatalogue();
+        if (classCatalogue == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No ClassCatalogue found in /ocx:ocxXML/ocx:ClassCatalogue !",
@@ -143,10 +145,11 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
 
             vbox.getChildren().add(warning);
 
-            WorkingContext.getInstance().getOcx().setClassCatalogue(new ClassCatalogue());
+            classCatalogue = new ClassCatalogue();
         }
 
-        if (ocx.getClassCatalogue().getMaterialCatalogue() == null) {
+        MaterialCatalogue materialCatalogue = classCatalogue.getMaterialCatalogue();
+        if (materialCatalogue == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No MaterialCatalogue found in /ocx:ocxXML/ocx:ClassCatalogue/ocx:MaterialCatalogue !",
@@ -157,10 +160,10 @@ public class MaterialCataloguePage extends AbstractDataViewPage implements Page 
             warningIcon.getStyleClass().add(Styles.WARNING);
             vbox.getChildren().add(warning);
 
-            WorkingContext.getInstance().getOcx().getClassCatalogue().setMaterialCatalogue(new MaterialCatalogue());
+            materialCatalogue = new MaterialCatalogue();
         }
 
-        var allMaterials = MaterialHelper.getAllMaterials(ocx.getClassCatalogue().getMaterialCatalogue());
+        var allMaterials = MaterialHelper.getAllMaterials(materialCatalogue);
         if (allMaterials.isEmpty()) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",

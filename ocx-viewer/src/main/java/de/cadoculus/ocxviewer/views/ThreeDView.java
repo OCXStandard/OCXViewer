@@ -701,7 +701,6 @@ class ThreeDView extends BorderPane {
         // --- Bottom status bar ---
         pickCoordinateLabel = new Label("X: –  Y: –  Z: –");
         pickCoordinateLabel.setMinWidth(250);
-        pickCoordinateLabel.setStyle("-fx-font-family: monospace;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

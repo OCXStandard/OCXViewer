@@ -122,6 +122,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gridPane.add(label, 0, row);
 
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), barSection, "id", String.class);
 
@@ -130,6 +131,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         label.setTooltip(new Tooltip("The barSection's GUID"));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), barSection, "GUIDRef", String.class);
         gridPane.getRowConstraints().add(new RowConstraints());
@@ -145,6 +147,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         label.setTooltip(new Tooltip("The barSection's description"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), barSection, "description", String.class);
         gridPane.getRowConstraints().add(new RowConstraints());
@@ -155,6 +158,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
             label.setTooltip(new Tooltip("A reference to the section in an external catalogue"));
             gridPane.add(label, 0, row);
             textField = new TextField();
+            textField.setEditable(false);
             gridPane.add(textField, 1, row++, 3, 1);
             bindToBean(textField.textProperty(), barSection, "catalogueReference", String.class);
             gridPane.getRowConstraints().add(new RowConstraints());
@@ -1233,7 +1237,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         var scale = Math.min(scaleX, scaleY);
         var h = height * scale;
-        var w = h / COS_60;
+        var w = h / COS_30; // used to place the dimension text right of the octagon
         var r = h / (2 * COS_225); // radius
 
         LOG.info("octagon bar h {} r {} ", h, r);

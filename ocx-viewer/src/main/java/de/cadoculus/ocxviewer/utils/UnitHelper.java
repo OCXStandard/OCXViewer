@@ -186,6 +186,7 @@ public class UnitHelper {
     /**
      * Gets the scale factor for the given unit to convert it to the default unit.
      * The default unit is millimeters for length and seconds for time.
+     * A root unit with a power (e.g. m^2) gives the factor for the same power of the default unit (mm^2).
      * @param unit the unit to convert
      * @return a double scale factor to convert the given unit to the default unit
      */
@@ -214,6 +215,11 @@ public class UnitHelper {
                         scale *= 914.4;
                     } else {
                         LOG.info("got unsupported unit: {} {}", rootUnit.getUnit(), rootUnit.getPrefix());
+                    }
+                    // area, volume, ... : prefix and base factor apply per power, e.g. m^2 -> mm^2 is 1e6
+                    int power = rootUnit.getPowerNumerator();
+                    if (power != 1) {
+                        scale = Math.pow(scale, power);
                     }
                 }
             } else {

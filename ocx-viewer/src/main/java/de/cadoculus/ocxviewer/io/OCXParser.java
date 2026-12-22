@@ -26,13 +26,10 @@ import javafx.stage.Window;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.OcxXMLT;
-import org.xml.sax.helpers.DefaultHandler;
 
-import javax.xml.parsers.SAXParserFactory;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -99,23 +96,11 @@ public class OCXParser {
         updateProgress(status, "Detecting OCX namespace...");
         updateProgress(progress, 0.0);
 
-        String usedNamespace = null;
-        final var handler = new OCXPFindNamespaceHandler();
-        try (FileInputStream fis = new FileInputStream(file)) {
-
-            var factory = SAXParserFactory.newInstance();
-            var saxParser = factory.newSAXParser();
-
-            saxParser.parse(fis, handler);
-        } catch (ArithmeticException e) {
-            usedNamespace = handler.getNamespace();
-        } catch (Exception exp) {
-            LOG.error("failed to read namespace", exp);
-            throw new IllegalArgumentException("failed to read namespace", exp);
-        }
+        // hardened scan (no DOCTYPE / external entities), handles prefixed and default namespaces
+        String usedNamespace = SchemaValidator.detectNamespace(file);
 
         if (usedNamespace == null) {
-            throw new IllegalArgumentException("Given file declares no OCX namespace on its root element");
+            throw new IllegalArgumentException("Given file declares no OCX namespace on its root element, or its root element could not be read (see log)");
         }
 
         try {
@@ -286,39 +271,4 @@ public class OCXParser {
             });
         }
     }
-
-    private static class OCXPFindNamespaceHandler extends DefaultHandler {
-        private String namespace = null;
-
-        public String getNamespace() {
-            return namespace;
-        }
-
-        @Override
-        public void startElement(String uri, String localName, String qName, org.xml.sax.Attributes attributes) {
-            if (namespace == null) {
-
-                int idx = qName.indexOf(':');
-                var prefix = idx > 0 ? qName.substring(0, idx) : "";
-                var local = idx > 0 ? qName.substring(idx + 1) : qName;
-                LOG.debug("prefix {} local {}", prefix, local);
-
-                for (int i = 0; i < attributes.getLength(); i++) {
-                    var attrQName = attributes.getQName(i);
-                    int attrIdx = attrQName.indexOf(':');
-                    var attrPrefix = attrIdx > 0 ? attrQName.substring(0, attrIdx) : "";
-                    var attrLocal = attrIdx > 0 ? attrQName.substring(attrIdx + 1) : attrQName;
-
-                    LOG.debug("    attr {}|{}={}", attrPrefix, attrLocal, attributes.getValue(i));
-
-                    if (prefix.equals(attrLocal)) {
-                        namespace = attributes.getValue(i);
-                        throw new ArithmeticException("found namespace " + namespace);
-                    }
-                }
-            }
-        }
-
-    }
-
 }

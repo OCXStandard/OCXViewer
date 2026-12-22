@@ -156,6 +156,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         label.setTooltip(new Tooltip("The bracket's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), getObject(), "id", String.class);
 
@@ -164,6 +165,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), getObject(), "name", String.class);
 
@@ -172,6 +174,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         label.setTooltip(new Tooltip("The bracket's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), getObject(), "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, getObject().getGUIDRef());

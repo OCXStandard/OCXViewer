@@ -83,6 +83,7 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         label.setTooltip(new Tooltip("The surface's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), surface, "id", String.class);
 
@@ -91,6 +92,7 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), surface, "name", String.class);
 
@@ -99,6 +101,7 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         label.setTooltip(new Tooltip("The surface's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), surface, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, surface.getGUIDRef());
@@ -204,7 +207,7 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
                     new FontIcon(MaterialDesignA.ALERT)
             );
             warning.getStyleClass().add(Styles.WARNING);
-            gridPane.add(label, 0, row++, 4, 1);
+            gridPane.add(warning, 0, row++, 4, 1);
         }
 
         if (extrudedSurface.getSweep() != null) {
@@ -337,13 +340,9 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         }
 
 
-        if (nurbsSurface.getUNURBSproperties() == null) {
-            nurbsSurface.setUNURBSproperties(new NURBSPropertiesT());
-        }
-
-        if (nurbsSurface.getVNURBSproperties() == null) {
-            nurbsSurface.setVNURBSproperties(new NURBSPropertiesT());
-        }
+        // local dummy objects prevent null pointer exceptions, the loaded model stays unchanged
+        final NURBSPropertiesT uProps = nurbsSurface.getUNURBSproperties() != null ? nurbsSurface.getUNURBSproperties() : new NURBSPropertiesT();
+        final NURBSPropertiesT vProps = nurbsSurface.getVNURBSproperties() != null ? nurbsSurface.getVNURBSproperties() : new NURBSPropertiesT();
 
         var label = new Label("NURBS Properties U");
         label.setTooltip(new Tooltip("Properties of the basis function in U direction."));
@@ -359,31 +358,33 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         GridPane.setHalignment(label, HPos.LEFT);
         GridPane.setMargin(label, new Insets(20, 0, 10, 0));
 
-        var uProps = nurbsSurface.getUNURBSproperties();
-        var vProps = nurbsSurface.getVNURBSproperties();
 
         label = new Label("Degree");
         label.setTooltip(new Tooltip("The degree of the NURBS surface in U direction."));
         gridPane.add(label, 0, row);
         var text = new TextField(Integer.toString(uProps.getDegree()));
+        text.setEditable(false);
         gridPane.add(text, 1, row);
 
         label = new Label("Degree");
         label.setTooltip(new Tooltip("The degree of the NURBS surface in V direction."));
         gridPane.add(label, 2, row);
         text = new TextField(Integer.toString(vProps.getDegree()));
+        text.setEditable(false);
         gridPane.add(text, 3, row++);
 
         label = new Label("Number of Control Points");
         label.setTooltip(new Tooltip("Number of control points in the curve direction or the surface grid U-direction."));
         gridPane.add(label, 0, row);
         text = new TextField(Long.toString(uProps.getNumCtrlPts()));
+        text.setEditable(false);
         gridPane.add(text, 1, row);
 
         label = new Label("Number of Control Points");
         label.setTooltip(new Tooltip("Number of control points in the curve direction or the surface grid V-direction."));
         gridPane.add(label, 2, row);
         text = new TextField(Long.toString(vProps.getNumCtrlPts()));
+        text.setEditable(false);
         gridPane.add(text, 3, row++);
 
 
@@ -391,24 +392,28 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         label.setTooltip(new Tooltip("umKnots: m=(p+n-1) numbers, where p is the polynomial basis degree and n is the number of control points."));
         gridPane.add(label, 0, row);
         text = new TextField(Long.toString(uProps.getNumKnots()));
+        text.setEditable(false);
         gridPane.add(text, 1, row);
 
         label = new Label("Number Knots");
         label.setTooltip(new Tooltip("numKnots: m=(p+n-1) numbers, where p is the polynomial basis degree and n is the number of control points."));
         gridPane.add(label, 2, row);
         text = new TextField(Long.toString(vProps.getNumKnots()));
+        text.setEditable(false);
         gridPane.add(text, 3, row++);
 
         label = new Label("Curve Form");
         label.setTooltip(new Tooltip("The NURBS curve form (Open, Closed, or Periodic)."));
         gridPane.add(label, 0, row);
-        text = new TextField(uProps.getForm().toString());
+        text = new TextField(uProps.getForm() == null ? "" : uProps.getForm().toString());
+        text.setEditable(false);
         gridPane.add(text, 1, row);
 
         label = new Label("Curve Form");
         label.setTooltip(new Tooltip("The NURBS curve form (Open, Closed, or Periodic)."));
         gridPane.add(label, 2, row);
-        text = new TextField(uProps.getForm().toString());
+        text = new TextField(vProps.getForm() == null ? "" : vProps.getForm().toString());
+        text.setEditable(false);
         gridPane.add(text, 3, row++);
 
         label = new Label("Rational");
@@ -445,11 +450,12 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
                 """));
         gridPane.add(label, 0, row);
         final StringBuilder sb = new StringBuilder();
-        nurbsSurface.getUknotVector().getValues().forEach(d -> {
+        if (nurbsSurface.getUknotVector() != null) nurbsSurface.getUknotVector().getValues().forEach(d -> {
             sb.append(d.toString()).append(" ");
         });
 
         var knot = new TextField(sb.toString());
+        knot.setEditable(false);
         //knot.setWrapText(true);
         gridPane.add(knot, 1, row);
 
@@ -458,11 +464,12 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
         label2.setTooltip(new Tooltip(label.getTooltip().getText()));
         gridPane.add(label2, 2, row);
         final var sb2 = new StringBuilder();
-        nurbsSurface.getVknotVector().getValues().forEach(d -> {
+        if (nurbsSurface.getVknotVector() != null) nurbsSurface.getVknotVector().getValues().forEach(d -> {
             sb2.append(d.toString()).append(" ");
         });
 
         knot = new TextField(sb2.toString());
+        knot.setEditable(false);
         //knot.setWrapText(true);
         gridPane.add(knot, 3, row++);
 
@@ -534,15 +541,21 @@ public class SurfacePage extends AbstractDataViewSubPage<SurfaceT> {
 
 
         // now fill the control points
-        final long numCtrlPtsU = nurbsSurface.getUNURBSproperties().getNumCtrlPts();
+        // the points are ordered U row by U row, each row holding numCtrlPtsV points (see GeomHelper.checkNURBS)
+        final long numCtrlPtsV = vProps.getNumCtrlPts();
         int ctrlPtIdx = 0;
+        int listIdx = 0;
         for (ControlPtList controlPtList : nurbsSurface.getControlPtLists()) {
+            int inListIdx = 0;
             for (ControlPoint controlPoint : controlPtList.getControlPoints()) {
-                final long rowNum = ctrlPtIdx / numCtrlPtsU;
-                final long colNum = ctrlPtIdx % numCtrlPtsU;
+                // without a usable numCtrlPts fall back to the list structure
+                final long rowNum = numCtrlPtsV > 0 ? ctrlPtIdx / numCtrlPtsV : listIdx;
+                final long colNum = numCtrlPtsV > 0 ? ctrlPtIdx % numCtrlPtsV : inListIdx;
+                inListIdx++;
                 ctrlPoints.add(new ControlPointRecord(ctrlPtIdx, rowNum, colNum, controlPoint));
                 ctrlPtIdx++;
             }
+            listIdx++;
         }
 
 

@@ -85,7 +85,7 @@ public class GeomHelper {
             throw new IllegalArgumentException("Missing V NurbsProperties");
         }
         if (nurbsSurface.getUNURBSproperties().getDegree() < 1 || nurbsSurface.getUNURBSproperties().getDegree() > 5) {
-            throw new IllegalArgumentException(String.format("The U Degree %d is not in the expected range 3⸺5", nurbsSurface.getUNURBSproperties().getDegree()));
+            throw new IllegalArgumentException(String.format("The U Degree %d is not in the expected range 1⸺5", nurbsSurface.getUNURBSproperties().getDegree()));
         }
         if (nurbsSurface.getVNURBSproperties().getDegree() < 1 || nurbsSurface.getVNURBSproperties().getDegree() > 5) {
             throw new IllegalArgumentException(String.format("The V Degree %d is not in the expected range 1⸺5", nurbsSurface.getVNURBSproperties().getDegree()));
@@ -108,9 +108,9 @@ public class GeomHelper {
         var mV = nurbsSurface.getVNURBSproperties().getNumKnots();
         var nV = nurbsSurface.getVNURBSproperties().getNumCtrlPts();
 
-        if (mU != (nU + pU + 1)) {
+        if (mV != (nV + pV + 1)) {
             throw new IllegalArgumentException(String.format("Found wrong number of knots in V, expect r=n+p+1=%d+%d+1=%d, but found %d",
-                    nU, pU, (nU + pU + 1), mU));
+                    nV, pV, (nV + pV + 1), mV));
         }
 
         // total
@@ -142,6 +142,16 @@ public class GeomHelper {
                             i, nurbsSurface.getVNURBSproperties().getNumCtrlPts(), ptList.getControlPoints().size()));
                 }
             }
+        }
+
+        // knot vectors given and matching numKnots
+        if (nurbsSurface.getUknotVector() == null || nurbsSurface.getUknotVector().getValues().size() != mU) {
+            throw new IllegalArgumentException(String.format("Found wrong U knot vector, expect %d values, found %s", mU,
+                    nurbsSurface.getUknotVector() == null ? "none" : nurbsSurface.getUknotVector().getValues().size()));
+        }
+        if (nurbsSurface.getVknotVector() == null || nurbsSurface.getVknotVector().getValues().size() != mV) {
+            throw new IllegalArgumentException(String.format("Found wrong V knot vector, expect %d values, found %s", mV,
+                    nurbsSurface.getVknotVector() == null ? "none" : nurbsSurface.getVknotVector().getValues().size()));
         }
 
         // increasing knots

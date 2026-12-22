@@ -251,6 +251,12 @@ public class MainController {
             stackPane.setId("mainStackPane");
             mainBorderPane.setCenter(stackPane);
 
+            // a full window pane (schema / schematron check) shown before the first file was opened
+            // is replaced by the views set above, so there is nothing left to restore
+            savedLeft = null;
+            savedCenter = null;
+            fullWindowPaneActive = false;
+
             stackPane.getChildren().add((BorderPane) pageClass2page.get(LogPage.class));
 
             DefaultEventBus.getInstance().subscribe(NavigationEvent.class, this::switchPages);
@@ -365,10 +371,13 @@ public class MainController {
                 }
             } else if (AbstractDataViewPage.class.isAssignableFrom(trgtBC.pageClazz())) {
                 // reuse existing page or create a new one
+                // switchPages starts a new path: it resets the page stack and pushes the page's breadcrumb itself
                 var event2 = new NavigationEvent(trgtBC.pageClazz());
                 this.switchPages(event2);
                 newPage = pageClass2page.get(trgtBC.pageClazz());
                 LOG.debug("switched to a new page {} of type {}", newPage, trgtBC.pageClazz());
+                lastPage = newPage;
+                continue;
             } else {
                 LOG.error("expect a page class extending AbstractDataViewSubPage for target Breadcrump {}, got {}", trgtBC, trgtBC.pageClazz());
                 break;

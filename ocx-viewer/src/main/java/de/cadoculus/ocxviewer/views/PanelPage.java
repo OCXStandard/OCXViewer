@@ -84,6 +84,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         label.setTooltip(new Tooltip("The name of the panel"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), panel, "name", String.class);
 
@@ -92,6 +93,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         label.setTooltip(new Tooltip("The panel's GUID"));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), panel, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, panel.getGUIDRef());
@@ -102,6 +104,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         label.setTooltip(new Tooltip("The panel's function type"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), panel, "functionType", String.class);
 
@@ -109,6 +112,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         label.setTooltip(new Tooltip("The panel's tightness"));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), panel, "tightness", String.class);
 
@@ -116,6 +120,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         label.setTooltip(new Tooltip("The panel's description"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), panel, "description", String.class);
         gridPane.add(textField, 1, row++, 3, 1);
 

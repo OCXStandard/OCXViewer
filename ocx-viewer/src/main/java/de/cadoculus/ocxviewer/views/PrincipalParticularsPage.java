@@ -54,7 +54,8 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
 
         int row = 0;
 
-        if (WorkingContext.getInstance().getVessel().getClassificationData() == null) {
+        ClassificationData classificationData = WorkingContext.getInstance().getVessel().getClassificationData();
+        if (classificationData == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No Classification Data found in Vessel/ClassificationData !",
@@ -67,10 +68,12 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
 
             gridPane.add(warning, 0, ++row, 4, 1);
 
-            WorkingContext.getInstance().getVessel().setClassificationData(new ClassificationData());
+            // local dummy objects prevent null pointer exceptions, the loaded model stays unchanged
+            classificationData = new ClassificationData();
         }
 
-        if (WorkingContext.getInstance().getVessel().getClassificationData().getPrincipalParticulars() == null) {
+        PrincipalParticulars prince = classificationData.getPrincipalParticulars();
+        if (prince == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
                     "No PrincipalParticulars found in Vessel/ClassificationData/PrincipalParticulars !",
@@ -81,10 +84,8 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
             warningIcon.getStyleClass().add(Styles.WARNING);
             gridPane.add(warning, 0, ++row, 4, 1);
 
-            WorkingContext.getInstance().getVessel().getClassificationData().setPrincipalParticulars(new PrincipalParticulars());
+            prince = new PrincipalParticulars();
         }
-
-        final PrincipalParticulars prince = WorkingContext.getInstance().getVessel().getClassificationData().getPrincipalParticulars();
 
         var label = new Label("Lengths and Positions");
         label.getStyleClass().add(Styles.TITLE_4);

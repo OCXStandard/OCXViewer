@@ -81,6 +81,7 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
         label.setTooltip(new Tooltip("The design views's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), designView, "id", String.class);
 
@@ -89,6 +90,7 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), designView, "name", String.class);
 
@@ -97,6 +99,7 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
         label.setTooltip(new Tooltip("The design views's description"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), designView, "description", String.class);
         gridPane.add(textField, 1, row++, 3, 1);
 

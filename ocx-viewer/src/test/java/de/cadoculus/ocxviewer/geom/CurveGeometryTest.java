@@ -172,6 +172,61 @@ class CurveGeometryTest {
 
 
     @Test
+    void testCircumArc3DLargerThan180Degree() {
+        // start (r,0), intermediate (0,-r), end (0,r): a 270° arc through the lower half and x < 0
+        double radius = 100.0;
+        CircumArc3DT arc = new CircumArc3DT();
+        arc.setStartPoint(UnitHelper.toPoint(new Point3d(radius, 0, 0), milliMeterUnit));
+        arc.setIntermediatePoint(UnitHelper.toPoint(new Point3d(0, -radius, 0), milliMeterUnit));
+        arc.setEndPoint(UnitHelper.toPoint(new Point3d(0, radius, 0), milliMeterUnit));
+
+        List<Point3d> output = CurveGeometry.toPoints(ocx, arc, GeometryQuality.FINEST, false);
+
+        assertTrue(output.size() > 10, "expect the arc to be sampled, not a chord: " + output);
+        var origin = new Point3d(0, 0, 0);
+        for (Point3d p : output) {
+            assertTrue(Math.abs(origin.distance(p) - radius) <= GeometryQuality.FINEST.getMaxDistance(), "on circle " + p);
+            assertTrue(p.x <= 1e-6 || p.y <= 1e-6, "the 270° arc must not pass the upper right quadrant " + p);
+        }
+        assertTrue(output.stream().anyMatch(p -> p.x < -radius * 0.9), "the arc passes (-r, 0)");
+    }
+
+    @Test
+    void testCircumCircle3DWithOppositePoints() {
+        // first and second point are diametrically opposite: v0 x v1 = 0
+        double radius = 50.0;
+        CircumCircle3DT circle = new CircumCircle3DT();
+        circle.setPositions(new Positions());
+        circle.getPositions().getPoint3Ds().add(UnitHelper.toPoint(new Point3d(radius, 0, 0), milliMeterUnit));
+        circle.getPositions().getPoint3Ds().add(UnitHelper.toPoint(new Point3d(-radius, 0, 0), milliMeterUnit));
+        circle.getPositions().getPoint3Ds().add(UnitHelper.toPoint(new Point3d(0, radius, 0), milliMeterUnit));
+
+        List<Point3d> output = CurveGeometry.toPoints(ocx, circle, GeometryQuality.FINEST, true);
+        assertTrue(output.size() > 3);
+        var origin = new Point3d(0, 0, 0);
+        for (Point3d p : output) {
+            assertTrue(Math.abs(origin.distance(p) - radius) <= GeometryQuality.FINEST.getMaxDistance(), "on circle " + p);
+        }
+    }
+
+    @Test
+    void testCircle3DBelowTolerance() {
+        // radius smaller than the tolerance of the coarsest quality must not collapse into one point
+        GeometryQuality coarsest = GeometryQuality.values()[0];
+        for (GeometryQuality q : GeometryQuality.values()) {
+            if (q.getMaxDistance() > coarsest.getMaxDistance()) coarsest = q;
+        }
+        double diameter = coarsest.getMaxDistance();
+        Circle3DT circle = new Circle3DT();
+        circle.setCenter(UnitHelper.toPoint(new Point3d(0, 0, 0), milliMeterUnit));
+        circle.setNormal(UnitHelper.toVector(new Vector3d(0, 0, 1)));
+        circle.setDiameter(UnitHelper.toQuantity(diameter, milliMeterUnit));
+
+        List<Point3d> output = CurveGeometry.toPoints(ocx, circle, coarsest, true);
+        assertTrue(output.size() >= 4, "expect at least 3 distinct points plus the closing one: " + output);
+    }
+
+    @Test
     void testEllipse3DTToPoints() {
 
 
