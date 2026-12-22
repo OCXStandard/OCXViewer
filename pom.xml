@@ -6,7 +6,7 @@
 
     <groupId>com.prostep.openpdm</groupId>
     <artifactId>ocxviewer-parent</artifactId>
-    <version>0.6.1-SNAPSHOT</version>
+    <version>0.6.2-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>ocxviewer-parent</name>
 
@@ -39,7 +39,7 @@
         <skip-msi>true</skip-msi>
         <product.name>OCXViewer</product.name>
         <!-- jpackage/MSI require a strictly numeric version (no -SNAPSHOT); bump manually on release -->
-        <jpackage.version>0.3.0</jpackage.version>
+        <jpackage.version>0.6.2</jpackage.version>
         <jpackage.vendor>OCXViewer</jpackage.vendor>
         <!-- Stable across releases so MSI upgrades replace the previous install (do NOT change) -->
         <jpackage.upgradeUuid>e9f9b683-d5c8-42f1-9028-c995bb56b910</jpackage.upgradeUuid>
