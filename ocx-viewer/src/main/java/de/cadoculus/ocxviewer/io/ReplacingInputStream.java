@@ -18,9 +18,9 @@ package de.cadoculus.ocxviewer.io;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.Queue;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * This is based on an idea from Simon Lang published on <a href="https://stackoverflow.com/questions/41302330/given-inputstream-replace-character-and-produce-outputstream">https://stackoverflow.com/questions/41302330/given-inputstream-replace-character-and-produce-outputstream</a>.
@@ -28,106 +28,132 @@ import java.util.Queue;
  * THis is used to replace non-standard namespace declarations in OCX XML files on-the-fly during parsing, so we could use standard JAXB parsing
  * even for OCX files from a different namespace.
  * <p>
+ * The underlying stream is read in blocks and unchanged stretches are copied as a whole, as OCX files may have
+ * a size of many megabytes.
+ * </p>
+ * <p>
  * This will not use for OCX 2.7.8 files, as they have big differences in the XML structure e.g. for all coordinates.
  *
  * @author Carsten Zerbst
  */
 class ReplacingInputStream extends FilterInputStream {
 
-    private final Queue<Integer> inQueue;
-    private final Queue<Integer> outQueue;
+    private static final int BUFFER_SIZE = 64 * 1024;
+
     private final byte[] search, replacement;
+    // the not yet processed input is buffer[start, end)
+    private final byte[] buffer;
+    private int start;
+    private int end;
+    private boolean eof;
+    // position of the next replacement byte to deliver, replacement.length if no replacement is pending
+    private int replacementPos;
 
     public ReplacingInputStream(InputStream in, String search, String replacement) {
         super(in);
-
-        this.inQueue = new LinkedList<>();
-        this.outQueue = new LinkedList<>();
-
-        this.search = search.getBytes();
-        this.replacement = replacement.getBytes();
+        if (search.isEmpty()) {
+            throw new IllegalArgumentException("search string must not be empty");
+        }
+        this.search = search.getBytes(StandardCharsets.UTF_8);
+        this.replacement = replacement.getBytes(StandardCharsets.UTF_8);
+        this.buffer = new byte[Math.max(BUFFER_SIZE, 2 * this.search.length)];
+        this.replacementPos = this.replacement.length;
     }
 
-    private boolean isMatchFound() {
-        Iterator<Integer> iterator = inQueue.iterator();
+    /**
+     * Ensure that the buffer holds at least as many bytes as the search sequence, unless the input is exhausted.
+     */
+    private void fill() throws IOException {
+        if (eof || end - start >= search.length) {
+            return;
+        }
+        // keep the not yet processed bytes, they could be the begin of a match
+        System.arraycopy(buffer, start, buffer, 0, end - start);
+        end -= start;
+        start = 0;
 
-        for (byte b : search) {
-            if (!iterator.hasNext() || b != iterator.next()) {
-                return false;
+        while (!eof && end < search.length) {
+            int count = in.read(buffer, end, buffer.length - end);
+            if (count < 0) {
+                eof = true;
+            } else {
+                end += count;
             }
         }
-
-        return true;
     }
 
-    private void readAhead() throws IOException {
-        // Work up some look-ahead.
-        while (inQueue.size() < search.length) {
-            int next = super.read();
-            inQueue.offer(next);
+    private boolean isMatchAt(int pos) {
+        return buffer[pos] == search[0]
+                && Arrays.equals(buffer, pos, pos + search.length, search, 0, search.length);
+    }
 
-            if (next == -1) {
+    @Override
+    public int read(byte[] b, int off, int len) throws IOException {
+        Objects.checkFromIndexSize(off, len, b.length);
+        if (len == 0) {
+            return 0;
+        }
+
+        int written = 0;
+        while (written < len) {
+            if (replacementPos < replacement.length) {
+                int count = Math.min(len - written, replacement.length - replacementPos);
+                System.arraycopy(replacement, replacementPos, b, off + written, count);
+                replacementPos += count;
+                written += count;
+                continue;
+            }
+
+            fill();
+            if (start == end) {
                 break;
             }
+
+            // positions from this one on cannot be decided, as the buffer holds only part of a possible match
+            int undecided = eof ? end : end - search.length + 1;
+            int limit = Math.min(undecided, start + (len - written));
+            // the last position at which a complete match fits into the buffer
+            int lastCandidate = end - search.length;
+
+            int pos = start;
+            while (pos < limit && !(pos <= lastCandidate && isMatchAt(pos))) {
+                pos++;
+            }
+
+            if (pos > start) {
+                System.arraycopy(buffer, start, b, off + written, pos - start);
+                written += pos - start;
+                start = pos;
+            } else {
+                // a match at the start position
+                start += search.length;
+                replacementPos = 0;
+            }
         }
+        return written == 0 ? -1 : written;
     }
 
     @Override
     public int read() throws IOException {
-        // Next byte already determined.
-
-        while (outQueue.isEmpty()) {
-            readAhead();
-
-            if (isMatchFound()) {
-                for (byte a : search) {
-                    inQueue.remove();
-                }
-
-                for (byte b : replacement) {
-                    outQueue.offer((int) b);
-                }
-            } else {
-                outQueue.add(inQueue.remove());
-            }
-        }
-
-        return outQueue.remove();
+        byte[] single = new byte[1];
+        return read(single, 0, 1) < 0 ? -1 : single[0] & 0xff;
     }
 
     @Override
-    public int read(byte b[]) throws IOException {
-        return read(b, 0, b.length);
+    public long skip(long n) throws IOException {
+        // the skip of the underlying stream would bypass the replacement
+        byte[] skipped = new byte[(int) Math.max(0, Math.min(n, BUFFER_SIZE))];
+        return Math.max(0, read(skipped, 0, skipped.length));
     }
 
-    // copied straight from InputStream inplementation, just needed to to use `read()` from this class
     @Override
-    public int read(byte b[], int off, int len) throws IOException {
-        if (b == null) {
-            throw new NullPointerException();
-        } else if (off < 0 || len < 0 || len > b.length - off) {
-            throw new IndexOutOfBoundsException();
-        } else if (len == 0) {
-            return 0;
-        }
+    public int available() {
+        // the number of bytes after the replacement is not known without reading
+        return 0;
+    }
 
-        int c = read();
-        if (c == -1) {
-            return -1;
-        }
-        b[off] = (byte) c;
-
-        int i = 1;
-        try {
-            for (; i < len; i++) {
-                c = read();
-                if (c == -1) {
-                    break;
-                }
-                b[off + i] = (byte) c;
-            }
-        } catch (IOException ee) {
-        }
-        return i;
+    @Override
+    public boolean markSupported() {
+        return false;
     }
 }

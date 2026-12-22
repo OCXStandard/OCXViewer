@@ -282,3 +282,8 @@
 #logoPage .logo-text {
     -fx-fill: -color-fg-default;
 }
+
+/* pages slide over each other when switching, so they need an opaque background */
+#mainStackPane > .content-pane {
+    -fx-background-color: -color-base-9;
+}

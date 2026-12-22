@@ -275,3 +275,8 @@
 #logoPage .logo-text {
     -fx-fill: rgb(49, 67, 89);
 }
+
+/* pages slide over each other when switching, so they need an opaque background */
+#mainStackPane > .content-pane {
+    -fx-background-color: -color-bg-default;
+}

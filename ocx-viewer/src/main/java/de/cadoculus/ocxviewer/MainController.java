@@ -486,6 +486,8 @@ public class MainController {
 
     /**
      * This method switches the visible page in the stack pane with an animation.
+     * A page flies in from the left over the current one. When going back to a parent page, the current page
+     * instead flies out to the left and uncovers the parent page lying behind it.
      * It does not handle the path in the page stack.
      *
      * @param paneToAdd the page to add
@@ -527,7 +529,12 @@ public class MainController {
             stackPane.setClip(clipRect);
         }
 
-        paneToAdd.translateXProperty().set(-stackPane.getWidth());
+        // the parent page is already there in the background, only the page on top of it moves
+        final boolean backToParent = paneToRemove != null && isParentPage((Page) paneToAdd, (Page) paneToRemove);
+        final Node movingPane = backToParent ? paneToRemove : paneToAdd;
+        final double outside = -stackPane.getWidth();
+
+        movingPane.setTranslateX(backToParent ? 0 : outside);
         var blend = new Blend();
         var blur = new MotionBlur();
         blur.setRadius(20);
@@ -535,11 +542,15 @@ public class MainController {
         //blend.setBottomInput(blur);
         blend.setTopInput(new GaussianBlur(5));
         blend.setBottomInput(blur);
-        paneToAdd.setEffect(blend);
-        stackPane.getChildren().addAll(paneToAdd);
+        movingPane.setEffect(blend);
+        if (backToParent) {
+            stackPane.getChildren().addFirst(paneToAdd);
+        } else {
+            stackPane.getChildren().add(paneToAdd);
+        }
 
 
-        var movePane = new KeyValue(paneToAdd.translateXProperty(), 0, Interpolator.EASE_IN);
+        var movePane = new KeyValue(movingPane.translateXProperty(), backToParent ? outside : 0, Interpolator.EASE_IN);
         //var moveClip = new KeyValue(clipRect.translateXProperty(), 0, Interpolator.EASE_IN);
         //var reduceClip = new KeyValue(clipRect.widthProperty(), 0, Interpolator.EASE_IN);
         var keyFrame = new KeyFrame(Duration.millis(450), movePane);
@@ -553,8 +564,9 @@ public class MainController {
                 ((Page) paneToAdd).afterShow();
             }
             stackPane.setClip(null);
-            paneToAdd.setEffect(null);
-            paneToAdd.setTranslateX(0);
+            // pages are reused, so the moved one has to be reset
+            movingPane.setEffect(null);
+            movingPane.setTranslateX(0);
         };
         timeline.setOnFinished(evt -> {
             if (runningTransition == timeline) {
@@ -566,6 +578,18 @@ public class MainController {
         timeline.play();
 
 
+    }
+
+    /**
+     * Check whether a page is one of the parents of another page, i.e. is found further up in its breadcrumbs.
+     *
+     * @param candidate the possible parent page
+     * @param page      the page whose path is checked
+     * @return true if candidate is a parent of page
+     */
+    private static boolean isParentPage(Page candidate, Page page) {
+        // compare by identity, the equals method of sub pages compares the shown objects
+        return candidate != page && page.getBreadcrumbs().stream().anyMatch(crumb -> crumb.page() == candidate);
     }
 
     private void initializeDataViews() {
