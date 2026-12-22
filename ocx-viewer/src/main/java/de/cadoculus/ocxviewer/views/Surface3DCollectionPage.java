@@ -485,8 +485,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
             var meshView = new javafx.scene.shape.MeshView(mesh);
 
             var key = "NURBS ";
-            key += StringUtils.isNoneEmpty(nurbsSurface.getName()) ? nurbsSurface.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(nurbsSurface.getId()) ? nurbsSurface.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(nurbsSurface.getName()) ? nurbsSurface.getName() : "no name";
+            key += StringUtils.isNoneEmpty(nurbsSurface.getId()) ? ", " + nurbsSurface.getId() : ", no ID";
 
             var colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
             final PhongMaterial material = new PhongMaterial();
@@ -559,8 +559,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
 
 
             var key = "Cylinder ";
-            key += StringUtils.isNoneEmpty(cylinder.getName()) ? cylinder.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(cylinder.getId()) ? cylinder.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(cylinder.getName()) ? cylinder.getName() : "no name";
+            key += StringUtils.isNoneEmpty(cylinder.getId()) ? ", " + cylinder.getId() : ", no ID";
 
             Color colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
             if (colour == null || colour.equals(Color.BLACK)) {
@@ -599,8 +599,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
         LOG.debug("Rendering cone {} in collection", cone.getId());
         try {
             var key = "Cone ";
-            key += StringUtils.isNoneEmpty(cone.getName()) ? cone.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(cone.getId()) ? cone.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(cone.getName()) ? cone.getName() : "no name";
+            key += StringUtils.isNoneEmpty(cone.getId()) ? ", " + cone.getId() : ", no ID";
 
             Color colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
             if (colour == null || colour.equals(Color.BLACK)) {
@@ -649,8 +649,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
         LOG.debug("Rendering sphere {} in collection", sphere.getId());
         try {
             var key = "Sphere ";
-            key += StringUtils.isNoneEmpty(sphere.getName()) ? sphere.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(sphere.getId()) ? sphere.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(sphere.getName()) ? sphere.getName() : "no name";
+            key += StringUtils.isNoneEmpty(sphere.getId()) ? ", " + sphere.getId() : ", no ID";
 
             Color colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
             if (colour == null || colour.equals(Color.BLACK)) {
@@ -690,8 +690,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
                 return null;
             }
             var key = "Extruded Surface ";
-            key += StringUtils.isNoneEmpty(extrudedSurface.getName()) ? extrudedSurface.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(extrudedSurface.getId()) ? extrudedSurface.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(extrudedSurface.getName()) ? extrudedSurface.getName() : "no name";
+            key += StringUtils.isNoneEmpty(extrudedSurface.getId()) ? ", " + extrudedSurface.getId() : ", no ID";
 
             var colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
 
@@ -800,8 +800,8 @@ public class Surface3DCollectionPage extends AbstractDataViewSubPage<SurfaceColl
         try {
 
             var key = "Plane ";
-            key += StringUtils.isNoneEmpty(plane.getName()) ? plane.getId() : ", no name";
-            key += StringUtils.isNoneEmpty(plane.getId()) ? plane.getId() : ", no ID";
+            key += StringUtils.isNoneEmpty(plane.getName()) ? plane.getName() : "no name";
+            key += StringUtils.isNoneEmpty(plane.getId()) ? ", " + plane.getId() : ", no ID";
 
             var colour = ColourManager.getColour(key, ObjectType.SURFACE, TargetType.SURFACE, false);
 

@@ -84,6 +84,7 @@ public class BuilderInformationPage extends AbstractDataViewPage {
         gridPane.add(label, 0, ++row);
 
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), builderInformation, "yard", String.class);
 
@@ -93,6 +94,7 @@ public class BuilderInformationPage extends AbstractDataViewPage {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row);
         bindToBean(textField.textProperty(), builderInformation, "designer", String.class);
 
@@ -102,6 +104,7 @@ public class BuilderInformationPage extends AbstractDataViewPage {
         gridPane.add(label, 0, ++row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), builderInformation, "owner", String.class);
 
@@ -111,6 +114,7 @@ public class BuilderInformationPage extends AbstractDataViewPage {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row);
         bindToBean(textField.textProperty(), builderInformation, "yearOfBuild", Year.class);
 

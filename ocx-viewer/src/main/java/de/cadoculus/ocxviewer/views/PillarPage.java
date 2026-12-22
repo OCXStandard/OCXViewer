@@ -100,6 +100,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         label.setTooltip(new Tooltip("The pillar's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), pillar, "id", String.class);
 
@@ -107,6 +108,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         label.setTooltip(new Tooltip("The pillar's name"));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), pillar, "name", String.class);
 
@@ -114,6 +116,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         label.setTooltip(new Tooltip("The pillar's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), pillar, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, pillar.getGUIDRef());
@@ -122,6 +125,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         label.setTooltip(new Tooltip("The pillar's function type"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), pillar, "functionType", String.class);
 

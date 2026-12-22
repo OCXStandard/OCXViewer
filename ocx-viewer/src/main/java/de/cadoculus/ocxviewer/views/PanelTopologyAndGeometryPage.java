@@ -91,7 +91,6 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         if (getObject().getLimitedBy() == null) {
             LOG.info("panel {} ({}) has no limits",
                     getObject().getId(), getObject().getGUIDRef());
-            getObject().setLimitedBy(new LimitedBy());
             return;
         }
 
@@ -184,19 +183,21 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         var vbox = new VBox();
         tab.setContent(vbox);
 
-        if (getObject().getUnboundedGeometry() == null) {
+        // a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        UnboundedGeometry unboundedGeometry = getObject().getUnboundedGeometry();
+        if (unboundedGeometry == null) {
             LOG.error("panel {} ({}) has no UnboundedGeometry",
                     getObject().getId(), getObject().getGUIDRef());
 
             var warning = new atlantafx.base.controls.Message(
                     "Error",
-                    "No Unounded Geometry found in this Panel",
+                    "No Unbounded Geometry found in this Panel",
                     new FontIcon(MaterialDesignB.BOMB)
             );
             warning.getStyleClass().add(Styles.WARNING);
 
             vbox.getChildren().add(warning);
-            getObject().setUnboundedGeometry(new UnboundedGeometry());
+            unboundedGeometry = new UnboundedGeometry();
         }
 
         SurfaceT surfaceT = null;
@@ -204,8 +205,8 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         ReferenceBaseTImpl gridRefT = null;
         ReferenceBaseTImpl surfaceRefT = null;
 
-        if (getObject().getUnboundedGeometry().getSurfaces() != null) {
-            for (JAXBElement<? extends SurfaceT> surface : getObject().getUnboundedGeometry().getSurfaces()) {
+        if (unboundedGeometry.getSurfaces() != null) {
+            for (JAXBElement<? extends SurfaceT> surface : unboundedGeometry.getSurfaces()) {
                 if (surfaceT != null) {
                     LOG.error("found multiple surfaces in unbounded geometry of panel {} ({}), only one is supported",
                             getObject().getId(), getObject().getGUIDRef());
@@ -224,7 +225,7 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         }
 
         {
-            for (ReferenceBaseTImpl gridRef : UnboundedGeometryHelper.getGridRefs(getObject().getUnboundedGeometry())) {
+            for (ReferenceBaseTImpl gridRef : UnboundedGeometryHelper.getGridRefs(unboundedGeometry)) {
                 if (gridRefT != null) {
                     LOG.error("found multiple gridRefs in unbounded geometry of panel {} ({}), only one is supported",
                             getObject().getId(), getObject().getGUIDRef());
@@ -243,7 +244,7 @@ public class PanelTopologyAndGeometryPage extends AbstractDataViewSubPage<org.oc
         }
 
         {
-            for (ReferenceBaseTImpl surfaceRefT1 : UnboundedGeometryHelper.getSurfaceRefs(getObject().getUnboundedGeometry())) {
+            for (ReferenceBaseTImpl surfaceRefT1 : UnboundedGeometryHelper.getSurfaceRefs(unboundedGeometry)) {
                 if (surfaceRefT != null) {
                     LOG.error("found multiple surface refs in unbounded geometry of panel {} ({}), only one is supported",
                             getObject().getId(), getObject().getGUIDRef());

@@ -94,6 +94,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("The name of the ship assigned by the owner."));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), designation, "shipName", String.class);
 
@@ -103,6 +104,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         gridPane.add(label, 0, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), designation, "callSign", String.class);
 
@@ -118,6 +120,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         gridPane.add(label, 0, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), designation, "numberIMO", String.class);
 
@@ -128,6 +131,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         gridPane.add(label, 0, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), designation, "shipType", String.class);
 
@@ -168,6 +172,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         label.setTooltip(new Tooltip("Type definition of vessel data related to the flag state."));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), statutoryData, "portRegistration", String.class);
 
@@ -177,6 +182,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         gridPane.add(label, 0, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++, 3, 1);
         bindToBean(textField.textProperty(), statutoryData, "flagState", String.class);
 

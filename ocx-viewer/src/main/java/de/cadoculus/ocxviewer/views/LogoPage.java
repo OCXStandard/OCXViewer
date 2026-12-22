@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer.views;
 
+import de.cadoculus.ocxviewer.utils.FontHelper;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Bounds;
 import javafx.scene.Group;
@@ -285,13 +286,13 @@ public class LogoPage extends Region {
     private void layoutText(double k, double centerX, double baselineY) {
         // measure at a reference size and scale the font, so the text has the width it has in the logo
         double refSize = 100;
-        ocxText.setFont(Font.font("Open Sans", FontWeight.BOLD, refSize));
-        viewerText.setFont(Font.font("Open Sans", FontWeight.NORMAL, refSize));
+        ocxText.setFont(Font.font(FontHelper.FAMILY_SANS, FontWeight.BOLD, refSize));
+        viewerText.setFont(Font.font(FontHelper.FAMILY_SANS, FontWeight.NORMAL, refSize));
         double refWidth = ocxText.getLayoutBounds().getWidth() + viewerText.getLayoutBounds().getWidth();
         double size = refWidth > 0 ? refSize * LOGO_TEXT_WIDTH * k / refWidth : refSize;
 
-        ocxText.setFont(Font.font("Open Sans", FontWeight.BOLD, size));
-        viewerText.setFont(Font.font("Open Sans", FontWeight.NORMAL, size));
+        ocxText.setFont(Font.font(FontHelper.FAMILY_SANS, FontWeight.BOLD, size));
+        viewerText.setFont(Font.font(FontHelper.FAMILY_SANS, FontWeight.NORMAL, size));
 
         double left = centerX + (LOGO_TEXT_LEFT - LOGO_CENTER_X) * k;
         Bounds ocxBounds = ocxText.getLayoutBounds();

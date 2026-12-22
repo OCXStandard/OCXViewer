@@ -88,6 +88,7 @@ public class SurfaceCollectionPage extends AbstractDataViewSubPage<SurfaceCollec
         label.setTooltip(new Tooltip("The surface collection's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), collection, "id", String.class);
 
@@ -96,6 +97,7 @@ public class SurfaceCollectionPage extends AbstractDataViewSubPage<SurfaceCollec
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), collection, "name", String.class);
 
@@ -104,6 +106,7 @@ public class SurfaceCollectionPage extends AbstractDataViewSubPage<SurfaceCollec
         label.setTooltip(new Tooltip("The surface collections's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), collection, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, collection.getGUIDRef());

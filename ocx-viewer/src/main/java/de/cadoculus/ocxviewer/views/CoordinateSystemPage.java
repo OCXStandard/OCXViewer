@@ -95,6 +95,7 @@ public class CoordinateSystemPage extends AbstractDataViewSubPage<org.ocx_schema
         label.setTooltip(new Tooltip("The coordinate systems's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), coosys, "id", String.class);
 
@@ -103,6 +104,7 @@ public class CoordinateSystemPage extends AbstractDataViewSubPage<org.ocx_schema
         gridPane.add(label, 0, row);
 
         textField = new TextField(coosys.getGUIDRef());
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
 
         if (StringUtils.isNoneEmpty(coosys.getDescription())) {
@@ -111,6 +113,7 @@ public class CoordinateSystemPage extends AbstractDataViewSubPage<org.ocx_schema
             gridPane.add(label, 0, row);
 
             textField = new TextField(coosys.getDescription());
+            textField.setEditable(false);
             gridPane.add(textField, 1, row++, 3, 1);
         }
 

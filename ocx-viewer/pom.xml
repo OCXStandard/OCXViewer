@@ -62,7 +62,7 @@
         <dependency>
             <groupId>commons-cli</groupId>
             <artifactId>commons-cli</artifactId>
-            <version>1.4</version>
+            <version>1.11.0</version>
         </dependency>
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
@@ -394,9 +394,9 @@
                 this is used at runtime by the BuildInformation class
             -->
             <plugin>
-                <groupId>pl.project13.maven</groupId>
-                <artifactId>git-commit-id-plugin</artifactId>
-                <version>2.2.4</version>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <version>10.1.1</version>
                 <executions>
                     <execution>
                         <id>get-the-git-infos</id>
@@ -406,16 +406,22 @@
                     </execution>
                 </executions>
                 <configuration>
-                    <dotGitDirectory>${project.basedir}/../.git</dotGitDirectory>
+                    <!-- no dotGitDirectory: the plugin searches upward and follows worktree/submodule .git files -->
                     <prefix>git</prefix>
                     <verbose>false</verbose>
+                    <!-- call the git executable: the bundled JGit reads HEAD of the main checkout inside a git worktree -->
+                    <useNativeGit>true</useNativeGit>
+                    <!-- keep the property names BuildVersion reads: git.branch, git.commit.id -->
+                    <commitIdGenerationMode>flat</commitIdGenerationMode>
                     <generateGitPropertiesFile>true</generateGitPropertiesFile>
-                    <generateGitPropertiesFilename>target/classes/de/cadoculus/ocxviewer/git.properties
-                    </generateGitPropertiesFilename>
+                    <generateGitPropertiesFilename>${project.build.outputDirectory}/de/cadoculus/ocxviewer/git.properties</generateGitPropertiesFilename>
                     <format>properties</format>
+                    <!-- e.g. building from a source zip without .git: BuildVersion falls back to UNKNOWN -->
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
                     <gitDescribe>
                         <skip>false</skip>
-                        <always>false</always>
+                        <!-- no annotated tags in the repo: fall back to the abbreviated commit id -->
+                        <always>true</always>
                         <dirty>-dirty</dirty>
                     </gitDescribe>
                 </configuration>

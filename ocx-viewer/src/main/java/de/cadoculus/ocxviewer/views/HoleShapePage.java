@@ -96,7 +96,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         row1.setVgrow(Priority.SOMETIMES);
 
         RowConstraints row2 = new RowConstraints();
-        row1.setVgrow(Priority.NEVER);
+        row2.setVgrow(Priority.NEVER);
 
         RowConstraints row3 = new RowConstraints();
         row3.setFillHeight(true);
@@ -885,7 +885,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         for (int i = 0; i < pointsWiggly.size(); i++) {
             var p = pointsWiggly.get(i);
             if (i == 0) {
-                gc.moveTo(p.getX(), p.getX());
+                gc.moveTo(p.getX(), p.getY());
                 continue;
             }
             gc.lineTo(p.getX(), p.getY());

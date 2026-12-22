@@ -74,6 +74,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         label.setTooltip(new Tooltip("The plate's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), plate, "id", String.class);
 
@@ -82,6 +83,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), plate, "name", String.class);
 
@@ -90,6 +92,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         label.setTooltip(new Tooltip("The plate's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), plate, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, plate.getGUIDRef());
@@ -110,6 +113,9 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
 
 
+        // a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        final org.ocx_schema.v3x.PlateMaterial plateMaterial = plate.getPlateMaterial() != null
+                ? plate.getPlateMaterial() : new org.ocx_schema.v3x.PlateMaterial();
         if (plate.getPlateMaterial() == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
@@ -121,17 +127,14 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
             var warningIcon = new FontIcon(MaterialDesignA.ALERT);
             warningIcon.getStyleClass().add(Styles.WARNING);
 
-            gridPane.add(warning, 0, ++row, 4, 1);
-
-            // we add a dummy objects to prevent null pointer exceptions
-            plate.setPlateMaterial(new org.ocx_schema.v3x.PlateMaterial());
+            gridPane.add(warning, 0, row++, 4, 1);
 
         }
 
         label = new Label("Thickness");
         label.setTooltip(new Tooltip("The plate's thickness"));
         gridPane.add(label, 0, row);
-        var group1 = createAndBind(plate.getPlateMaterial().getThickness(), true);
+        var group1 = createAndBind(plateMaterial.getThickness(), true);
         gridPane.add(group1, 1, row);
 
 
@@ -146,12 +149,12 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
             label = new Label("Renewal Thickness");
             label.setTooltip(new Tooltip("The thickness at which the plate must be renewed"));
             gridPane.add(label, 0, row);
-            gridPane.add(createAndBind(plate.getPlateMaterial().getRenewalThickness(), false), 1, row);
+            gridPane.add(createAndBind(plateMaterial.getRenewalThickness(), false), 1, row);
 
             label = new Label("Voluntary Thickness Addition");
             label.setTooltip(new Tooltip("Thickness voluntarily added by the owner or builder as extra margin against corrosion wastage, beyond what is required by the applicable rules"));
             gridPane.add(label, 2, row);
-            gridPane.add(createAndBind(plate.getPlateMaterial().getVoluntaryThicknessAddition(), false), 3, row++);
+            gridPane.add(createAndBind(plateMaterial.getVoluntaryThicknessAddition(), false), 3, row++);
         }
 
         // the point on surface was added with 3.2.0
@@ -167,23 +170,23 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         label.setTooltip(new Tooltip("The plate's material"));
         gridPane.add(label, 0, row);
 
-        if (plate.getPlateMaterial().getReferenced() != null) {
-            var link = new Hyperlink("Material  «" + plate.getPlateMaterial().getReferenced().getId() + "»");
+        if (plateMaterial.getReferenced() != null) {
+            var link = new Hyperlink("Material  «" + plateMaterial.getReferenced().getId() + "»");
             link.setTooltip(new Tooltip("Goto Material"));
             gridPane.add(link, 1, row++);
             link.setOnAction(e -> {
                 var robert = new ArrayList<BreadcrumbRecord>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(plate.getPlateMaterial().getReferenced().getId(), MaterialPage.class, null, plate.getPlateMaterial().getReferenced()));
+                robert.add(new BreadcrumbRecord(plateMaterial.getReferenced().getId(), MaterialPage.class, null, plateMaterial.getReferenced()));
 
                 var event = new SelectionEvent(robert);
                 DefaultEventBus.getInstance().publish(event);
             });
-        } else if (plate.getPlateMaterial().getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + plate.getPlateMaterial().getLocalRef() + " to Material.");
+        } else if (plateMaterial.getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + plateMaterial.getLocalRef() + " to Material.");
             naLabel.getStyleClass().add(Styles.WARNING);
             gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(plate.getPlateMaterial().getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + plate.getPlateMaterial().getGUIDRef() + " to Material.");
+        } else if (StringUtils.isNoneEmpty(plateMaterial.getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + plateMaterial.getGUIDRef() + " to Material.");
             naLabel.getStyleClass().add(Styles.WARNING);
             gridPane.add(naLabel, 1, row++);
         } else {

@@ -78,6 +78,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         label.setTooltip(new Tooltip("The stiffener's Id"));
         gridPane.add(label, 0, row);
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), stiffener, "id", String.class);
 
@@ -86,6 +87,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), stiffener, "name", String.class);
 
@@ -94,6 +96,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         label.setTooltip(new Tooltip("The stiffener's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), stiffener, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, stiffener.getGUIDRef());
@@ -103,6 +106,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         label.setTooltip(new Tooltip("The stiffener's function type"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), stiffener, "functionType", String.class);
 
@@ -113,6 +117,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
             label.setTooltip(new Tooltip("The rule used to orient the stiffener's cross section"));
             gridPane.add(label, 0, row);
             textField = new TextField();
+            textField.setEditable(false);
             gridPane.add(textField, 1, row++);
             bindToBean(textField.textProperty(), stiffener, "orientationRule", String.class);
         }
@@ -131,7 +136,8 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         GridPane.setHalignment(titelLabel, HPos.LEFT);
         GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
 
-        // MaterialRef
+        // MaterialRef, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        final MaterialRefT materialRef = stiffener.getMaterialRef() != null ? stiffener.getMaterialRef() : new MaterialRefT();
         if (stiffener.getMaterialRef() == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
@@ -143,38 +149,41 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
             var warningIcon = new FontIcon(MaterialDesignA.ALERT);
             warningIcon.getStyleClass().add(Styles.WARNING);
 
-            gridPane.add(warning, 0, ++row, 4, 1);
-
-            // we add a dummy objects to prevent null pointer exceptions
-            stiffener.setMaterialRef(new MaterialRefT());
+            gridPane.add(warning, 0, row++, 4, 1);
         }
 
         label = new Label("Material Quality");
         label.setTooltip(new Tooltip("The stiffener's material"));
         gridPane.add(label, 0, row);
 
-        if (stiffener.getMaterialRef().getReferenced() != null) {
-            var link = new Hyperlink("Material  «" + stiffener.getMaterialRef().getReferenced().getId() + "»");
+        if (materialRef.getReferenced() != null) {
+            var link = new Hyperlink("Material  «" + materialRef.getReferenced().getId() + "»");
             link.setTooltip(new Tooltip("Goto Material"));
             gridPane.add(link, 1, row++);
             link.setOnAction(e -> {
                 var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(stiffener.getMaterialRef().getReferenced().getId(), MaterialPage.class, null, stiffener.getMaterialRef().getReferenced()));
+                robert.add(new BreadcrumbRecord(materialRef.getReferenced().getId(), MaterialPage.class, null, materialRef.getReferenced()));
 
                 var event = new SelectionEvent(robert);
                 DefaultEventBus.getInstance().publish(event);
             });
-        } else if (stiffener.getMaterialRef().getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + stiffener.getMaterialRef().getLocalRef() + " to Material.");
+        } else if (materialRef.getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + materialRef.getLocalRef() + " to Material.");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(stiffener.getMaterialRef().getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + stiffener.getMaterialRef().getGUIDRef() + " to Material.");
+        } else if (StringUtils.isNoneEmpty(materialRef.getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + materialRef.getGUIDRef() + " to Material.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else {
+            // no reference given at all, keep the row so the next field does not overlap
+            var naLabel = new Label("no reference given");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
         }
 
-        // BarSection
+        // BarSection, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        final SectionRef sectionRef = stiffener.getSectionRef() != null ? stiffener.getSectionRef() : new SectionRef();
         if (stiffener.getSectionRef() == null) {
             var warning = new atlantafx.base.controls.Message(
                     "Warning",
@@ -186,32 +195,34 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
             var warningIcon = new FontIcon(MaterialDesignA.ALERT);
             warningIcon.getStyleClass().add(Styles.WARNING);
 
-            gridPane.add(warning, 0, ++row, 4, 1);
-
-            // we add a dummy objects to prevent null pointer exceptions
-            stiffener.setSectionRef(new SectionRef());
+            gridPane.add(warning, 0, row++, 4, 1);
         }
 
         titelLabel = new Label("Cross Section");
         gridPane.add(titelLabel, 0, row);
 
-        if (stiffener.getSectionRef().getReferenced() != null) {
-            var link = new Hyperlink("Cross section  «" + stiffener.getSectionRef().getReferenced().getId() + "»");
+        if (sectionRef.getReferenced() != null) {
+            var link = new Hyperlink("Cross section  «" + sectionRef.getReferenced().getId() + "»");
             link.setTooltip(new Tooltip("Goto cross section"));
             gridPane.add(link, 1, row++);
             link.setOnAction(e -> {
                 var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(stiffener.getSectionRef().getReferenced().getId(), BarSectionPage.class, null, stiffener.getSectionRef().getReferenced()));
+                robert.add(new BreadcrumbRecord(sectionRef.getReferenced().getId(), BarSectionPage.class, null, sectionRef.getReferenced()));
 
                 var event = new SelectionEvent(robert);
                 DefaultEventBus.getInstance().publish(event);
             });
-        } else if (stiffener.getSectionRef().getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + stiffener.getSectionRef().getLocalRef() + " to cross section.");
+        } else if (sectionRef.getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + sectionRef.getLocalRef() + " to cross section.");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(stiffener.getSectionRef().getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + stiffener.getSectionRef().getGUIDRef() + " to cross section.");
+        } else if (StringUtils.isNoneEmpty(sectionRef.getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + sectionRef.getGUIDRef() + " to cross section.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else {
+            // no reference given at all, keep the row so the next field does not overlap
+            var naLabel = new Label("no reference given");
             naLabel.getStyleClass().add(Styles.TEXT_MUTED);
             gridPane.add(naLabel, 1, row++);
         }
@@ -221,14 +232,14 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         label.setTooltip(new Tooltip("The stiffener's offset in horizontal direction"));
         gridPane.add(label, 0, row);
 
-        var offU = createOrRebind(null, stiffener.getSectionRef().getOffsetU(), false);
+        var offU = createOrRebind(null, sectionRef.getOffsetU(), false);
         gridPane.add(offU, 1, row);
 
         label = new Label("Offset V");
         label.setTooltip(new Tooltip("The stiffener's offset in vertical direction"));
         gridPane.add(label, 2, row);
 
-        var offV = createOrRebind(null, stiffener.getSectionRef().getOffsetV(), false);
+        var offV = createOrRebind(null, sectionRef.getOffsetV(), false);
         gridPane.add(offV, 3, row++);
 
         // renewal thickness and voluntary thickness addition were added with 3.2.0
@@ -236,30 +247,30 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
             label = new Label("Flange Renewal Thickness");
             label.setTooltip(new Tooltip("The flange thickness at which the stiffener must be renewed"));
             gridPane.add(label, 0, row);
-            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getFlangeRenewalThickness(), false), 1, row);
+            gridPane.add(createOrRebind(null, sectionRef.getFlangeRenewalThickness(), false), 1, row);
 
             label = new Label("Web Renewal Thickness");
             label.setTooltip(new Tooltip("The web thickness at which the stiffener must be renewed"));
             gridPane.add(label, 2, row);
-            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getWebRenewalThickness(), false), 3, row++);
+            gridPane.add(createOrRebind(null, sectionRef.getWebRenewalThickness(), false), 3, row++);
         }
         if (isInSchema(SectionRefT.class, "voluntaryFlangeThicknessAddition")) {
             label = new Label("Voluntary Flange Addition");
             label.setTooltip(new Tooltip("The flange thickness voluntarily added by the owner or builder as margin against corrosion"));
             gridPane.add(label, 0, row);
-            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getVoluntaryFlangeThicknessAddition(), false), 1, row);
+            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryFlangeThicknessAddition(), false), 1, row);
 
             label = new Label("Voluntary Web Addition");
             label.setTooltip(new Tooltip("The web thickness voluntarily added by the owner or builder as margin against corrosion"));
             gridPane.add(label, 2, row);
-            gridPane.add(createOrRebind(null, stiffener.getSectionRef().getVoluntaryWebThicknessAddition(), false), 3, row++);
+            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryWebThicknessAddition(), false), 3, row++);
         }
 
 
         //
         // Positioning
         //
-        if (stiffener.getMaterialRef() != null ||
+        if (stiffener.getOffset() != null ||
                 (stiffener.getInclinations() != null && !stiffener.getInclinations().isEmpty())) {
             titelLabel = new Label("Positioning");
             titelLabel.getStyleClass().add(Styles.TITLE_4);
@@ -345,7 +356,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
             gridPane.add(link, 3, row);
             link.setOnAction(e -> {
                 var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(stiffener.getEndCutEnd1().getId(), EndcutPage.class, null, stiffener.getEndCutEnd2()));
+                robert.add(new BreadcrumbRecord(stiffener.getEndCutEnd2().getId(), EndcutPage.class, null, stiffener.getEndCutEnd2()));
 
                 var event = new SelectionEvent(robert);
                 DefaultEventBus.getInstance().publish(event);

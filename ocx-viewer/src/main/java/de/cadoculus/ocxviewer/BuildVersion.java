@@ -100,8 +100,8 @@ public class BuildVersion {
         try {
             Properties props = new Properties();
             props.load(BuildVersion.class.getResourceAsStream(PROPS2_FILE));
-            gitBranch = props.getProperty("git.branch");
-            gitCommitID = props.getProperty("git.commit.id");
+            gitBranch = props.getProperty("git.branch", "UNKNOWN");
+            gitCommitID = props.getProperty("git.commit.id", "UNKNOWN");
 
         } catch (Exception exp) {
             System.err.println("failed to load git.properties");

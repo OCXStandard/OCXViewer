@@ -54,6 +54,7 @@ public class RefPlanePage extends AbstractDataViewSubPage<RefPlaneT> {
         gridPane.add(label, 0, row);
 
         var textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row);
         bindToBean(textField.textProperty(), refPlaneT, "id", String.class);
 
@@ -62,6 +63,7 @@ public class RefPlanePage extends AbstractDataViewSubPage<RefPlaneT> {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 3, row++);
         bindToBean(textField.textProperty(), refPlaneT, "name", String.class);
 
@@ -70,6 +72,7 @@ public class RefPlanePage extends AbstractDataViewSubPage<RefPlaneT> {
         label.setTooltip(new Tooltip("The refPlaneT's GUID"));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         bindToBean(textField.textProperty(), refPlaneT, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, refPlaneT.getGUIDRef());

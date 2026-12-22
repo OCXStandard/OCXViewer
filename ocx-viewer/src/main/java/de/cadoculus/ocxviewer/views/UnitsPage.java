@@ -115,6 +115,11 @@ public class UnitsPage extends AbstractDataViewPage {
     public UnitsPage() {
         super(NAME);
 
+        // the fields show data only
+        for (TextField field : new TextField[]{unitId, unitSymbols, rootUnits, unitDimensions}) {
+            field.setEditable(false);
+        }
+
         createTitle("Information about the used unitRecords.");
 
         ScrollPane scrollPane = new ScrollPane();

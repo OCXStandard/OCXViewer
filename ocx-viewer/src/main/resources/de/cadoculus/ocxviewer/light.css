@@ -1,3 +1,26 @@
+/* ---------------------------------------------------------------------------
+ * Typography
+ * The IBM Plex fonts are bundled and loaded at start up (see FontHelper).
+ * JavaFX registers them under their legacy family names, which contain the
+ * weight for the non-regular variants ("Medm" = Medium).
+ * ------------------------------------------------------------------------- */
+
+/* default font for normal text, labels, text fields, tooltips: IBM Plex Sans Regular 400 */
+.root {
+    -fx-font-family: "IBM Plex Sans";
+}
+.text-input,
+.tooltip {
+    -fx-font-family: "IBM Plex Sans";
+    -fx-font-weight: normal;
+}
+
+/* headers: IBM Plex Serif Medium 500 */
+.title-1, .title-2, .title-3, .title-4 {
+    -fx-font-family: "IBM Plex Serif Medm";
+    -fx-font-weight: normal;
+}
+
 /* define some extrac colours */
 .root {
     -color-warning-6-alpha70: rgba(166, 108, 90, 0.7);
@@ -106,18 +129,35 @@
     -fx-padding: 10px 12px 10px 12px;
 }
 
+/* Text fields
+ * Write enabled fields (e.g. filters, preferences) get a lighter background and a thicker border.
+ * Read only fields (the data from the OCX file) keep the plain look; their padding is one pixel
+ * larger to compensate the thinner border, so both have the same size. */
 .text-field {
-
-    -fx-padding: 5px;
-    -fx-background-color: -color-base-1;
+    -fx-padding: 4px;
+    -fx-background-color: -color-bg-default;
     -fx-background-radius: 3px;
-    -fx-spacing: 1px;
     -fx-border-radius: 3px;
-    -fx-border-width: 1px;
+    -fx-border-width: 2px;
     -fx-border-color: -color-border-default;
 }
 .text-field:focused {
+    -fx-border-color: -color-accent-emphasis;
+}
+.text-field:readonly {
+    -fx-padding: 5px;
+    -fx-background-color: -color-base-1;
+    -fx-border-width: 1px;
+    -fx-border-color: -color-border-default;
+}
+.text-field:readonly:focused {
     -fx-background-color: #efefef;
+}
+
+/* clearly visible selection in text fields and text areas, the text stays dark for contrast */
+.text-input {
+    -fx-highlight-fill: -color-accent-2;
+    -fx-highlight-text-fill: -color-fg-default;
 }
 
 .check-menu-item.supressDefaultCheckbox > .left-container {
@@ -206,11 +246,13 @@
     -fx-border-color: -color-border-default;
 }
 
-.quantity-input-value {
+.quantity-input-value,
+.quantity-input-value:readonly {
     -fx-background-color: rgba(255, 255, 255, 0.0);
     -fx-border-width: 0px;
 }
-.quantity-input-unit {
+.quantity-input-unit,
+.quantity-input-unit:readonly {
     -fx-background-color: rgba(255, 255, 255, 0.0);
     -fx-border-width: 0px;
 }

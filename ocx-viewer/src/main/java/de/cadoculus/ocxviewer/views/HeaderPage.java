@@ -73,6 +73,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         gridPane.add(hbox, 1, row++, 3, 1);
 
         var textField = new TextField();
+        textField.setEditable(false);
         textField.setText(WorkingContext.getInstance().getOCXFile().getName());
         hbox.getChildren().add(textField);
         HBox.setHgrow(textField, Priority.ALWAYS);
@@ -89,6 +90,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label = new Label("File Size ");
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         gridPane.add(textField, 1, row++);
         textField.setText(readableFileSize(WorkingContext.getInstance().getOCXFile().length()));
 
@@ -102,6 +104,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label.setTooltip(new Tooltip("The OCX Schema version referenced in the XML header."));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         textField.setText(WorkingContext.getInstance().getTargetNamespace());
         gridPane.add(textField, 1, row++, 3, 1);
 
@@ -128,6 +131,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label.setTooltip(new Tooltip("Name of the XML instance."));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "author", String.class);
         gridPane.add(textField, 1, row);
 
@@ -136,6 +140,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label.setTooltip(new Tooltip("Name of originating organization."));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "organization", String.class);
         gridPane.add(textField, 3, row++);
 
@@ -144,6 +149,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label.setTooltip(new Tooltip("Time stamp of the instance."));
         gridPane.add(label, 2, row);
         textField = new TextField();
+        textField.setEditable(false);
 
         LOG.debug("timestamp {}", WorkingContext.getInstance().getOcx().getHeader().getTimeStamp());
 
@@ -161,6 +167,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         label.setTooltip(new Tooltip("Name of originating system or application."));
         gridPane.add(label, 0, row);
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "originatingSystem", String.class);
         gridPane.add(textField, 1, row);
 
@@ -170,6 +177,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         gridPane.add(label, 2, row);
 
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "applicationVersion", String.class);
         gridPane.add(textField, 3, row++);
 
@@ -181,6 +189,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         GridPane.setHalignment(label, HPos.LEFT);
 
         textField = new TextField();
+        textField.setEditable(false);
         bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "documentation", String.class);
         gridPane.add(textField, 1, row, 3, 1);
 
