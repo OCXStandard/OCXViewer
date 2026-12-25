@@ -19,14 +19,11 @@ import atlantafx.base.controls.Breadcrumbs;
 import atlantafx.base.theme.Styles;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
-import javafx.geometry.HPos;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 import org.ocx_schema.v3x.ExternalGeometryRef;
@@ -61,17 +58,15 @@ public abstract class AbstractDataViewSubPage<T extends org.ocx_schema.v3x.IdBas
     }
 
     /**
-     * Add the section title "Custom Properties" (styled like the other section titles) followed by a button
-     * with a table icon in the same row, which opens the custom properties table of the object.
-     * Title and button span two columns of the grid.
+     * Add the custom properties like a normal attribute: a label and, in the next column, a button with a table
+     * icon which opens the custom properties table of the object.
      *
      * @param grid   the grid
      * @param row    the row to use
-     * @param column the first column
+     * @param column the column of the label, the button takes the one after it
      */
     protected void addCustomProperties(GridPane grid, int row, int column) {
         var label = new Label("Custom Properties");
-        label.getStyleClass().add(Styles.TITLE_4);
 
         var button = new Button(null, new FontIcon(MaterialDesignT.TABLE));
         button.setTooltip(new Tooltip("View Custom Properties"));
@@ -82,10 +77,8 @@ public abstract class AbstractDataViewSubPage<T extends org.ocx_schema.v3x.IdBas
             DefaultEventBus.getInstance().publish(new SelectionEvent(robert));
         });
 
-        var box = new HBox(10, label, button);
-        box.setAlignment(Pos.CENTER_LEFT);
-        grid.add(box, column, row, 2, 1);
-        GridPane.setHalignment(box, HPos.LEFT);
+        grid.add(label, column, row);
+        grid.add(button, column + 1, row);
     }
 
     /**

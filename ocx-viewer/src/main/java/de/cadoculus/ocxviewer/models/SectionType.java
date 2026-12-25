@@ -39,7 +39,7 @@ public enum SectionType {
     HALF_ROUND_BAR("Half Round Bar"),
     HEXAGON_BAR("Hexagon Bar"),
     TUBE("Tube"),
-    USER_DEFINED_BAR_SECTION("User Defined Bar Sectrion"),
+    USER_DEFINED_BAR_SECTION("User Defined Bar Section"),
     UNKNOWN("Unknown");
     private String name;
 

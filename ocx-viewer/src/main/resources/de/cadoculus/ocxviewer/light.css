@@ -280,3 +280,21 @@
 #mainStackPane > .content-pane {
     -fx-background-color: -color-bg-default;
 }
+
+/* the title of the MCP menu while the server is running, it also gets a pulsing glow */
+.mcp-menu-title.running,
+.mcp-menu-title.running .ikonli-font-icon {
+    -fx-text-fill: #1e7e45;
+    -fx-icon-color: #1e7e45;
+}
+
+/* the status line of the Claude page */
+.claude-status.error {
+    -fx-text-fill: #b00020;
+    -fx-font-weight: bold;
+}
+
+.terminal-view {
+    -fx-border-color: -color-border-default;
+    -fx-padding: 2px;
+}

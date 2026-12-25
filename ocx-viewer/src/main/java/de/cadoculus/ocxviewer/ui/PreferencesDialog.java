@@ -15,6 +15,7 @@ limitations under the License.
 */
 package de.cadoculus.ocxviewer.ui;
 
+import de.cadoculus.ocxviewer.models.ClaudePreferences;
 import de.cadoculus.ocxviewer.models.NavigatorPreferences;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -25,6 +26,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TextField;
 import javafx.stage.Modality;
 import javafx.stage.Window;
 
@@ -46,15 +48,23 @@ public class PreferencesDialog extends Dialog<ButtonType> {
     private Spinner<Integer> cubeSizeSpinner;
     @FXML
     private CheckBox animatedCheck;
+    private final ClaudePreferences claudePreferences;
+    @FXML
+    private TextField claudeFolderField;
+    @FXML
+    private TextField claudeProgramField;
 
     /**
      * Create the dialog showing the values currently in effect.
      *
      * @param owner                the window the dialog is modal to, may be null
      * @param navigatorPreferences the navigator settings to edit
+     * @param claudePreferences    the settings of the embedded Claude to edit
      */
-    public PreferencesDialog(Window owner, NavigatorPreferences navigatorPreferences) {
+    public PreferencesDialog(Window owner, NavigatorPreferences navigatorPreferences,
+                             ClaudePreferences claudePreferences) {
         this.navigatorPreferences = navigatorPreferences;
+        this.claudePreferences = claudePreferences;
         if (owner != null) {
             initOwner(owner);
         }
@@ -72,6 +82,8 @@ public class PreferencesDialog extends Dialog<ButtonType> {
                 navigatorPreferences.getCubeSize(), 5));
 
         animatedCheck.setSelected(navigatorPreferences.isAnimated());
+        claudeFolderField.setText(claudePreferences.getProjectFolder().toString());
+        claudeProgramField.setText(claudePreferences.getProgram());
 
         getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
@@ -105,5 +117,6 @@ public class PreferencesDialog extends Dialog<ButtonType> {
         navigatorPreferences.update(positionCombo.getValue(),
                 size != null ? size : NavigatorPreferences.DEFAULT_CUBE_SIZE,
                 animatedCheck.isSelected());
+        claudePreferences.update(claudeFolderField.getText(), claudeProgramField.getText());
     }
 }

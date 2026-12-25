@@ -90,12 +90,12 @@ public class SeamPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Seam> {
         gridPane.add(label, 0, row);
         textField = new TextField();
         textField.setEditable(false);
-        gridPane.add(textField, 1, row++);
+        gridPane.add(textField, 1, row);
+        addCustomProperties(gridPane, row, 2);
+        row++;
         bindToBean(textField.textProperty(), getObject(), "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, getObject().getGUIDRef());
 
-
-        addCustomProperties(gridPane, row++, 0);
 
 
     }

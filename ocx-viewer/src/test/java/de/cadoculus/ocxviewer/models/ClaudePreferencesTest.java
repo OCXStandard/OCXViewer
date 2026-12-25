@@ -1,0 +1,48 @@
+/*
+ * Copyright 2026 Carsten Zerbst
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package de.cadoculus.ocxviewer.models;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.prefs.Preferences;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** The settings of the embedded Claude are stored; empty values mean the defaults. */
+class ClaudePreferencesTest {
+
+    @Test
+    void storesFolderAndProgram() throws Exception {
+        var node = Preferences.userRoot().node("ocxviewer-test-claudePreferences-" + System.nanoTime());
+        try {
+            var preferences = new ClaudePreferences(node);
+            assertEquals(ClaudePreferences.defaultProjectFolder(), preferences.getProjectFolder());
+            assertEquals("", preferences.getProgram());
+
+            var folder = Path.of("some", "folder").toAbsolutePath();
+            preferences.update(folder.toString(), " /opt/claude ");
+            assertEquals(folder, new ClaudePreferences(node).getProjectFolder());
+            assertEquals("/opt/claude", new ClaudePreferences(node).getProgram());
+
+            preferences.update("", "");
+            assertEquals(ClaudePreferences.defaultProjectFolder(), preferences.getProjectFolder());
+            assertEquals("", preferences.getProgram());
+        } finally {
+            node.removeNode();
+        }
+    }
+}

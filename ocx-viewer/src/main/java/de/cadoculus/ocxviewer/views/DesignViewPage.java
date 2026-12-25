@@ -102,6 +102,7 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
         textField.setEditable(false);
         bindToBean(textField.textProperty(), designView, "description", String.class);
         gridPane.add(textField, 1, row++, 3, 1);
+        addCustomProperties(gridPane, row++, 0);
 
 
         label = new Label("Vessel Reference");
@@ -109,7 +110,6 @@ public class DesignViewPage extends AbstractDataViewSubPage<DesignView> {
         gridPane.add(label, 0, row, 2, 1);
         GridPane.setHalignment(label, HPos.LEFT);
 
-        addCustomProperties(gridPane, row, 2);
         row++;
 
         if ( designView.getVesselRef() != null && designView.getVesselRef().getReferenced() != null) {

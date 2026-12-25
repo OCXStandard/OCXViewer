@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer.views;
 
+import javafx.beans.property.SimpleObjectProperty;
 import atlantafx.base.controls.Breadcrumbs;
 import atlantafx.base.layout.InputGroup;
 import atlantafx.base.theme.Styles;
@@ -66,6 +67,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The base class for data views
@@ -373,6 +375,20 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
      */
     public static <E, F>
     Callback<TableColumn<E, F>, TableCell<E, F>> createHyperlinkCellfactory(Consumer<F> selectFunction) {
+        return createHyperlinkCellfactory(selectFunction, null);
+    }
+
+    /**
+     * As {@link #createHyperlinkCellfactory(Consumer)}, but with an own text for the hyperlink.
+     *
+     * @param selectFunction the function to call with the value when the hyperlink is clicked
+     * @param textFunction   gives the text of the hyperlink, null to use the ID of the value
+     * @param <E>            the type of the table items and table column
+     * @return the cell factory
+     */
+    public static <E, F>
+    Callback<TableColumn<E, F>, TableCell<E, F>> createHyperlinkCellfactory(Consumer<F> selectFunction,
+                                                                            Function<F, String> textFunction) {
 
         return new Callback<>() {
 
@@ -405,7 +421,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
                         } else if (value != null) {
                             label = value.toString();
                         }
-                        Hyperlink link = new Hyperlink(label);
+                        Hyperlink link = new Hyperlink(textFunction != null ? textFunction.apply(value) : label);
                         link.setStyle("-fx-padding: 10px");
                         link.setOnAction(new EventHandler<>() {
                             @Override
@@ -1186,6 +1202,59 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     }
 
     /**
+     * @return the name of the material, its ID if it has no name, "unresolved" if there is no material
+     */
+    static String materialName(IdBaseT material) {
+        if (material == null) {
+            return "unresolved";
+        }
+        if (material instanceof NamedEntityT named && named.getName() != null && !named.getName().isBlank()) {
+            return named.getName();
+        }
+        return material.getId();
+    }
+
+    /**
+     * @return the target of a reference, null if there is no reference or it is not resolved
+     */
+    static IdBaseT referencedMaterial(ReferenceBaseTImpl ref) {
+        if (ref == null) {
+            return null;
+        }
+        return ref.getLocalRef() instanceof IdBaseT idBaseT ? idBaseT : ref.getReferenced();
+    }
+
+    /**
+     * Create the Material column of a table: the name of the material, linked to its page.
+     *
+     * @param material     gives the material reference of a table row, the reference may be null
+     * @param rowPageClass the page of a table row, used in the breadcrumbs
+     * @param <T>          the type of the table rows
+     * @return the column
+     */
+    protected <T extends IdBaseT> TableColumn<T, Pair<T, IdBaseT>> createMaterialColumn(
+            Function<T, ReferenceBaseTImpl> material, Class<? extends AbstractDataViewPage> rowPageClass) {
+
+        var column = new TableColumn<T, Pair<T, IdBaseT>>("Material");
+        column.setCellValueFactory(cell -> new SimpleObjectProperty<>(
+                new Pair<>(cell.getValue(), referencedMaterial(material.apply(cell.getValue())))));
+        column.setCellFactory(createHyperlinkCellfactory(selected -> {
+            var row = selected.getKey();
+            var target = selected.getValue();
+            if (target == null) {
+                LOG.warn("the material reference of {} is not resolved", row.getId());
+                return;
+            }
+            var breadcrumbs = new ArrayList<>(getBreadcrumbs());
+            breadcrumbs.add(new BreadcrumbRecord(row.getId(), rowPageClass, null, row));
+            breadcrumbs.add(new BreadcrumbRecord(target.getId(), MaterialPage.class, null, target));
+            DefaultEventBus.getInstance().publish(new SelectionEvent(breadcrumbs));
+        }, selected -> materialName(selected.getValue())));
+        column.setComparator(Comparator.comparing(selected -> materialName(selected.getValue())));
+        return column;
+    }
+
+    /**
      * Create a node showing the target of a reference: a link to the page of the referenced object, a label if
      * there is no page for it or a warning if the reference could not be resolved.
      *
@@ -1206,10 +1275,11 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             return naLabel;
         }
         var breadcrumbs = createBreadcrumbs(getBreadcrumbs(), target);
+        var text = type + " «" + (ref instanceof MaterialRefT ? materialName(target) : target.getId()) + "»";
         if (breadcrumbs.getLast().pageClazz() == null) {
-            return new Label(type + " «" + target.getId() + "»");
+            return new Label(text);
         }
-        var link = new Hyperlink(type + " «" + target.getId() + "»");
+        var link = new Hyperlink(text);
         link.setOnAction(e -> DefaultEventBus.getInstance().publish(new SelectionEvent(breadcrumbs)));
         return link;
     }

@@ -15,12 +15,14 @@ limitations under the License.
 */
 package de.cadoculus.ocxviewer.ui;
 
+import de.cadoculus.ocxviewer.models.ClaudePreferences;
 import de.cadoculus.ocxviewer.models.NavigatorPreferences;
 import de.cadoculus.ocxviewer.views.navigator.FxToolkit;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,7 +58,7 @@ class PreferencesDialogTest {
     void showsCurrentValuesAndStoresThemOnOk() {
         FxToolkit.assumeStarted();
         FxToolkit.runAndWait(() -> {
-            var dialog = new PreferencesDialog(null, navigatorPreferences);
+            var dialog = new PreferencesDialog(null, navigatorPreferences, new ClaudePreferences(prefs));
             var grid = assertInstanceOf(GridPane.class, dialog.getDialogPane().getContent());
 
             var position = (ComboBox<NavigatorPreferences.Position>) grid.lookup("#positionCombo");
@@ -67,6 +69,12 @@ class PreferencesDialogTest {
             assertTrue(size.isEditable());
             assertFalse(animated.isSelected());
 
+            var folder = (TextField) grid.lookup("#claudeFolderField");
+            var program = (TextField) grid.lookup("#claudeProgramField");
+            assertEquals(ClaudePreferences.defaultProjectFolder().toString(), folder.getText());
+            assertEquals("", program.getText());
+            program.setText("/opt/claude");
+
             position.setValue(NavigatorPreferences.Position.TOP_RIGHT);
             size.getEditor().setText("100");
             animated.setSelected(true);
@@ -74,7 +82,10 @@ class PreferencesDialogTest {
             dialog.getResultConverter().call(ButtonType.CANCEL);
             assertEquals(80, navigatorPreferences.getCubeSize(), "cancel keeps the stored values");
 
+            assertEquals("", new ClaudePreferences(prefs).getProgram(), "cancel keeps the Claude settings");
+
             dialog.getResultConverter().call(ButtonType.OK);
+            assertEquals("/opt/claude", new ClaudePreferences(prefs).getProgram());
             assertEquals(NavigatorPreferences.Position.TOP_RIGHT, navigatorPreferences.getPosition());
             assertEquals(100, navigatorPreferences.getCubeSize());
             assertTrue(navigatorPreferences.isAnimated());

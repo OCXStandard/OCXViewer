@@ -74,6 +74,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
 
         int row = 0;
         row = addIdentification(row, pillar);
+        addCustomProperties(gridPane, row++, 0);
 
         //
         // physical properties until 3.1.0, mass properties from 3.2.0
@@ -89,8 +90,6 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         if (isInSchema(StructurePartT.class, "externalGeometryRef")) {
             row = addExternalGeometry(gridPane, row, pillar.getExternalGeometryRef());
         }
-
-        addCustomProperties(gridPane, row++, 0);
     }
 
     private int addIdentification(int row, PillarT pillar) {

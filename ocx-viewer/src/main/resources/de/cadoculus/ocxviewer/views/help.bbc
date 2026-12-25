@@ -66,6 +66,23 @@ own [b].sch[/b] (the last one you picked is remembered). Note that the OCX names
 only matches files of the version it targets, so if no rule fires the rules probably target a different version.
 
 
+[heading=2]MCP Server[/heading]
+AI assistants can query the open model through the Model Context Protocol (MCP). Open a file, then choose [b]MCP -> Start MCP server[/b]
+in the menu bar. The menu title then shows the port, e.g. [b]MCP :8765[/b], and glows. The menu shows the URL to enter
+in your MCP client, [b]http://127.0.0.1:8765/mcp[/b]. The server only reads the model and is reachable from this
+computer only, but every program on it can use it while it runs. [b]MCP -> Stop MCP server[/b] stops it.
+
+[heading=2]Claude[/heading]
+[b]Internal -> Claude[/b] in the navigation tree runs Claude Code in a terminal inside the viewer, to ask questions about
+the open model. It needs an installed Claude Code, available as [b]claude[/b] on your standard PATH, and an account for it.
+What Claude reads from the model is sent to Anthropic. [b]Start Claude[/b] starts the MCP server and Claude in the folder
+[b]OCXViewer-Claude[/b] of your home directory, and shows whether Claude is connected to the server. On the first start,
+answer Claude's questions about trusting the folder and logging in. While the terminal has the focus, all keys go to
+Claude; copy and paste with Ctrl+Shift+C and Ctrl+Shift+V. Folder and program location can be changed under
+[b]View -> Preferences[/b].
+If you exit the viewer while Claude or the MCP server runs, it asks first. It then enters [b]/exit[/b] in Claude and ends
+it by force if it is still running after 10 seconds.
+
 [heading=2]OCX Version Support[/heading]
 This application tries to load OCX files according schema version 3.1.0, 3.2.0, or 3.3.0 in a lenient fashion.
 Other versions might be partially supported, but no guarantee is given that files of other versions are loaded correctly.

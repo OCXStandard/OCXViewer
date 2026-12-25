@@ -93,7 +93,9 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         gridPane.add(label, 0, row);
         textField = new TextField();
         textField.setEditable(false);
-        gridPane.add(textField, 1, row++);
+        gridPane.add(textField, 1, row);
+        addCustomProperties(gridPane, row, 2);
+        row++;
         bindToBean(textField.textProperty(), plate, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, plate.getGUIDRef());
 
@@ -171,7 +173,7 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
         gridPane.add(label, 0, row);
 
         if (plateMaterial.getReferenced() != null) {
-            var link = new Hyperlink("Material  «" + plateMaterial.getReferenced().getId() + "»");
+            var link = new Hyperlink("Material  «" + materialName(plateMaterial.getReferenced()) + "»");
             link.setTooltip(new Tooltip("Goto Material"));
             gridPane.add(link, 1, row++);
             link.setOnAction(e -> {
@@ -195,8 +197,6 @@ public class PlatePage extends AbstractDataViewSubPage<Plate> {
             gridPane.add(naLabel, 1, row++);
         }
 
-
-        addCustomProperties(gridPane, row++, 0);
 
 
     }

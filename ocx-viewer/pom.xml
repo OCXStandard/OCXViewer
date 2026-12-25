@@ -76,6 +76,45 @@
         </dependency>
 
 
+        <!-- embedded MCP server: the MCP Java SDK with its servlet transport, served by Jetty -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp</artifactId>
+            <version>2.2.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.ee10</groupId>
+            <artifactId>jetty-ee10-servlet</artifactId>
+            <version>12.1.16</version>
+        </dependency>
+
+        <!-- terminal of the Claude page: terminal emulation for JavaFX and a pseudo terminal -->
+        <dependency>
+            <groupId>com.techsenger.jeditermfx</groupId>
+            <artifactId>jeditermfx-ui</artifactId>
+            <version>1.1.0</version>
+            <exclusions>
+                <!-- declared by the library for compilation, but only needed for its tests -->
+                <exclusion>
+                    <groupId>org.junit.jupiter</groupId>
+                    <artifactId>junit-jupiter-api</artifactId>
+                </exclusion>
+                <!-- would pull in the older JavaFX of the library instead of ${javafx.version} -->
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-base</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-graphics</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-controls</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <dependency>
             <groupId>javax.vecmath</groupId>
             <artifactId>vecmath</artifactId>
@@ -167,6 +206,21 @@
             <artifactId>jaxb2-basics-jaxb-xjc</artifactId>
             <version>2.2.4-1</version>
             <scope>provided</scope>
+            <exclusions>
+                <!-- its old runtime libraries would get into the application, jaxb-xjc brings current ones -->
+                <exclusion>
+                    <groupId>com.sun.xml.dtd-parser</groupId>
+                    <artifactId>dtd-parser</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.sun.istack</groupId>
+                    <artifactId>istack-commons-tools</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.ant</groupId>
+                    <artifactId>ant</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
@@ -430,31 +484,59 @@
             <!--
                 Package a "jar-with-dependencies". JavaFX is bundled inside it and the app is
                 launched through de.cadoculus.ocxviewer.Main, so JavaFX starts cleanly from the classpath.
+                The shade plugin is used because files which several jars have under the same name must be merged:
+                with only one Log4j2Plugins.dat left, the Log page appender is unknown in the packaged application.
             -->
             <plugin>
-                <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.7.1</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>${main-app}</mainClass>
-                        </manifest>
-                        <manifestEntries>
-                            <!-- suppress reflection warning due to the multi-release log4j2 jar -->
-                            <Multi-Release>true</Multi-Release>
-                        </manifestEntries>
-                    </archive>
-                    <descriptorRefs>
-                        <descriptorRef>jar-with-dependencies</descriptorRef>
-                    </descriptorRefs>
-                </configuration>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.1</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.logging.log4j</groupId>
+                        <artifactId>log4j-transform-maven-shade-plugin-extensions</artifactId>
+                        <version>0.2.0</version>
+                    </dependency>
+                </dependencies>
                 <executions>
                     <execution>
-                        <id>make-assembly</id>
+                        <id>jar-with-dependencies</id>
                         <phase>package</phase>
                         <goals>
-                            <goal>single</goal>
+                            <goal>shade</goal>
                         </goals>
+                        <configuration>
+                            <!-- keep the plain jar, attach the fat one under the name jpackage expects -->
+                            <shadedArtifactAttached>true</shadedArtifactAttached>
+                            <!-- same base name as the finalName above -->
+                            <shadedArtifactId>${product.name}</shadedArtifactId>
+                            <shadedClassifierName>jar-with-dependencies</shadedClassifierName>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <!-- signatures and module descriptors do not apply to the merged jar -->
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/*/module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>${main-app}</mainClass>
+                                    <manifestEntries>
+                                        <!-- suppress reflection warning due to the multi-release log4j2 jar -->
+                                        <Multi-Release>true</Multi-Release>
+                                    </manifestEntries>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                                <transformer implementation="org.apache.logging.log4j.maven.plugins.shade.transformer.Log4j2PluginCacheFileTransformer"/>
+                            </transformers>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

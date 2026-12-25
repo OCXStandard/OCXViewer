@@ -40,6 +40,21 @@ module ocxviewer {
     requires ph.schematron.api;
     requires ph.schematron.schxslt2;
     requires org.slf4j;
+    // embedded Claude: terminal emulation and pseudo terminal
+    requires com.techsenger.jeditermfx.core;
+    requires com.techsenger.jeditermfx.ui;
+    requires pty4j;
+    requires org.jetbrains.annotations;
+    // embedded MCP server
+    requires io.modelcontextprotocol.sdk.mcp.core;
+    requires io.modelcontextprotocol.sdk.mcp.json.jackson3;
+    requires jakarta.servlet;
+    requires org.eclipse.jetty.ee10.servlet;
+    requires org.eclipse.jetty.server;
+    requires org.eclipse.jetty.util;
+    // used by the automatic modules of the MCP SDK, they have to be resolved on the module path
+    requires tools.jackson.databind;
+    requires com.fasterxml.jackson.annotation;
 
 
     exports de.cadoculus.ocxviewer;

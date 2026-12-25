@@ -85,8 +85,6 @@ public class MaterialPage extends AbstractDataViewSubPage<NamedEntityT> {
             }
         }
 
-        addCustomProperties(gridPane, row++, 0);
-
     }
 
     private void addSection(String title) {
@@ -150,6 +148,7 @@ public class MaterialPage extends AbstractDataViewSubPage<NamedEntityT> {
         gridPane.add(typeField, 1, row);
 
         addText(2, "GUID", "The material's GUID", "GUIDRef");
+        addCustomProperties(gridPane, row++, 0);
         row = addGuidCheck(gridPane, row, null, MaterialHelper.getGUIDRef(material));
     }
 

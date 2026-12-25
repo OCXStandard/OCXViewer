@@ -126,11 +126,8 @@ public class BracketsPage extends AbstractDataViewPage implements Page {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<Bracket, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getPlateMaterial().getLocalRef().toString()));
+        var tableColumn4 = this.<Bracket>createMaterialColumn(
+                row -> row.getPlateMaterial(), BracketPage.class);
 
         // TOD: add thickness unit
 

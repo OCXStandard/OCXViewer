@@ -7,6 +7,28 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- Custom properties are shown like a normal attribute, a label with the table button beside it, instead of a section of their own.
+
+### Added
+
+- The end cut page shows identification, custom properties, the cut-back values, snipe and symmetric flange, and every feature cope; until now it said "Not implemented yet".
+- User defined bar sections show their section properties, parameter count and custom properties, and a sketch of the outer and inner shape.
+- Bar section pages show name, type code, short ID, manufacture and custom properties, and the thickness of rectangular tubes. In small windows the page scrolls instead of shrinking the sketch.
+- The Classification Society page shows the ship identification and the name of the newbuilding society, and shows every society of the schema (as read-only fields instead of selection boxes).
+- The Principal Particulars page shows number of decks above, freeboard type, bilge keel and deadweight less than; a missing AP position is no longer marked as an error.
+- *Claude* page (*Internal* group of the navigation tree) running Claude Code in a terminal inside the viewer, connected to the MCP server. *Start Claude* starts the server, prepares the project folder `OCXViewer-Claude` and shows whether Claude is connected. Requires an installed Claude Code (`claude` on the `PATH`); what Claude reads from the model is sent to Anthropic. Folder and program location can be set in *View › Preferences…*.
+- Exiting while Claude or the MCP server is running asks for confirmation (with *Never ask again*). Claude is closed with `/exit`, or killed after 10 seconds, and no Claude process is left behind.
+- MCP server for AI assistants, started (once a file is open) and stopped from the new *MCP* menu, which shows the URL and glows while the server runs. It listens on the local machine only (first free port from 8765 to 9000) and gives read-only access to the open model as a graph: the tools `list_models`, `search_nodes` and `get_neighbors`, the resource `graph://metamodel` and the resource template `graph://nodes/{id}`. Results are limited per call and can be read page by page. Every request is logged.
+- MCP tool `query`: restricts nodes by JSON conditions and traverses from them along links, e.g. from deck panels to the sections of their stiffeners. `search_nodes` takes the same conditions; numbers are in mm, mm², mm³, kg and degrees.
+- `tools/mcp-export/export.py` writes the whole graph of the open model to a JSON file through the MCP server.
+
+### Fixed
+
+- Every table and page referring to a material shows its name, linked to the material page. Before, the Material columns showed the material ID or an internal object name.
+- The Log page stayed empty in the packaged application (the fat jar and the Windows delivery), because the registration of its log appender was lost while packaging.
+
 ## [0.6.1] - 2026-12-22
 
 ### Added

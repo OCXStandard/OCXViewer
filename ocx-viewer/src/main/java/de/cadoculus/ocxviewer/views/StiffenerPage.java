@@ -97,7 +97,9 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         gridPane.add(label, 0, row);
         textField = new TextField();
         textField.setEditable(false);
-        gridPane.add(textField, 1, row++);
+        gridPane.add(textField, 1, row);
+        addCustomProperties(gridPane, row, 2);
+        row++;
         bindToBean(textField.textProperty(), stiffener, "GUIDRef", String.class);
         row = addGuidCheck(gridPane, row, textField, stiffener.getGUIDRef());
 
@@ -157,7 +159,7 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         gridPane.add(label, 0, row);
 
         if (materialRef.getReferenced() != null) {
-            var link = new Hyperlink("Material  «" + materialRef.getReferenced().getId() + "»");
+            var link = new Hyperlink("Material  «" + materialName(materialRef.getReferenced()) + "»");
             link.setTooltip(new Tooltip("Goto Material"));
             gridPane.add(link, 1, row++);
             link.setOnAction(e -> {
@@ -368,8 +370,6 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         }
 
         row++;
-
-        addCustomProperties(gridPane, row++, 0);
 
 
     }

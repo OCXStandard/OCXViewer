@@ -1,6 +1,6 @@
 # OCX schema coverage of the OCXViewer GUI
 
-Status: 2026-12-21, compared with the merged schema
+Status: 2026-12-23, compared with the merged schema
 `ocx-viewer/src/main/resources/xsds/OCX_Schema_merged_33.xsd` (3.0.0 – 3.3.0).
 
 The overview lists what the GUI does **not** show yet. It was created by comparing the getters of every
@@ -31,13 +31,13 @@ Legend: **missing** = no page or tree entry; **stub** = the page exists but show
 | **ProcessLayer** | – | **missing** |
 | Equipments | Equipments | covered (new): list page and Equipment page with identification, external geometry reference and custom properties. The attributes of the `Equipments` container itself (ID, name, GUID) are not shown. In the schema Equipment is a placeholder for a future extension |
 
+The **Internal** group (Log, Claude) and the **MCP** menu are not listed, they are not pages for schema content. What the
+MCP server publishes is described in [mcp-server.md](mcp-server.md).
+
 ## 2. Base data
 
 | Concept | Status |
 |---|---|
-| `ClassificationData.ClassParameters` (block coefficient, design speed ahead/astern, Solas/class length, scantling draught) | missing |
-| `ClassificationData.newbuildingSocietyName` | missing |
-| `PrincipalParticulars`: `hasDeadweightLessThan`, `hasBilgeKeel`, `freeboardType`, `numberOfDecksAbove` | missing |
 | `DocumentBase.language` (Header and root) | missing |
 
 ## 3. Structure
@@ -45,18 +45,18 @@ Legend: **missing** = no page or tree entry; **stub** = the page exists but show
 | Concept | Status |
 |---|---|
 | `FlangePage` (EdgeReinforcement) | stub |
-| `EndcutPage` (EndCutEnd1/2 of a stiffener: cut-back angles, nose heights, snipe, feature copes) | stub |
 | `Seam.TraceLine` | missing, `SeamPage` shows only the identification |
 | `TraceLine` of Stiffener (3.2.0 and later) | missing; the Pillar page shows it |
-| `Penetration` with `SlotParameters`, `LugPlateRef`, `WebStiffener…`, `SingleBracket`/`DoubleBracket` | missing |
+| `Penetration` of stiffeners, plates and panels | missing |
+| `Penetration` of pillars | partial: the Pillar page shows ID and tightness only |
+| `SlotParameters`, `LugPlateRef`, `WebStiffener…`, `SingleBracket`/`DoubleBracket` | missing |
 | `ConnectionConfiguration` of Stiffener and Pillar | missing |
 | `Stiffener.orientationRule` (3.2.0), `EdgeReinforcement.orientationRule` | missing |
 | `EdgeReinforcement` limits (`EdgeCurveRef`, `HoleContourRef`, `GridRef`) | missing |
 | `Plate.NetArea`, `Plate.PlateCutBy` (holes of a single plate) | missing; holes are shown only for panels (Holes tab) |
-| `PlateMaterial.voluntaryThicknessAddition` | missing |
 | `Bracket.InnerContour` | missing |
 | `BracketParameters.hasEdgeReinforcement`, `reinforcementType` | missing |
-| `BracketCope.corner` (3.3.0), `FlangeEdgeReinforcement.flangeSnipeAngle` | missing |
+| `BracketCope.corner` (3.3.0) | missing |
 | `offsetDirection` of the bounded references (`PanelRef`, `SurfaceRef`, `SeamRef`, …) | missing |
 | Panel "Limits View" tab | stub |
 
@@ -64,21 +64,18 @@ Legend: **missing** = no page or tree entry; **stub** = the page exists but show
 
 | Concept | Status |
 |---|---|
-| `Sweep` surface | missing in `SurfacePage`, `Surface3DViewPage` and `Surface3DCollectionPage`; all other surface types are supported |
+| `SweepCurve` of an `ExtrudedSurface` | partial: rendered in the 3D views, `SurfacePage` shows "not implemented yet" instead of the curve |
 | Curve parameters (NURBS properties, knots and control points, line/arc points, ellipse axes) | rendered only, no form |
-| `CurveLength`, `is2D`, `isUVSpace` of the curves | missing |
+| `CurveLength`, `is2D`, `isUVSpace` of the curves | missing; only the Pillar page shows the length of its trace line |
 | `CylindricalAxes` / `RadialCylinder` of a coordinate system | missing |
 | `XRefPlanes.DistanceToAP`, `RefPlanes.isMainSystem` | missing |
 | `ContourBounds.ContourMidPoint` | missing |
-| 3D view of the structure (plates, stiffeners, brackets) or of compartments | missing; there are 3D views for surfaces and surface collections only |
+| 3D view of the structure (plates, stiffeners, brackets) or of compartments | missing; there are 3D views for surfaces, surface collections and coordinate systems only |
 
 ## 5. Catalogues
 
 | Concept | Status |
 |---|---|
-| `BarSection` `typeCode`, `shortID`, `manufacture` | missing |
-| `UserDefinedBarSection` (SectionProperties, outer/inner shape, parameters) | stub in the "Dimensions" tab |
-| `SuperElliptical` major/minor diameter | missing |
 | `Hole2D.Contour` (a hole given as a contour instead of parameters) | missing |
 | `Hole2DContour.HoleRef` | missing |
 
@@ -97,6 +94,6 @@ with their surfaces or grids, the cells with their boundaries and the cross flow
 ## 7. Suggested order
 
 1. List pages for Seams and Edge Reinforcements. These complete the tree for the main structure.
-2. `EndcutPage` and `FlangePage`, then Penetrations and ConnectionConfigurations of stiffeners.
-3. `Sweep` surfaces and TraceLines of seams and stiffeners.
-4. ProcessLayer, ClassParameters and the remaining base data attributes.
+2. `FlangePage`, then Penetrations and ConnectionConfigurations of stiffeners.
+3. Sweep curves in `SurfacePage` and TraceLines of seams and stiffeners.
+4. ProcessLayer and the remaining base data attributes.

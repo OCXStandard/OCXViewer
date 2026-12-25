@@ -17,8 +17,6 @@ package de.cadoculus.ocxviewer.views;
 
 import atlantafx.base.theme.Styles;
 import de.cadoculus.ocxviewer.models.WorkingContext;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
 import javafx.geometry.HPos;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -30,7 +28,6 @@ import org.ocx_schema.v3x.ClassNotation;
 import org.ocx_schema.v3x.ClassificationData;
 import org.ocx_schema.v3x.ClassificationSociety;
 
-import java.util.Arrays;
 
 /**
  * Page for the Classification Society information
@@ -74,7 +71,12 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
             classificationData = new ClassificationData();
         }
 
-        var label = new Label("Classification Society");
+        var label = new Label("Identification");
+        label.setTooltip(new Tooltip("The classification society specific identifier to a ship, typically the design ID."));
+        gridPane.add(label, 0, ++row);
+        gridPane.add(readOnlyText(classificationData.getIdentification()), 1, row);
+
+        label = new Label("Classification Society");
         label.getStyleClass().add(Styles.TITLE_4);
         gridPane.add(label, 0, ++row);
         GridPane.setHalignment(label, HPos.LEFT);
@@ -82,63 +84,22 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         label = new Label("Newbuilding Society");
         label.setTooltip(new Tooltip("The name and organizational details of the classification society whose rules and regulations are being used to assess the ship during construction."));
         gridPane.add(label, 0, ++row);
-
-        final var combo = new ComboBox<String>();
-
-        Arrays.stream(ClassificationSociety.values()).
-                forEach(classificationSocietyEnum -> combo.getItems().add(classificationSocietyEnum.name()));
-
-        StringProperty nbcs = new SimpleStringProperty();
-        try {
-            ClassificationSociety enu = classificationData.getNewbuildingSociety();
-            nbcs.setValue(enu != null ? enu.name() : "unset");
-        } catch (Exception e) {
-            LOG.error("Error getting Newbuilding Society", e);
-        }
-        combo.valueProperty().bindBidirectional(nbcs);
-
-        gridPane.add(combo, 1, row);
+        gridPane.add(readOnlyText(societyName(classificationData.getNewbuildingSociety())), 1, row);
 
         label = new Label("Newbuilding Society Name");
         label.setTooltip(new Tooltip("The common name of the class society relevant for operating the ship. Needs only to be specified when @newbuildingSociety = OTHER"));
         gridPane.add(label, 2, row);
-
-        var textField = new TextField();
-        textField.setEditable(false);
-        gridPane.add(textField, 3, row);
-
-        // Society
+        gridPane.add(readOnlyText(classificationData.getNewbuildingSocietyName()), 3, row);
 
         label = new Label("Society");
         label.setTooltip(new Tooltip("The name and organizational details of the classification society whose rules and regulations are being used to assess the ship during construction."));
         gridPane.add(label, 0, ++row);
-
-        var societyCombo = new ComboBox<String>();
-        societyCombo.getItems().addAll("ABS", "BV", "CCS", "DNV", "GL", "KR", "LR", "NK", "NV", "PR", "RS", "RINA", "OTHER");
-        gridPane.add(societyCombo, 1, row);
-
-        StringProperty cs = new SimpleStringProperty();
-        societyCombo.valueProperty().bindBidirectional(cs);
-
-        try {
-            ClassificationSociety enu = classificationData.getSociety();
-            cs.setValue(enu != null ? enu.name() : "unset");
-
-        } catch (Exception e) {
-            LOG.error("Error getting Newbuilding Society", e);
-        }
-
+        gridPane.add(readOnlyText(societyName(classificationData.getSociety())), 1, row);
 
         label = new Label("Society Name");
         label.setTooltip(new Tooltip("The common name of the class society relevant for operating the ship. Needs only to be specified when @society = OTHER"));
         gridPane.add(label, 2, row);
-
-
-        textField = new TextField();
-        textField.setEditable(false);
-        gridPane.add(textField, 3, row);
-
-        bindToBean(textField.textProperty(), classificationData, "SocietyName", String.class);
+        gridPane.add(readOnlyText(classificationData.getSocietyName()), 3, row);
 
 
         label = new Label("Class Notation");
@@ -157,9 +118,6 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
                     new FontIcon(MaterialDesignA.ALERT)
             );
             warning.getStyleClass().add(Styles.WARNING);
-
-            var warningIcon = new FontIcon(MaterialDesignA.ALERT);
-            warningIcon.getStyleClass().add(Styles.WARNING);
 
             gridPane.add(warning, 0, ++row, 4, 1);
 
@@ -223,5 +181,14 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
 
     }
 
+    private static String societyName(ClassificationSociety society) {
+        return society != null ? society.name() : null;
+    }
+
+    private static TextField readOnlyText(String value) {
+        var textField = new TextField(value != null ? value : "");
+        textField.setEditable(false);
+        return textField;
+    }
 
 }

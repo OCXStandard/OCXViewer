@@ -75,6 +75,7 @@
                         </MenuItem>
                     </items>
                 </Menu>
+                <Menu fx:id="mcpMenu" mnemonicParsing="false" text="MCP"/>
                 <Menu mnemonicParsing="false" text="Help">
                     <items>
                         <MenuItem mnemonicParsing="false" onAction="#help" text="Help">

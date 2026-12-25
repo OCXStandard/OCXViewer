@@ -206,6 +206,95 @@ Because the OCX namespace is version-specific, a
 rules file only matches files of the version it targets; if no rule fires, the viewer says so
 rather than reporting a false "valid".
 
+## MCP server
+
+The viewer contains a [Model Context Protocol](https://modelcontextprotocol.io) server, so an AI assistant can query
+the open model. Open a file, then choose **MCP > Start MCP server** in the menu bar. The server listens on the first free port from 8765
+to 9000; the menu title shows it, e.g. ``MCP :8765``, and glows while the server runs. **MCP > Stop MCP server** or
+closing the application stops it. While the server or Claude is running, the viewer asks before it exits; it then
+enters ``/exit`` in Claude and kills it if it has not ended after 10 seconds.
+
+The server uses the Streamable HTTP transport at ``http://127.0.0.1:<port>/mcp``. It is read-only and reachable from
+the local machine only, but it has no authentication: any local program can read the open model while it runs.
+Every request is logged on Info level.
+
+Register it in your MCP client, e.g. with Claude Code
+
+```
+claude mcp add --transport http ocxviewer http://127.0.0.1:8765/mcp
+```
+
+or in a client configured by JSON
+
+```json
+{"mcpServers": {"ocxviewer": {"type": "http", "url": "http://127.0.0.1:8765/mcp"}}}
+```
+
+The model is published as a graph. A node is the Vessel, an entity (panel, plate, stiffener, ...), a catalogue item
+(all materials have the type ``Material``) or a data block like ``ClassificationData``. A link is named
+``<SourceType>2<Name>``, where Name is the XML element without ``Ref``, e.g. ``Vessel2ClassificationData``,
+``Stiffener2Material`` or ``Stiffener2Section``; ``PlateMaterial`` gives ``Plate2Material``. The node ID is the GUIDRef,
+or a generated UUID for elements without one. Geometry is not published.
+
+| Name                      | Kind              | Content                                                           |
+|---------------------------|-------------------|-------------------------------------------------------------------|
+| ``list_models``           | tool              | entry point: the open model with its handle and Vessel node       |
+| ``search_nodes``          | tool              | by keyword, node type or property values, 10 results, at most 25  |
+| ``get_neighbors``         | tool              | links of a node, incoming and outgoing, at most 3 hops / 50 links |
+| ``graph://metamodel``     | resource          | node types, link types and property keys of the open model        |
+| ``graph://nodes/{id}``    | resource template | one node with its properties                                      |
+
+Both ``search_nodes`` and ``get_neighbors`` report the ``total`` number of results and take an ``offset`` to read
+further pages.
+
+[docs/mcp-server.md](docs/mcp-server.md) describes the tools, their arguments and all node and link types.
+
+### Export the whole model
+
+With the server running and a file open, this script reads every node and link through MCP and writes them to a JSON
+file. It needs Python 3.9 or higher and no further packages.
+
+```
+python3 tools/mcp-export/export.py -o model.json            # server on port 8765
+python3 tools/mcp-export/export.py --port 8766 -o model.json
+```
+
+The file holds ``model`` (file name, schema version, Vessel), ``metamodel``, ``nodes`` (with properties) and
+``links``. The script makes about two requests per node, each of which appears in the viewer's log.
+
+## Claude in the viewer
+
+The page **Internal > Claude** in the navigation tree (available once a file is open) runs the command line version of
+[Claude Code](https://code.claude.com/docs/en/setup) in a terminal inside the viewer, to ask questions about the open
+model.
+
+**Prerequisites:** Claude Code is installed and available as ``claude`` on the standard ``PATH``, and you have an
+account for it. ``~/.local/bin`` is searched as well, and another location can be set under *View > Preferences…*.
+Check with ``claude --version`` in a terminal.
+
+**Data:** what Claude reads from the model is sent to Anthropic. The MCP server being local does not prevent that.
+
+Press **Start Claude**. The viewer
+
+* starts the MCP server, if it is not running,
+* prepares the project folder ``OCXViewer-Claude`` in your home directory (changeable in the preferences),
+* runs Claude there and shows next to the button whether Claude is connected to the MCP server.
+
+On the first start Claude asks whether you trust the folder, and to log in if you have not done so. Answer in the
+terminal. The session keeps running while you look at other pages or open another file; ``/exit`` ends it. While the
+terminal has the focus, all keys go to Claude; copy and paste are **Ctrl+Shift+C** and **Ctrl+Shift+V**
+(**Cmd** on macOS).
+
+Files in the project folder:
+
+| File                                | Content                                                                       |
+|-------------------------------------|-------------------------------------------------------------------------------|
+| ``.mcp.json``                       | the ``ocxviewer`` server with its current URL; other entries of yours are kept |
+| ``ocxviewer-claude-settings.json``  | approves that server and its three read-only tools, rewritten on each start   |
+| ``CLAUDE.md``                       | tells Claude how to use the server; created once, edit it as you like         |
+
+Anything else Claude wants to do, such as running commands or writing files, needs your permission as usual.
+
 ## UI Ressources
 
 The AtlantaFX theme collection (https://mkpaz.github.io/atlantafx/) is used for styling the user interface. 

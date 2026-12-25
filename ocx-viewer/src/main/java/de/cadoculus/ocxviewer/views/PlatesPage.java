@@ -127,11 +127,8 @@ public class PlatesPage extends AbstractDataViewPage implements Page {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<org.ocx_schema.v3x.Plate, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getPlateMaterial().getLocalRef().toString()));
+        var tableColumn4 = this.<org.ocx_schema.v3x.Plate>createMaterialColumn(
+                row -> row.getPlateMaterial(), PlatePage.class);
 
         // TOD: add thickness unit
 

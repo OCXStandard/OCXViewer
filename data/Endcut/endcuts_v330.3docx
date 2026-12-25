@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ocx:ocxXML xmlns:unitsml="urn:oasis:names:tc:unitsml:schema:xsd:UnitsMLSchema_lite-0.9.18" schemaVersion="3.3.0rc1" xmlns:ocx="https://3docx.org/fileadmin//ocx_schema//V330rc1//OCX_Schema.xsd">
+  <ocx:Header name="endcuts_v330" author="OCX Viewer" organization="OCX Viewer" originating_system="hand written test data" application_version="1.0" time_stamp="2026-12-23T12:00:00+01:00" documentation="Test data" />
+  <ocx:Vessel id="vessel1" name="endcuts_v330" ocx:GUIDRef="acd6fc4a-29e6-5b36-93ad-63068d33d937">
+    <ocx:DistanceTolerance numericvalue="0.5" unit="Umm" />
+    <ocx:AngleTolerance numericvalue="1" unit="UDeg" />
+    <ocx:CoordinateSystem id="coordsys1" name="Global" ocx:GUIDRef="9b39c979-d188-b212-23b4-78ba84e831e0" isGlobal="true">
+      <ocx:XRefPlanes>
+        <ocx:RefPlane id="FR0" name="FR0" ocx:GUIDRef="2dc52e92-e197-4639-8b14-f5af3aab997e" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="0" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR1" name="FR1" ocx:GUIDRef="9bffa7fa-1350-4511-aa17-697817d91263" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="1" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR2" name="FR2" ocx:GUIDRef="9ff9c34b-885f-43cf-bbda-c01bd5d8f665" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="2" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR3" name="FR3" ocx:GUIDRef="25de26b2-8a2a-4789-92fc-6c00def541d2" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="3" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR4" name="FR4" ocx:GUIDRef="240db123-5953-46f0-b1f4-c559ca169efd" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="4" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR5" name="FR5" ocx:GUIDRef="0968d2f1-35bc-4f44-a0a8-3ecb439be2f2" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="5" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR6" name="FR6" ocx:GUIDRef="3197e5e4-27c8-4c90-8fb5-af68529a4e1c" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="6" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR7" name="FR7" ocx:GUIDRef="b62a1ba1-1a0b-4fbd-b2bf-ec2a10e4ee3a" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="7" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR8" name="FR8" ocx:GUIDRef="1205e151-6202-4921-a50d-fe28a3eadbcf" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="8" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="FR9" name="FR9" ocx:GUIDRef="29fcb634-1666-4f67-8d52-beb3a15519bd" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="9" unit="Um" />
+        </ocx:RefPlane>
+      </ocx:XRefPlanes>
+      <ocx:YRefPlanes>
+        <ocx:RefPlane id="L0" name="L0" ocx:GUIDRef="fed6314c-6e3d-4514-9c01-8f3c6c4d9522" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="0" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L1" name="L1" ocx:GUIDRef="2da94f74-e7a8-4907-9848-455683142700" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="1" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L2" name="L2" ocx:GUIDRef="aadb7636-eab7-443e-9313-ee1b5dd9800f" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="2" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L3" name="L3" ocx:GUIDRef="f39557d2-1920-48f6-9ef2-a789850f47ae" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="3" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L4" name="L4" ocx:GUIDRef="3e20f612-9195-4458-a2fc-b9c105ee29d9" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="4" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L5" name="L5" ocx:GUIDRef="85c051f6-c742-4ca0-be42-d614eb859aac" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="5" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L6" name="L6" ocx:GUIDRef="3a84f358-f2da-4542-9a4a-d2e4e08fd576" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="6" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L7" name="L7" ocx:GUIDRef="ffefc5b8-8f82-447d-9e4a-ef7bd2332a1b" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="7" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L8" name="L8" ocx:GUIDRef="364d98f6-f1d0-4ec2-8778-8df6203511f9" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="8" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L9" name="L9" ocx:GUIDRef="ca9bc50f-7a5e-4bbe-90ee-54ffa747dbcf" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="9" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="L10" name="L10" ocx:GUIDRef="be3b8e52-d109-4104-9717-a0cbb2dcf724" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="10" unit="Um" />
+        </ocx:RefPlane>
+      </ocx:YRefPlanes>
+      <ocx:ZRefPlanes>
+        <ocx:RefPlane id="D0" name="D0" ocx:GUIDRef="2e81c6b3-d4f1-48c1-bc4e-d00b347b7af8" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="0" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D1" name="D1" ocx:GUIDRef="7c513e20-7f49-4424-8567-6b2d486f38c3" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="1" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D2" name="D2" ocx:GUIDRef="1c2db8d2-21fb-417b-bcb3-6bf1fdfcfb57" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="2" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D3" name="D3" ocx:GUIDRef="7ad82533-403b-41ca-a4bf-20ebf975a40b" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="3" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D4" name="D4" ocx:GUIDRef="e933d8c8-aedc-4a88-953d-4d34d77487ff" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="4" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D5" name="D5" ocx:GUIDRef="c43a5b33-257c-48f7-a56b-22ecce71fd5b" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="5" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D6" name="D6" ocx:GUIDRef="4e9e86ce-5dcf-42cd-98de-665474f8b682" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="6" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D7" name="D7" ocx:GUIDRef="faf23d61-cd13-4ccb-b843-fc52b63c8e2d" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="7" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D8" name="D8" ocx:GUIDRef="bfac9b93-23ca-4c74-a699-ae40cf7a2392" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="8" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D9" name="D9" ocx:GUIDRef="eecd2c15-3447-4adf-ab64-80c90d531439" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="9" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D10" name="D10" ocx:GUIDRef="9b6180d6-8133-4a0d-8518-8c41df77457c" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="10" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D11" name="D11" ocx:GUIDRef="e690bc35-ff58-4ed0-8e6f-85f62c768bf0" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="11" unit="Um" />
+        </ocx:RefPlane>
+        <ocx:RefPlane id="D12" name="D12" ocx:GUIDRef="b98dc6e6-7e09-4748-a6f9-74f1dadfdb41" displayGrid="true">
+          <ocx:ReferenceLocation numericvalue="12" unit="Um" />
+        </ocx:RefPlane>
+      </ocx:ZRefPlanes>
+    </ocx:CoordinateSystem>
+<ocx:ClassificationData identification="123" ocx:newbuildingSociety="DNV">
+<ocx:PrincipalParticulars>
+<ocx:Lpp numericvalue="90" unit="Um" />
+<ocx:RuleLength numericvalue="89" unit="Um" />
+<ocx:BlockCoefficient numericvalue="0.8" unit="UDimless" />
+<ocx:FP_Pos numericvalue="90" unit="Um" />
+<ocx:MouldedBreadth numericvalue="20" unit="Um" />
+<ocx:MouldedDepth numericvalue="12" unit="Um" />
+<ocx:ScantlingDraught numericvalue="9.6" unit="Um" />
+<ocx:DesignSpeed numericvalue="15" unit="UKnots" />
+<ocx:FreeboardLength numericvalue="90" unit="Um" />
+</ocx:PrincipalParticulars>
+</ocx:ClassificationData>
+<ocx:Stiffener id="st1" name="All values" ocx:GUIDRef="db7d75e9-0338-50c3-9861-fff0afcdc378">
+<ocx:MassProperties>
+<ocx:MouldedDryWeight numericvalue="100" unit="UKg" />
+<ocx:MouldedCenterOfGravity coordinates="0 0 0" unit="Um" />
+</ocx:MassProperties>
+<ocx:TraceLine>
+<ocx:CompositeCurve3D id="cc1" ocx:GUIDRef="fd034e15-2748-5311-913c-505b59877530">
+<ocx:CurveLength numericvalue="5" unit="Um" />
+<ocx:Line3D id="trace1" ocx:GUIDRef="62ead115-cfac-5c50-bf20-289de9dc204c">
+<ocx:CurveLength numericvalue="5" unit="Um" />
+<ocx:StartPoint coordinates="0 -3.5 0" unit="Um" />
+<ocx:EndPoint coordinates="5 -3.5 0" unit="Um" />
+</ocx:Line3D>
+</ocx:CompositeCurve3D>
+</ocx:TraceLine>
+<ocx:MaterialRef localRef="steel1" ocx:GUIDRef="c506c4cd-5b29-5693-9a68-2f8a6897cf34" ocx:refType="ocx:Material" />
+<ocx:SectionRef localRef="flat1" ocx:GUIDRef="9082d364-9a3b-5e33-b311-1f78ae89b7f7" ocx:refType="ocx:BarSection">
+<ocx:OffsetU numericvalue="0" unit="Um" />
+<ocx:OffsetV numericvalue="0" unit="Um" />
+</ocx:SectionRef>
+<ocx:Inclination>
+<ocx:WebDirection direction="0 0 1" />
+<ocx:FlangeDirection direction="0 1 0" />
+<ocx:Position coordinates="2.5 -3.5 0" unit="Um" />
+</ocx:Inclination>
+<ocx:EndCutEnd1 id="EC_FULL" name="EC_FULL" symmetricFlange="true" sniped="true">
+<ocx:CustomProperties>
+<ocx:CustomProperty id="cp_ec" name="Standard" value="EC-12" />
+</ocx:CustomProperties>
+<ocx:Description>Sniped end with two copes</ocx:Description>
+<ocx:CutbackDistance numericvalue="25" unit="Umm" /><ocx:WebCutBackAngle numericvalue="60" unit="UDeg" /><ocx:WebNoseHeight numericvalue="15" unit="Umm" /><ocx:FlangeCutBackAngle numericvalue="45" unit="UDeg" /><ocx:FlangeNoseHeight numericvalue="10" unit="Umm" />
+<ocx:FeatureCope>
+<ocx:CopeRadius numericvalue="35" unit="Umm" /><ocx:CopeLength numericvalue="40" unit="Umm" /><ocx:CopeHeight numericvalue="30" unit="Umm" />
+</ocx:FeatureCope>
+<ocx:FeatureCope>
+<ocx:CopeRadius numericvalue="20" unit="Umm" />
+</ocx:FeatureCope>
+</ocx:EndCutEnd1>
+<ocx:EndCutEnd2 id="EC_MINIMAL" name="EC_MINIMAL">
+<ocx:CutbackDistance numericvalue="0" unit="Umm" /><ocx:WebCutBackAngle numericvalue="90" unit="UDeg" />
+</ocx:EndCutEnd2>
+</ocx:Stiffener>
+<ocx:Stiffener id="st2" name="Angle missing" ocx:GUIDRef="be84b771-06b8-5eb6-8b03-c048d1ee6991">
+<ocx:MassProperties>
+<ocx:MouldedDryWeight numericvalue="100" unit="UKg" />
+<ocx:MouldedCenterOfGravity coordinates="0 0 0" unit="Um" />
+</ocx:MassProperties>
+<ocx:TraceLine>
+<ocx:CompositeCurve3D id="cc2" ocx:GUIDRef="63db60c2-110c-52bb-8937-0f33f392629e">
+<ocx:CurveLength numericvalue="5" unit="Um" />
+<ocx:Line3D id="trace2" ocx:GUIDRef="50bf201a-fd7a-5a69-beab-22071ff32053">
+<ocx:CurveLength numericvalue="5" unit="Um" />
+<ocx:StartPoint coordinates="0 -3.0 0" unit="Um" />
+<ocx:EndPoint coordinates="5 -3.0 0" unit="Um" />
+</ocx:Line3D>
+</ocx:CompositeCurve3D>
+</ocx:TraceLine>
+<ocx:MaterialRef localRef="steel1" ocx:GUIDRef="c506c4cd-5b29-5693-9a68-2f8a6897cf34" ocx:refType="ocx:Material" />
+<ocx:SectionRef localRef="flat1" ocx:GUIDRef="9082d364-9a3b-5e33-b311-1f78ae89b7f7" ocx:refType="ocx:BarSection">
+<ocx:OffsetU numericvalue="0" unit="Um" />
+<ocx:OffsetV numericvalue="0" unit="Um" />
+</ocx:SectionRef>
+<ocx:Inclination>
+<ocx:WebDirection direction="0 0 1" />
+<ocx:FlangeDirection direction="0 1 0" />
+<ocx:Position coordinates="2.5 -3.0 0" unit="Um" />
+</ocx:Inclination>
+<ocx:EndCutEnd1 id="EC_NO_ANGLE" name="EC_NO_ANGLE">
+<ocx:CutbackDistance numericvalue="5" unit="Umm" />
+</ocx:EndCutEnd1>
+</ocx:Stiffener>
+  </ocx:Vessel>
+  <ocx:ClassCatalogue id="catalogue1">
+<ocx:MaterialCatalogue id="materials1">
+<ocx:Steel id="steel1" name="A" ocx:GUIDRef="c506c4cd-5b29-5693-9a68-2f8a6897cf34" ocx:grade="A">
+<ocx:Density numericvalue="7850" unit="UKgOverm3" />
+<ocx:YoungsModulus numericvalue="210000" unit="UNOvermm2" />
+<ocx:PoissonRatio numericvalue="0.3" unit="UDimless" />
+<ocx:YieldStress numericvalue="235" unit="UNOvermm2" />
+<ocx:UltimateStress numericvalue="400" unit="UNOvermm2" />
+</ocx:Steel>
+</ocx:MaterialCatalogue>
+<ocx:XSectionCatalogue id="sections1" name="Sections">
+<ocx:BarSection id="flat1" name="FB 150x12" ocx:GUIDRef="9082d364-9a3b-5e33-b311-1f78ae89b7f7">
+<ocx:FlatBar>
+<ocx:Height numericvalue="150" unit="Umm" />
+<ocx:Width numericvalue="12" unit="Umm" />
+</ocx:FlatBar>
+</ocx:BarSection>
+</ocx:XSectionCatalogue>
+  </ocx:ClassCatalogue>
+  <unitsml:UnitsML>
+    <unitsml:UnitSet>
+      <unitsml:Unit xml:id="Um" dimensionURL="D_L">
+        <unitsml:UnitName xml:lang="en-us">meter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="m" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="1" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="Umm" dimensionURL="D_L">
+        <unitsml:UnitName xml:lang="en-us">millimeter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="mm" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="1" prefix="m" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="Um2" dimensionURL="D_L2">
+        <unitsml:UnitName xml:lang="en-us">square meter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="m2" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="2" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UKg" dimensionURL="D_Kg">
+        <unitsml:UnitName xml:lang="en-us">kilogram</unitsml:UnitName>
+        <unitsml:UnitSymbol type="kg" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="gram" powerNumerator="1" prefix="k" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="Ut" dimensionURL="D_Kg">
+        <unitsml:UnitName xml:lang="en-us">ton</unitsml:UnitName>
+        <unitsml:UnitSymbol type="t" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="metric_ton" powerNumerator="1" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UNOvermm2" dimensionURL="D_N.MM-2">
+        <unitsml:UnitName xml:lang="en-us">newton per square millimeter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="N/mm2" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="newton" powerNumerator="1" />
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="-2" prefix="m" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UKgOverm3" dimensionURL="D_Kg.M-3">
+        <unitsml:UnitName xml:lang="en-us">kilogram per cubic meter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="kg/m3" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="gram" powerNumerator="1" prefix="k" />
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="-3" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UDeg" dimensionURL="D_Angle">
+        <unitsml:UnitName xml:lang="en-us">degree</unitsml:UnitName>
+        <unitsml:UnitSymbol type="deg" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="arc_degree" powerNumerator="1" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UKnots" dimensionURL="D_L.T-1">
+        <unitsml:UnitName xml:lang="en-us">knot</unitsml:UnitName>
+        <unitsml:UnitSymbol type="kn" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="knot" powerNumerator="1" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UDimless" dimensionURL="D_None">
+        <unitsml:UnitName xml:lang="en-us">dimensionless</unitsml:UnitName>
+        <unitsml:UnitSymbol type="" />
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="UGRT">
+        <unitsml:UnitName xml:lang="en-us">Gross Register Ton</unitsml:UnitName>
+        <unitsml:UnitSymbol type="GRT" />
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="Umm4" dimensionURL="D_L4">
+        <unitsml:UnitName xml:lang="en-us">millimeter to the fourth power</unitsml:UnitName>
+        <unitsml:UnitSymbol type="mm4" />
+      </unitsml:Unit>
+      <unitsml:Unit xml:id="Umm2" dimensionURL="D_L2">
+        <unitsml:UnitName xml:lang="en-us">square millimeter</unitsml:UnitName>
+        <unitsml:UnitSymbol type="mm2" />
+        <unitsml:RootUnits>
+          <unitsml:EnumeratedRootUnit unit="meter" powerNumerator="2" />
+        </unitsml:RootUnits>
+      </unitsml:Unit>
+    </unitsml:UnitSet>
+    <unitsml:DimensionSet>
+      <unitsml:Dimension xml:id="D_L">
+        <unitsml:Length symbol="L" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_L2">
+        <unitsml:Length symbol="L" powerNumerator="2" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_Kg">
+        <unitsml:Mass symbol="M" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_Kg.M-3">
+        <unitsml:Mass symbol="M" />
+        <unitsml:Length symbol="L" powerNumerator="-3" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_N.MM-2">
+        <unitsml:Length symbol="L" powerNumerator="-1" />
+        <unitsml:Mass symbol="M" />
+        <unitsml:Time symbol="T" powerNumerator="-2" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_L.T-1">
+        <unitsml:Length symbol="L" />
+        <unitsml:Time symbol="T" powerNumerator="-1" />
+      </unitsml:Dimension>
+      <unitsml:Dimension xml:id="D_Angle" dimensionless="true" />
+      <unitsml:Dimension xml:id="D_None" dimensionless="true" />
+      <unitsml:Dimension xml:id="D_L4">
+        <unitsml:Length symbol="L" powerNumerator="4" />
+      </unitsml:Dimension>
+    </unitsml:DimensionSet>
+  </unitsml:UnitsML>
+</ocx:ocxXML>

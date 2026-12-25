@@ -745,7 +745,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             dimensionGrid.add(label, 0, row);
 
             if (bracket.getPlateMaterial().getReferenced() != null) {
-                var link = new Hyperlink("Material  «" + bracket.getPlateMaterial().getReferenced().getId() + "»");
+                var link = new Hyperlink("Material  «" + materialName(bracket.getPlateMaterial().getReferenced()) + "»");
                 link.setTooltip(new Tooltip("Goto Material"));
                 dimensionGrid.add(link, 1, row++);
                 link.setOnAction(e -> {

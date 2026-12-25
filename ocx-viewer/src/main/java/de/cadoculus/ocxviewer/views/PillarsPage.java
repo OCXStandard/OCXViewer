@@ -100,10 +100,8 @@ public class PillarsPage extends AbstractDataViewPage implements Page {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<PillarT, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(referencedId(cell.getValue().getMaterialRef())));
+        var tableColumn4 = this.<PillarT>createMaterialColumn(
+                row -> row.getMaterialRef(), PillarPage.class);
 
         var tableColumn5 = new TableColumn<PillarT, String>("Section");
         tableColumn5.setCellValueFactory(cell ->

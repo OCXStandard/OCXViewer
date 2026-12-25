@@ -45,6 +45,8 @@ public class WorkingContext {
     public static final String PREF_WINDOW_WIDTH = "windowWidth";
     public static final String PREF_WINDOW_HEIGHT = "windowHeight";
     public static final String PREF_DARK_MODE = "darkMode";
+    /** Whether to ask before exiting while Claude or the MCP server are running. */
+    public static final String PREF_CONFIRM_EXIT = "confirmExit";
 
     private static WorkingContext INSTANCE;
     private File ocxFile;
@@ -58,6 +60,7 @@ public class WorkingContext {
     private BooleanProperty darkMode = new SimpleBooleanProperty(false);
     private final RecentFiles recentFiles;
     private final NavigatorPreferences navigatorPreferences;
+    private final ClaudePreferences claudePreferences;
     private MainController mainController;
 
 
@@ -78,6 +81,7 @@ public class WorkingContext {
 
         recentFiles = new RecentFiles(preferences);
         navigatorPreferences = new NavigatorPreferences(preferences);
+        claudePreferences = new ClaudePreferences(preferences);
 
         // restore the last used UI mode and persist every change of it
         darkMode.set(preferences.getBoolean(PREF_DARK_MODE, false));
@@ -108,6 +112,11 @@ public class WorkingContext {
      */
     public NavigatorPreferences getNavigatorPreferences() {
         return navigatorPreferences;
+    }
+
+    /** @return the settings of the embedded Claude */
+    public ClaudePreferences getClaudePreferences() {
+        return claudePreferences;
     }
 
     /**

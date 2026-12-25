@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer.actions;
 
+import de.cadoculus.ocxviewer.models.WorkingContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -31,6 +32,6 @@ public class ExitAction extends AbstractAction {
 
     @Override
     public void run() {
-        javafx.application.Platform.exit();
+        WorkingContext.getInstance().getMainController().requestExit();
     }
 }

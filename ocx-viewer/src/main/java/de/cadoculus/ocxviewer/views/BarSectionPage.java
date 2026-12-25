@@ -18,6 +18,9 @@ package de.cadoculus.ocxviewer.views;
 import atlantafx.base.theme.Styles;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.ThemeEvent;
+import de.cadoculus.ocxviewer.geom.CurveGeometry;
+import de.cadoculus.ocxviewer.geom.GeometryQuality;
+import de.cadoculus.ocxviewer.geom.SectionShape;
 import de.cadoculus.ocxviewer.models.CSSRecord;
 import de.cadoculus.ocxviewer.models.SectionType;
 import de.cadoculus.ocxviewer.models.WorkingContext;
@@ -36,6 +39,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.ImagePattern;
+import javafx.scene.shape.FillRule;
 import javafx.scene.text.TextAlignment;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,9 +48,14 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.ocx_schema.v3x.BarSection;
 import org.ocx_schema.v3x.BarSectionT;
 import org.ocx_schema.v3x.BulbFlat;
+import org.ocx_schema.v3x.Contour3DT;
+import org.ocx_schema.v3x.OcxXMLT;
+import org.ocx_schema.v3x.QuantityT;
+import org.ocx_schema.v3x.Vector3DT;
 import org.ocx_schema.v3x.HalfRoundBar;
 import org.ocx_schema.v3x.RoundBar;
 
+import javax.vecmath.Point3d;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.text.NumberFormat;
@@ -105,7 +114,11 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         createTitle(bcs, getName(), "Information about a BarSection.");
 
         GridPane gridPane = createDefaultGrid();
-        setCenter(gridPane);
+        // the sketch keeps a usable height, in small windows the page scrolls instead
+        var scrollPane = new ScrollPane(gridPane);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
+        setCenter(scrollPane);
 
         int row = 0;
 
@@ -152,6 +165,18 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         bindToBean(textField.textProperty(), barSection, "description", String.class);
         gridPane.getRowConstraints().add(new RowConstraints());
 
+        row = addAttributeField(gridPane, row, 0, "Name", "The barSection's name", barSection.getName());
+        addAttributeField(gridPane, row - 1, 2, "Type Code", "Section type code from the manufacturer",
+                barSection.getTypeCode());
+        row = addAttributeField(gridPane, row, 0, "Short ID", "Section short id", barSection.getShortID());
+        addAttributeField(gridPane, row - 1, 2, "Manufacture", "The manufacturing process of the section",
+                barSection.getManufacture());
+        gridPane.getRowConstraints().add(new RowConstraints());
+        gridPane.getRowConstraints().add(new RowConstraints());
+
+        addCustomProperties(gridPane, row++, 0);
+        gridPane.getRowConstraints().add(new RowConstraints());
+
         // the catalogue reference was added with 3.2.0
         if (isInSchema(BarSectionT.class, "catalogueReference")) {
             label = new Label("Catalogue Reference");
@@ -185,6 +210,9 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var tabSketch = createSketchTab();
         var tabDimensions = createDimensionsTab();
         dimeAndSketchTab = new TabPane(tabSketch, tabDimensions);
+        // fixed values, the size must not depend on the canvas, which follows the size of the tab pane
+        dimeAndSketchTab.setMinSize(500, 420);
+        dimeAndSketchTab.setPrefSize(500, 420);
         gridPane.add(dimeAndSketchTab, 0, row, 4, 3);
         RowConstraints rc = new RowConstraints();
         rc.setVgrow(Priority.ALWAYS);
@@ -200,7 +228,8 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         updateCanvas();
 
         // follow changes in dimension
-        this.boundsInLocalProperty().addListener((bound, oldBound, newBound) -> updateCanvas());
+        dimeAndSketchTab.widthProperty().addListener((observable, oldWidth, newWidth) -> updateCanvas());
+        dimeAndSketchTab.heightProperty().addListener((observable, oldHeight, newHeight) -> updateCanvas());
 
         // follow changes in style
         DefaultEventBus.getInstance().subscribe( ThemeEvent.class, themeEvent -> {
@@ -222,6 +251,15 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gridPane.add(warning, 0, row++, 4, 1);
         gridPane.getRowConstraints().add(new RowConstraints());
         return row;
+    }
+
+    private static int addAttributeField(GridPane gridPane, int row, int column, String name, String tooltip,
+                                         Object value) {
+        var label = new Label(name);
+        label.setTooltip(new Tooltip(tooltip));
+        gridPane.add(label, column, row);
+        gridPane.add(readOnlyText(value), column + 1, row);
+        return row + 1;
     }
 
     /**
@@ -332,7 +370,9 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         col4.setMaxWidth(600);
         dimensionGrid.setStyle("-fx-hgap: 10; -fx-vgap: 10; -fx-padding: 10;");
 
-        tab.setContent(dimensionGrid);
+        var scrollPane = new ScrollPane(dimensionGrid);
+        scrollPane.setFitToWidth(true);
+        tab.setContent(scrollPane);
         dimensionGrid.getColumnConstraints().addAll(col1, col2, col3, col4);
 
         BarSection barSection = this.getObject();
@@ -361,16 +401,62 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     }
 
     private void createDimsUserDefinedBar() {
-        var warning = new atlantafx.base.controls.Message(
-                "Warning",
-                "Not implemented yet",
-                new FontIcon(MaterialDesignA.ALERT)
-        );
-        warning.getStyleClass().add(Styles.WARNING);
-
+        var section = object.getUserDefinedBarSection();
+        var properties = section.getSectionProperties();
         int row = 0;
-        dimensionGrid.add(warning, 0, row++, 4, 1);
 
+        if (properties == null) {
+            row = addWarning(dimensionGrid, row, "Missing information: the user defined section has no SectionProperties !");
+        } else {
+            addQuantity(row, 0, "Area", "Cross-section area", properties.getArea(), true);
+            addQuantity(row++, 2, "Torsion Constant", "Torsion constant", properties.getTorsionConstant(), false);
+            addVector(row, 0, "Neutral Axis U",
+                    "Position of the neutral axis parallel to the U axis measured from the foot point",
+                    properties.getNeutralAxisU());
+            addVector(row++, 2, "Neutral Axis V",
+                    "Position of the neutral axis parallel to the V axis measured from the mould line side",
+                    properties.getNeutralAxisV());
+            addQuantity(row, 0, "Inertia U", "Moment of inertia around NeutralAxisU", properties.getInertiaU(), true);
+            addQuantity(row++, 2, "Inertia V", "Moment of inertia around NeutralAxisV", properties.getInertiaV(), true);
+        }
+
+        row = addAttributeField(dimensionGrid, row, 0, "Number of Parameters",
+                "Number of additional user-defined properties included in the definition",
+                section.getNumberOfParameters());
+
+        var custom = section.getCustomProperties();
+        if (custom != null && !custom.getCustomProperties().isEmpty()) {
+            var title = new Label("Section Custom Properties");
+            title.getStyleClass().add(Styles.TITLE_4);
+            dimensionGrid.add(title, 0, row++, 4, 1);
+            GridPane.setHalignment(title, HPos.LEFT);
+            for (var property : custom.getCustomProperties()) {
+                var label = new Label(property.getName());
+                dimensionGrid.add(label, 0, row);
+                dimensionGrid.add(readOnlyText(property.getValue()), 1, row);
+                var unit = property.getUnit() == null ? "" : getUnitDisplayValue(property.getUnit());
+                dimensionGrid.add(new Label(unit), 2, row++);
+            }
+        }
+    }
+
+    private void addQuantity(int row, int column, String name, String tooltip, QuantityT quantity, boolean mandatory) {
+        var label = new Label(name);
+        label.setTooltip(new Tooltip(tooltip));
+        dimensionGrid.add(label, column, row);
+        dimensionGrid.add(createAndBind(quantity, mandatory), column + 1, row);
+    }
+
+    private void addVector(int row, int column, String name, String tooltip, Vector3DT vector) {
+        var label = new Label(name);
+        label.setTooltip(new Tooltip(tooltip));
+        dimensionGrid.add(label, column, row);
+        var group = createOrRebind(null, vector, true);
+        if (vector != null) {
+            // look like the other read only fields
+            group.getChildren().getFirst().setStyle("");
+        }
+        dimensionGrid.add(group, column + 1, row);
     }
 
     private void createDimsZBar() {
@@ -513,6 +599,11 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         dimensionGrid.add(label, 2, row);
         group = createAndBind(rectangularTube.getWidth(), true);
         dimensionGrid.add(group, 3, row++);
+
+        label = new Label("Thickness");
+        dimensionGrid.add(label, 0, row);
+        group = createAndBind(rectangularTube.getThickness(), true);
+        dimensionGrid.add(group, 1, row++);
     }
 
     private void createDimsOctagonBar() {
@@ -816,15 +907,77 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     }
 
     private void drawUserDefinedBar(GraphicsContext gc) {
+        var section = object.getUserDefinedBarSection();
+        if (section.getSectionOuterShape() == null) {
+            drawNotice(gc, "no outer shape is given");
+            return;
+        }
 
-        var centerX = Math.round(canvasWidth / 2.0) + 0.5;
-        var centerY = Math.round(canvasHeight / 2.0) + 0.5;
+        SectionShape shape;
+        try {
+            var ocx = WorkingContext.getInstance().getOcx();
+            var outer = toPoints(ocx, section.getSectionOuterShape());
+            var inner = section.getSectionInnerShape() == null ? List.<List<Point3d>>of()
+                    : toPoints(ocx, section.getSectionInnerShape());
+            shape = SectionShape.project(outer, inner);
+        } catch (RuntimeException e) {
+            LOG.warn("cannot draw the shape of bar section {}", object.getId(), e);
+            drawNotice(gc, "the shape cannot be drawn, see the log page");
+            return;
+        }
 
+        var bounds = shape.bounds();
+        var scale = Math.min((canvasWidth - 200) / bounds.getWidth(), (canvasHeight - 200) / bounds.getHeight()) * 0.9;
+        if (!(scale > 0) || Double.isInfinite(scale)) {
+            return;
+        }
+        var offsetX = (canvasWidth - bounds.getWidth() * scale) / 2.0;
+        var offsetY = canvasHeight - (canvasHeight - bounds.getHeight() * scale) / 2.0;
+
+        // one path with both contours, the even-odd rule leaves the inner one empty
+        gc.save();
+        gc.setFillRule(FillRule.EVEN_ODD);
+        gc.setFill(barPattern);
+        gc.setStroke(barContourColor);
+        gc.setLineWidth(barLineWidth);
+        gc.beginPath();
+        for (var contour : List.of(shape.outer(), shape.inner())) {
+            for (int i = 0; i < contour.size(); i++) {
+                var x = offsetX + (contour.get(i).getX() - bounds.getMinX()) * scale;
+                var y = offsetY - (contour.get(i).getY() - bounds.getMinY()) * scale;
+                if (i == 0) {
+                    gc.moveTo(x, y);
+                } else {
+                    gc.lineTo(x, y);
+                }
+            }
+            if (!contour.isEmpty()) {
+                gc.closePath();
+            }
+        }
+        gc.fill();
+        gc.stroke();
+        gc.restore();
+
+        var cosysX = 30.0;
+        var cosysY = canvasHeight - 30.0;
+        drawCossys(gc, cosysX, cosysY);
+        gc.setFill(cosysColor);
+        gc.setTextAlign(TextAlignment.LEFT);
+        gc.fillText(shape.horizontalAxis(), cosysX + 55, cosysY + 4);
+        gc.fillText(shape.verticalAxis(), cosysX - 4, cosysY - 56);
+    }
+
+    private static List<List<Point3d>> toPoints(OcxXMLT ocx, Contour3DT contour) {
+        return contour.getCurve3Ds().stream()
+                .map(curve -> CurveGeometry.toPoints(ocx, curve.getValue(), GeometryQuality.FINE, false))
+                .toList();
+    }
+
+    private void drawNotice(GraphicsContext gc, String text) {
         gc.setFill(textColor);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText("drawing user defined bars ist not implemented yet", centerX, centerY);
-
-
+        gc.fillText(text, canvasWidth / 2.0, canvasHeight / 2.0);
     }
 
     private void drawZBar(GraphicsContext gc) {

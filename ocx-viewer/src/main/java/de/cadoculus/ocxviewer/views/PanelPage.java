@@ -122,7 +122,9 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         textField = new TextField();
         textField.setEditable(false);
         bindToBean(textField.textProperty(), panel, "description", String.class);
-        gridPane.add(textField, 1, row++, 3, 1);
+        gridPane.add(textField, 1, row);
+        addCustomProperties(gridPane, row, 2);
+        row++;
 
 
         label = new Label("Panel Topology and Geometry");
@@ -130,7 +132,6 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         gridPane.add(label, 0, row, 2, 1);
         GridPane.setHalignment(label, HPos.LEFT);
 
-        addCustomProperties(gridPane, row, 2);
         row++;
 
         var link = new Hyperlink("View Topology and Geometry...");
@@ -247,11 +248,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<org.ocx_schema.v3x.PillarT, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getMaterialRef().toString()));
-
+        var tableColumn4 = this.<org.ocx_schema.v3x.PillarT>createMaterialColumn(
+                row -> row.getMaterialRef(), PillarPage.class);
 
         var table = new TableView<>(filteredEntities);
         vbox.getChildren().add(table);
@@ -342,33 +340,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        var tableColumn4 = new TableColumn<Bracket, Pair<Bracket, IdBaseT>>("Material");
-        tableColumn4.setCellValueFactory(
-                cell -> new SimpleObjectProperty<>(
-                        // either a Material or a MetallicMaterial, null if unresolved
-                        new Pair<>(cell.getValue(), cell.getValue().getPlateMaterial() == null ? null : cell.getValue().getPlateMaterial().getReferenced()))
-        );
-        tableColumn4.setCellFactory(createHyperlinkCellfactory(selected -> {
-            LOG.debug("selected material pair {}", selected);
-            if (selected == null) {
-                // no change
-                return;
-            }
-            var bracket = selected.getKey();
-            var material = selected.getValue();
-            if (material == null) {
-                LOG.warn("the material reference is not resolved");
-                return;
-            }
-
-            var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord(bracket.getId(), BracketPage.class, null, bracket));
-            robert.add(new BreadcrumbRecord(material.getId(), MaterialPage.class, null, material));
-
-            var event = new SelectionEvent(robert);
-            DefaultEventBus.getInstance().publish(event);
-
-        }));
+        var tableColumn4 = this.<Bracket>createMaterialColumn(
+                row -> row.getPlateMaterial(), BracketPage.class);
 
         var table = new TableView<>(filteredEntities);
         vbox.getChildren().add(table);
@@ -555,12 +528,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<EdgeReinforcement, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getMaterialRef().toString()));
-
+        var tableColumn4 = this.<EdgeReinforcement>createMaterialColumn(
+                row -> row.getMaterialRef(), FlangePage.class);
 
         // TODO: better quantity representation
         var tableColumn5 = new TableColumn<EdgeReinforcement, String>("Function");
@@ -663,11 +632,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<Stiffener, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getMaterialRef().toString()));
+        var tableColumn4 = this.<Stiffener>createMaterialColumn(
+                row -> row.getMaterialRef(), StiffenerPage.class);
 
 
         // TODO: better quantity representation
@@ -764,33 +730,8 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-        var tableColumn4 = new TableColumn<Plate, Pair<Plate, IdBaseT>>("Material");
-        tableColumn4.setCellValueFactory(
-                cell -> new SimpleObjectProperty<>(
-                        // either a Material or a MetallicMaterial, null if unresolved
-                        new Pair<>(cell.getValue(), cell.getValue().getPlateMaterial() == null ? null : cell.getValue().getPlateMaterial().getReferenced()))
-        );
-        tableColumn4.setCellFactory(createHyperlinkCellfactory(selected -> {
-            LOG.debug("selected material pair {}", selected);
-            if (selected == null) {
-                // no change
-                return;
-            }
-            var plate = selected.getKey();
-            var material = selected.getValue();
-            if (material == null) {
-                LOG.warn("the material reference is not resolved");
-                return;
-            }
-
-            var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord(plate.getId(), PlatePage.class, null, plate));
-            robert.add(new BreadcrumbRecord(material.getId(), MaterialPage.class, null, material));
-
-            var event = new SelectionEvent(robert);
-            DefaultEventBus.getInstance().publish(event);
-
-        }));
+        var tableColumn4 = this.<Plate>createMaterialColumn(
+                row -> row.getPlateMaterial(), PlatePage.class);
 
         // TOD: add thickness unit
 

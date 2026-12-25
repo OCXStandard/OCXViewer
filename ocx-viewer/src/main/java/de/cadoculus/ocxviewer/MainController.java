@@ -17,6 +17,9 @@ package de.cadoculus.ocxviewer;
 
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
+import de.cadoculus.ocxviewer.ui.ExitDialog;
+import de.cadoculus.ocxviewer.ui.McpController;
+import de.cadoculus.ocxviewer.ui.McpMenu;
 import de.cadoculus.ocxviewer.actions.*;
 import de.cadoculus.ocxviewer.event.*;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
@@ -28,8 +31,10 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.collections.ListChangeListener;
 import javafx.scene.control.CustomMenuItem;
@@ -37,9 +42,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
-import javafx.scene.effect.Blend;
-import javafx.scene.effect.GaussianBlur;
-import javafx.scene.effect.MotionBlur;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
@@ -91,6 +93,14 @@ public class MainController {
     @FXML
     private Menu recentFilesMenu;
     /**
+     * The menu controlling the MCP server
+     */
+    @FXML
+    private Menu mcpMenu;
+    private McpController mcpController;
+    /** Set while the application is being left, further requests are ignored. */
+    private boolean exiting;
+    /**
      * The stack pane containing the data views on the right side
      */
     private StackPane stackPane;
@@ -114,6 +124,9 @@ public class MainController {
 
         WorkingContext.getInstance().setMainController(this);
 
+        mcpController = new McpController();
+        new McpMenu(mcpMenu, mcpController);
+
         // store last window size
         DefaultEventBus.getInstance().subscribe(WindowEvent.class, windowEvent -> storeSize());
 
@@ -131,6 +144,66 @@ public class MainController {
         final LogPage logPage = new LogPage();
         pageClass2page.put(LogPage.class, logPage);
 
+    }
+
+    /**
+     * Exit the application on the user's request. While Claude or the MCP server are running the user is asked
+     * first, unless they chose not to be asked again. Claude is closed before the application ends.
+     */
+    public void requestExit() {
+        if (exiting) {
+            return;
+        }
+        exiting = true;
+        var claude = pageClass2page.get(ClaudePage.class) instanceof ClaudePage page ? page : null;
+        boolean claudeRunning = claude != null && claude.isClaudeRunning();
+        var phase = mcpController.statusProperty().get().phase();
+        boolean serverRunning = phase == McpController.Phase.RUNNING || phase == McpController.Phase.STARTING;
+
+        var preferences = WorkingContext.getInstance().getPreferences();
+        if ((claudeRunning || serverRunning) && preferences.getBoolean(WorkingContext.PREF_CONFIRM_EXIT, true)) {
+            var answer = ExitDialog.ask(claudeRunning, serverRunning);
+            if (!answer.exit()) {
+                exiting = false;
+                return;
+            }
+            if (answer.neverAsk()) {
+                preferences.putBoolean(WorkingContext.PREF_CONFIRM_EXIT, false);
+                try {
+                    preferences.flush();
+                } catch (BackingStoreException e) {
+                    LOG.warn("failed to flush preferences", e);
+                }
+            }
+        }
+
+        if (claudeRunning) {
+            ExitDialog.showClosingClaude();
+            claude.quitClaude().whenComplete((done, error) -> Platform.runLater(this::exitNow));
+        } else {
+            exitNow();
+        }
+    }
+
+    private void exitNow() {
+        shutdown();
+        Platform.exit();
+        System.exit(0);
+    }
+
+    /**
+     * Release the resources which have to be closed when the application exits.
+     */
+    public void shutdown() {
+        if (pageClass2page.get(ClaudePage.class) instanceof ClaudePage claude) {
+            claude.shutdown();
+        }
+        mcpController.shutdown();
+    }
+
+    /** @return the controller of the application's MCP server */
+    public McpController getMcpController() {
+        return mcpController;
     }
 
     /**
@@ -535,14 +608,11 @@ public class MainController {
         final double outside = -stackPane.getWidth();
 
         movingPane.setTranslateX(backToParent ? 0 : outside);
-        var blend = new Blend();
-        var blur = new MotionBlur();
-        blur.setRadius(20);
-        blur.setAngle(10);
-        //blend.setBottomInput(blur);
-        blend.setTopInput(new GaussianBlur(5));
-        blend.setBottomInput(blur);
-        movingPane.setEffect(blend);
+        // the page is moved as a bitmap, so its controls are not redrawn in every frame
+        final boolean cached = movingPane.isCache();
+        final CacheHint cacheHint = movingPane.getCacheHint();
+        movingPane.setCache(true);
+        movingPane.setCacheHint(CacheHint.SPEED);
         if (backToParent) {
             stackPane.getChildren().addFirst(paneToAdd);
         } else {
@@ -550,7 +620,7 @@ public class MainController {
         }
 
 
-        var movePane = new KeyValue(movingPane.translateXProperty(), backToParent ? outside : 0, Interpolator.EASE_IN);
+        var movePane = new KeyValue(movingPane.translateXProperty(), backToParent ? outside : 0, Interpolator.EASE_BOTH);
         //var moveClip = new KeyValue(clipRect.translateXProperty(), 0, Interpolator.EASE_IN);
         //var reduceClip = new KeyValue(clipRect.widthProperty(), 0, Interpolator.EASE_IN);
         var keyFrame = new KeyFrame(Duration.millis(450), movePane);
@@ -565,7 +635,8 @@ public class MainController {
             }
             stackPane.setClip(null);
             // pages are reused, so the moved one has to be reset
-            movingPane.setEffect(null);
+            movingPane.setCache(cached);
+            movingPane.setCacheHint(cacheHint);
             movingPane.setTranslateX(0);
         };
         timeline.setOnFinished(evt -> {
@@ -599,7 +670,9 @@ public class MainController {
         // raise the log page
         switchPages(new NavigationEvent(LogPage.class));
 
-        var pagesToRemove = pageClass2page.keySet().stream().filter(clazz -> LogPage.class != clazz).collect(Collectors.toSet());
+        // the log and a running Claude session do not depend on the loaded model
+        var pagesToRemove = pageClass2page.keySet().stream()
+                .filter(clazz -> LogPage.class != clazz && ClaudePage.class != clazz).collect(Collectors.toSet());
         pagesToRemove.forEach(c -> {
             if (c != LogPage.class) {
                 final Page page = pageClass2page.get(c);
@@ -668,7 +741,8 @@ public class MainController {
     public void preferences(ActionEvent actionEvent) {
         var context = WorkingContext.getInstance();
         var owner = context.getMainScene() != null ? context.getMainScene().getWindow() : null;
-        new PreferencesDialog(owner, context.getNavigatorPreferences()).showAndWait();
+        new PreferencesDialog(owner, context.getNavigatorPreferences(), context.getClaudePreferences())
+                .showAndWait();
     }
 
     public void switchUIMode(ActionEvent actionEvent) {

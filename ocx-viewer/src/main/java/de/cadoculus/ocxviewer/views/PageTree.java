@@ -149,6 +149,7 @@ public final class PageTree extends TreeView<PageRecord> {
 
         var internalGroup = Item.group("Internal", new FontIcon(MaterialDesignE.EYE_OUTLINE));
         internalGroup.getChildren().add(Item.page(LogPage.NAME, new FontIcon(MaterialDesignC.COMMENT_TEXT_OUTLINE), LogPage.class));
+        internalGroup.getChildren().add(Item.page(ClaudePage.NAME, new FontIcon(MaterialDesignR.ROBOT_OUTLINE), ClaudePage.class));
         root.getChildren().add(internalGroup);
         internalGroup.setExpanded(true);
 

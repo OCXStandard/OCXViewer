@@ -24,7 +24,6 @@ import de.cadoculus.ocxviewer.models.WorkingContext;
 import de.cadoculus.ocxviewer.utils.FontHelper;
 import de.cadoculus.ocxviewer.views.LogoPage;
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXMLLoader;
@@ -48,13 +47,22 @@ public class OCXViewerApplication extends Application {
 
     private static final Logger LOG = LogManager.getLogger(OCXViewerApplication.class);
 
+    private MainController controller;
+
+    @Override
+    public void stop() {
+        if (controller != null) {
+            controller.shutdown();
+        }
+    }
+
     @Override
     public void start(Stage stage) throws IOException {
 
-        // Exit JAVA when the window is closed
+        // closing the window exits the application, after asking if something is still running
         stage.setOnCloseRequest(event -> {
-            Platform.exit();
-            System.exit(0);
+            event.consume();
+            controller.requestExit();
         });
 
         // the bundled fonts must be registered before any stylesheet refers to them
@@ -78,6 +86,7 @@ public class OCXViewerApplication extends Application {
 
 
         Scene scene = new Scene(fxmlLoader.load(), width, height);
+        controller = fxmlLoader.getController();
         WorkingContext.getInstance().setMainScene(scene);
         stage.setTitle("OCX Viewer " + BuildVersion.getMvnVersion());
         stage.getIcons().addAll(

@@ -21,6 +21,7 @@ import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import org.kordamp.ikonli.javafx.FontIcon;
@@ -145,7 +146,7 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
         label = new Label("AP Pos");
         label.setTooltip(new Tooltip("Aftward Perpendicular Position"));
         gridPane.add(label, 2, row);
-        group2 = createAndBind(prince.getAPPos(), true);
+        group2 = createAndBind(prince.getAPPos(), false);
         gridPane.add(group2, 3, row);
 
 
@@ -287,7 +288,43 @@ public class PrincipalParticularsPage extends AbstractDataViewPage {
         group2 = createAndBind(prince.getSpeedFactor(), false);
         gridPane.add(group2, 3, row);
 
+        row = addAttribute(gridPane, ++row, 0, "Number of Decks Above",
+                "Number of decks above the freeboard deck according to ICLL", prince.getNumberOfDecksAbove());
+        addAttribute(gridPane, row, 2, "Freeboard Type",
+                "Type A or B ship according to the International Convention on Load Lines, 1966, Regulation 27",
+                prince.getFreeboardType());
+        row = addAttribute(gridPane, ++row, 0, "Has Bilge Keel", "Whether the ship has a bilge keel",
+                prince.isHasBilgeKeel());
+        addAttribute(gridPane, row, 2, "Deadweight Less Than",
+                "Whether the deadweight is less than the limit relevant for the classification rules",
+                prince.isHasDeadweightLessThan());
+
     }
 
+    private static int addAttribute(GridPane gridPane, int row, int column, String name, String tooltip, Object value) {
+        var label = new Label(name);
+        label.setTooltip(new Tooltip(tooltip));
+        gridPane.add(label, column, row);
+        var textField = new TextField(attributeText(value));
+        textField.setEditable(false);
+        gridPane.add(textField, column + 1, row);
+        return row;
+    }
+
+    /**
+     * The text shown for an optional attribute.
+     *
+     * @param value the value, may be null
+     * @return empty for null, yes or no for a boolean, else the string representation
+     */
+    static String attributeText(Object value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof Boolean flag) {
+            return flag ? "yes" : "no";
+        }
+        return value.toString();
+    }
 
 }

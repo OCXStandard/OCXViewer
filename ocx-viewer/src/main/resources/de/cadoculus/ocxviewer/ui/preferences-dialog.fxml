@@ -24,6 +24,7 @@ limitations under the License.
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.GridPane?>
 <GridPane hgap="10" vgap="10"
           xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
@@ -42,4 +43,14 @@ limitations under the License.
 
     <Label text="Animate view changes:" GridPane.columnIndex="0" GridPane.rowIndex="3" alignment="BASELINE_RIGHT"/>
     <CheckBox fx:id="animatedCheck" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+    <Label text="Claude" styleClass="title-4"
+           GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2"/>
+
+    <Label text="Project folder:" GridPane.columnIndex="0" GridPane.rowIndex="5" alignment="BASELINE_RIGHT"/>
+    <TextField fx:id="claudeFolderField" prefColumnCount="28" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+
+    <Label text="Claude program:" GridPane.columnIndex="0" GridPane.rowIndex="6" alignment="BASELINE_RIGHT"/>
+    <TextField fx:id="claudeProgramField" promptText="found automatically"
+               GridPane.columnIndex="1" GridPane.rowIndex="6"/>
 </GridPane>

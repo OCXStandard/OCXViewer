@@ -126,11 +126,8 @@ public class StiffenersPage extends AbstractDataViewPage implements Page {
         tableColumn3.setCellValueFactory(
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
-
-        // TODO: better material representation
-        var tableColumn4 = new TableColumn<Stiffener, String>("Material");
-        tableColumn4.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getMaterialRef().getLocalRef().toString()));
+        var tableColumn4 = this.<Stiffener>createMaterialColumn(
+                row -> row.getMaterialRef(), StiffenerPage.class);
 
         // TOD: add thickness unit
 
