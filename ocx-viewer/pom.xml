@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.prostep.openpdm</groupId>
         <artifactId>ocxviewer-parent</artifactId>
-        <version>0.6.2-SNAPSHOT</version>
+        <version>0.7.0-SNAPSHOT</version>
     </parent>
 
     <!-- the artifactId must differ from the project name "OCXViewer", otherwise IntelliJ names the module "OCXViewer (1)" -->

@@ -7,9 +7,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
-### Changed
-
-- Custom properties are shown like a normal attribute, a label with the table button beside it, instead of a section of their own.
+## [0.7.0] - 2026-12-25
 
 ### Added
 
@@ -24,10 +22,21 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - MCP tool `query`: restricts nodes by JSON conditions and traverses from them along links, e.g. from deck panels to the sections of their stiffeners. `search_nodes` takes the same conditions; numbers are in mm, mm², mm³, kg and degrees.
 - `tools/mcp-export/export.py` writes the whole graph of the open model to a JSON file through the MCP server.
 
+### Changed
+
+- Custom properties are shown like a normal attribute, a label with the table button beside it, instead of a section of their own.
+- Going back to a parent page, the current page slides out to the left and uncovers the parent.
+- Opening files is faster.
+
 ### Fixed
 
 - Every table and page referring to a material shows its name, linked to the material page. Before, the Material columns showed the material ID or an internal object name.
 - The Log page stayed empty in the packaged application (the fat jar and the Windows delivery), because the registration of its log appender was lost while packaging.
+
+### Under the hood
+
+- New dependencies: the MCP Java SDK 2.2.1 and Jetty 12.1.16 for the MCP server, JediTermFX 1.1.0 for the terminal of the *Claude* page.
+- The jar with dependencies is built with the Maven Shade plugin instead of the Assembly plugin.
 
 ## [0.6.1] - 2026-12-22
 
@@ -76,5 +85,6 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The schema check and Schematron check dialogues are defined in FXML.
 - New unit tests for the view navigator, the preferences, the check dialogues, curve tessellation and unit conversion.
 
-[Unreleased]: https://github.com/OCXStandard/OCXViewer/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/OCXStandard/OCXViewer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/OCXStandard/OCXViewer/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/OCXStandard/OCXViewer/compare/v0.6.0...v0.6.1
