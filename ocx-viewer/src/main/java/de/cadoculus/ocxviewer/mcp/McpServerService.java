@@ -76,6 +76,20 @@ public final class McpServerService {
         this.graph = graph;
     }
 
+    /** @return the graph of the open model, or null if none was set */
+    public ModelGraph graph() {
+        return graph;
+    }
+
+    private volatile PageNavigator navigator = (model, nodeId, page) -> {
+        throw new IllegalStateException("There is no window to show pages.");
+    };
+
+    /** @param navigator shows pages on behalf of clients */
+    public void setNavigator(PageNavigator navigator) {
+        this.navigator = navigator;
+    }
+
     public synchronized boolean isRunning() {
         return jetty != null;
     }
@@ -113,7 +127,8 @@ public final class McpServerService {
                             .build())
                     .build();
             var log = new McpRequestLog(mapper);
-            var features = new GraphMcpFeatures(() -> graph, mapper, log);
+            var features = new GraphMcpFeatures(() -> graph, mapper, log,
+                    (model, nodeId, page) -> navigator.open(model, nodeId, page));
             mcpServer = McpServer.sync(transport)
                     .serverInfo("ocxviewer", BuildVersion.getMvnVersion())
                     .jsonMapper(mapper)

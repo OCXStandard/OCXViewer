@@ -15,8 +15,14 @@
  */
 package de.cadoculus.ocxviewer.ui;
 
+import com.techsenger.jeditermfx.core.emulator.mouse.MouseButtonCodes;
+import com.techsenger.jeditermfx.core.input.MouseWheelEvent;
+import com.techsenger.jeditermfx.core.emulator.mouse.TerminalMouseListener;
 import com.techsenger.jeditermfx.core.Color;
 import com.techsenger.jeditermfx.core.TerminalColor;
+import com.techsenger.jeditermfx.core.HyperlinkStyle;
+import com.techsenger.jeditermfx.core.TextStyle;
+import com.techsenger.jeditermfx.core.model.hyperlinks.HyperlinkFilter;
 import com.techsenger.jeditermfx.core.TtyConnector;
 import com.techsenger.jeditermfx.core.model.StyleState;
 import com.techsenger.jeditermfx.core.model.TerminalTextBuffer;
@@ -28,6 +34,8 @@ import com.techsenger.jeditermfx.ui.settings.DefaultSettingsProvider;
 import com.techsenger.jeditermfx.ui.settings.SettingsProvider;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.scene.Node;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -48,6 +56,13 @@ public class TerminalView extends StackPane {
 
     private final Settings settings = new Settings();
     private JediTermFxWidget widget;
+    private HyperlinkFilter links;
+    /** Held here, so a discarded terminal is not kept alive by the theme property. */
+    private final ChangeListener<Boolean> themeListener = (obs, old, dark) -> {
+        if (widget != null) {
+            widget.getTerminalPanel().repaint();
+        }
+    };
 
     public TerminalView() {
         getStyleClass().add("terminal-view");
@@ -56,11 +71,17 @@ public class TerminalView extends StackPane {
         addEventHandler(KeyEvent.KEY_PRESSED, KeyEvent::consume);
         addEventHandler(KeyEvent.KEY_RELEASED, KeyEvent::consume);
         addEventFilter(MouseEvent.MOUSE_PRESSED, event -> focusTerminal());
-        WorkingContext.getInstance().darkModeProperty().addListener((obs, old, dark) -> {
-            if (widget != null) {
-                widget.getTerminalPanel().repaint();
-            }
-        });
+        WorkingContext.getInstance().darkModeProperty().addListener(new WeakChangeListener<>(themeListener));
+    }
+
+    /** @param links makes links of parts of the output, used by the terminals opened from now on */
+    public void setLinks(HyperlinkFilter links) {
+        this.links = links;
+    }
+
+    /** @return whether the keyboard focus is in the terminal */
+    public boolean hasTerminalFocus() {
+        return widget != null && widget.getTerminalPanel().getCanvas().isFocused();
     }
 
     /**
@@ -72,6 +93,9 @@ public class TerminalView extends StackPane {
         close();
         widget = new Widget(settings);
         widget.setTtyConnector(connector);
+        if (links != null) {
+            widget.addHyperlinkFilter(links);
+        }
         getChildren().setAll(widget.getPane());
         widget.start();
         focusTerminal();
@@ -116,7 +140,47 @@ public class TerminalView extends StackPane {
                 protected TerminalCopyPasteHandler createCopyPasteHandler() {
                     return new FxClipboard();
                 }
+
+                @Override
+                public void addTerminalMouseListener(@NotNull TerminalMouseListener listener) {
+                    super.addTerminalMouseListener(new WheelDirection(listener));
+                }
             };
+        }
+    }
+
+    /**
+     * JediTermFX 1.1.0 reports the wheel to the program the wrong way round: it kept the test of the Swing version,
+     * where a positive value means down, while in JavaFX it means up. This turns the direction round.
+     */
+    private record WheelDirection(TerminalMouseListener target) implements TerminalMouseListener {
+
+        @Override
+        public void mouseWheelMoved(int x, int y, @NotNull MouseWheelEvent event) {
+            var turned = event.getButtonCode() == MouseButtonCodes.SCROLLUP
+                    ? MouseButtonCodes.SCROLLDOWN
+                    : MouseButtonCodes.SCROLLUP;
+            target.mouseWheelMoved(x, y, new MouseWheelEvent(turned, event.getModifierKeys()));
+        }
+
+        @Override
+        public void mousePressed(int x, int y, @NotNull com.techsenger.jeditermfx.core.input.MouseEvent event) {
+            target.mousePressed(x, y, event);
+        }
+
+        @Override
+        public void mouseReleased(int x, int y, @NotNull com.techsenger.jeditermfx.core.input.MouseEvent event) {
+            target.mouseReleased(x, y, event);
+        }
+
+        @Override
+        public void mouseMoved(int x, int y, @NotNull com.techsenger.jeditermfx.core.input.MouseEvent event) {
+            target.mouseMoved(x, y, event);
+        }
+
+        @Override
+        public void mouseDragged(int x, int y, @NotNull com.techsenger.jeditermfx.core.input.MouseEvent event) {
+            target.mouseDragged(x, y, event);
         }
     }
 
@@ -156,8 +220,32 @@ public class TerminalView extends StackPane {
             return BACKGROUND;
         }
 
+        private static final TerminalColor LINK = new TerminalColor(
+                () -> dark() ? new Color(0x6cb0ff) : new Color(0x0a5ec2));
+
+        @Override
+        public @NotNull TextStyle getHyperlinkColor() {
+            return new TextStyle(LINK, BACKGROUND);
+        }
+
+        // by default a link is only marked while the mouse is over it, so nobody would find it
+        @Override
+        public @NotNull HyperlinkStyle.HighlightMode getHyperlinkHighlightingMode() {
+            return HyperlinkStyle.HighlightMode.ALWAYS_WITH_CUSTOM_COLOR;
+        }
+
         @Override
         public boolean audibleBell() {
+            return false;
+        }
+
+        /**
+         * The mouse wheel must not type: by default it is turned into arrow keys while a program uses the whole
+         * screen, which Claude takes as browsing its prompt history. A program which wants the wheel asks for mouse
+         * events and gets them.
+         */
+        @Override
+        public boolean sendArrowKeysInAlternativeMode() {
             return false;
         }
 

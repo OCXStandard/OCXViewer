@@ -88,7 +88,9 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     public static final double COS_225 = 0.923879533;
     public static final double SIN_225 = 0.382683432;
     private final String name;
-    private final Map<Class<?>, Class<? extends AbstractDataViewPage>> type2page = new HashMap<>();
+    /** The style class giving a page its background, border and rounded corners. */
+    static final String CONTENT_STYLE_CLASS = "content-pane";
+    private static final Map<Class<?>, Class<? extends AbstractDataViewPage>> type2page = new HashMap<>();
 
     protected AbstractDataViewPage(String name) {
         super();
@@ -104,7 +106,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
         this.setPrefHeight(1024);
         this.setPrefWidth(1200);
 
-        this.getStyleClass().add("content-pane");
+        this.getStyleClass().add(CONTENT_STYLE_CLASS);
 
     }
 
@@ -492,7 +494,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
         String retval = "";
         if (unit instanceof Unit unit1) {
             while (true) {
-                if (unit1.getUnitSymbols() != null && unit1.getUnitSymbols().getFirst() != null) {
+                if (unit1.getUnitSymbols() != null && !unit1.getUnitSymbols().isEmpty()) {
                     retval = unit1.getUnitSymbols().getFirst().getType();
                     break;
                 }
@@ -511,6 +513,17 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             retval = "unresolved Unit, id '" + unitId + "'";
         }
         return retval;
+    }
+
+    /**
+     * Get the first name of a unit, as points and coordinates show it
+     *
+     * @param unit the unit
+     * @return the first name, or {@link #getUnitDisplayValue(Object)} for a unit without names
+     */
+    static String getUnitNameOrFallback(Unit unit) {
+        var names = unit.getUnitNames();
+        return names != null && !names.isEmpty() ? names.getFirst().getValue() : getUnitDisplayValue(unit);
     }
 
     /**
@@ -954,7 +967,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             valueField.setText(text);
             var unit = "unset";
             if (point3DT.getUnit() instanceof Unit unit1) {
-                unit = unit1.getUnitNames().getFirst().getValue();
+                unit = getUnitNameOrFallback(unit1);
             }
 
             unitField.setText("[" + unit + "]");
@@ -1042,7 +1055,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
                 while (true) {
 
-                    if (unit1.getUnitSymbols() != null && unit1.getUnitSymbols().getFirst() != null) {
+                    if (unit1.getUnitSymbols() != null && !unit1.getUnitSymbols().isEmpty()) {
                         unit = unit1.getUnitSymbols().getFirst().getType();
                         break;
                     }
@@ -1286,15 +1299,9 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
     public List<BreadcrumbRecord> createBreadcrumbs(List<BreadcrumbRecord> parentPath, IdBaseT entity) {
 
-        initPageLookup();
-
         // TODO: add some magic lookup to determine the page class and parameters based on the entity type
         var robert = new ArrayList<>(getBreadcrumbs());
-        // use the page of the class or of the nearest super class, e.g. a Plane3D is shown by the SurfacePage
-        Class<? extends AbstractDataViewPage> pageClass = null;
-        for (Class<?> clazz = entity.getClass(); clazz != null && pageClass == null; clazz = clazz.getSuperclass()) {
-            pageClass = type2page.get(clazz);
-        }
+        var pageClass = pageClassFor(entity);
         if (pageClass == null) {
             LOG.warn("no page class found for entity type {}, using default page class {}", entity.getClass(), Panel.class);
         }
@@ -1305,7 +1312,21 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     }
 
 
-    private void initPageLookup() {
+    /**
+     * @param entity an element of the model
+     * @return the page showing it, null if there is none
+     */
+    static Class<? extends AbstractDataViewPage> pageClassFor(IdBaseT entity) {
+        initPageLookup();
+        // use the page of the class or of the nearest super class, e.g. a Plane3D is shown by the SurfacePage
+        Class<? extends AbstractDataViewPage> pageClass = null;
+        for (Class<?> clazz = entity.getClass(); clazz != null && pageClass == null; clazz = clazz.getSuperclass()) {
+            pageClass = type2page.get(clazz);
+        }
+        return pageClass;
+    }
+
+    private static synchronized void initPageLookup() {
         if (type2page.isEmpty()) {
 
             // generic lookup is not your friend, that's why this is hardcoded for now
@@ -1398,7 +1419,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
                                 DEC4.format(point3DT.getCoordinates().get(2)) + ")";
 
                 if (point3DT.getUnit() instanceof Unit unit1) {
-                    text += " [" + unit1.getUnitNames().getFirst().getValue() + "]";
+                    text += " [" + getUnitNameOrFallback(unit1) + "]";
                 }
 
                 setText(text);

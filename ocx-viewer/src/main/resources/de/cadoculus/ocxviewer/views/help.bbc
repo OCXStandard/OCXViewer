@@ -69,12 +69,16 @@ only matches files of the version it targets, so if no rule fires the rules prob
 [heading=2]MCP Server[/heading]
 AI assistants can query the open model through the Model Context Protocol (MCP). Open a file, then choose [b]MCP -> Start MCP server[/b]
 in the menu bar. The menu title then shows the port, e.g. [b]MCP :8765[/b], and glows. The menu shows the URL to enter
-in your MCP client, [b]http://127.0.0.1:8765/mcp[/b]. The server only reads the model and is reachable from this
+in your MCP client, [b]http://127.0.0.1:8765/mcp[/b]. The server cannot change the model, only show its pages, and is reachable from this
 computer only, but every program on it can use it while it runs. [b]MCP -> Stop MCP server[/b] stops it.
 
 [heading=2]Claude[/heading]
-[b]Internal -> Claude[/b] in the navigation tree runs Claude Code in a terminal inside the viewer, to ask questions about
-the open model. It needs an installed Claude Code, available as [b]claude[/b] on your standard PATH, and an account for it.
+[b]Internal -> Claude[/b] in the navigation tree opens a pane below the data pages which runs Claude Code in a terminal,
+to ask questions about the open model. Drag the divider to change the size of both parts. Claude can open pages for you,
+e.g. ask it to show a stiffener. The button in the pane starts and stops Claude; stopping it hides the pane,
+while the MCP server keeps running.
+Where Claude names an element as ocx:<id>, click that link to open its page.
+Claude needs an installed Claude Code, available as [b]claude[/b] on your standard PATH, and an account for it.
 What Claude reads from the model is sent to Anthropic. [b]Start Claude[/b] starts the MCP server and Claude in the folder
 [b]OCXViewer-Claude[/b] of your home directory, and shows whether Claude is connected to the server. On the first start,
 answer Claude's questions about trusting the folder and logging in. While the terminal has the focus, all keys go to

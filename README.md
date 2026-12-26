@@ -214,7 +214,8 @@ to 9000; the menu title shows it, e.g. ``MCP :8765``, and glows while the server
 closing the application stops it. While the server or Claude is running, the viewer asks before it exits; it then
 enters ``/exit`` in Claude and kills it if it has not ended after 10 seconds.
 
-The server uses the Streamable HTTP transport at ``http://127.0.0.1:<port>/mcp``. It is read-only and reachable from
+The server uses the Streamable HTTP transport at ``http://127.0.0.1:<port>/mcp``. It cannot change the model, but it
+can open pages in the viewer (tool ``open_page``). It is reachable from
 the local machine only, but it has no authentication: any local program can read the open model while it runs.
 Every request is logged on Info level.
 
@@ -264,9 +265,17 @@ The file holds ``model`` (file name, schema version, Vessel), ``metamodel``, ``n
 
 ## Claude in the viewer
 
-The page **Internal > Claude** in the navigation tree (available once a file is open) runs the command line version of
-[Claude Code](https://code.claude.com/docs/en/setup) in a terminal inside the viewer, to ask questions about the open
-model.
+**Internal > Claude** in the navigation tree (available once a file is open) opens a pane below the data pages which
+runs the command line version of [Claude Code](https://code.claude.com/docs/en/setup) in a terminal, to ask questions
+about the open model. Drag the divider to change how much room each part has. Claude can also show you what it talks
+about, e.g. ask it to open a stiffener.
+
+One button starts and stops Claude: the green **Start Claude** turns into a red **Stop Claude** while Claude runs. Stopping
+Claude, or ending it with ``/exit``, hides the pane. The MCP server keeps running and can be stopped from the **MCP** menu.
+If Claude cannot be started or ends with an error, the pane stays open so the reason can be read.
+
+Where Claude names an element as ``ocx:<id>``, the terminal shows a link. Click it to open the element's page; nothing is
+sent to Claude.
 
 **Prerequisites:** Claude Code is installed and available as ``claude`` on the standard ``PATH``, and you have an
 account for it. ``~/.local/bin`` is searched as well, and another location can be set under *View > Preferences…*.
@@ -290,7 +299,7 @@ Files in the project folder:
 | File                                | Content                                                                       |
 |-------------------------------------|-------------------------------------------------------------------------------|
 | ``.mcp.json``                       | the ``ocxviewer`` server with its current URL; other entries of yours are kept |
-| ``ocxviewer-claude-settings.json``  | approves that server and its three read-only tools, rewritten on each start   |
+| ``ocxviewer-claude-settings.json``  | approves that server, its read-only tools and ``open_page``, and shows example questions instead of Claude Code's own; rewritten on each start |
 | ``CLAUDE.md``                       | tells Claude how to use the server; created once, edit it as you like         |
 
 Anything else Claude wants to do, such as running commands or writing files, needs your permission as usual.

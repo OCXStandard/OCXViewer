@@ -82,7 +82,7 @@ class ClaudeTest {
                 "CLAUDE_CODE_USE_BEDROCK", "1", "PATH", "/bin"));
 
         assertEquals(Map.of("CLAUDE_CODE_USE_BEDROCK", "1", "PATH", "/bin", "TERM", "xterm-256color",
-                "COLORTERM", "truecolor"), env);
+                "COLORTERM", "truecolor", "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN", "1"), env);
     }
 
     @Test
@@ -97,8 +97,13 @@ class ClaudeTest {
         assertEquals("http", mcp.at("/mcpServers/ocxviewer/type").asString());
         var settings = mapper.readTree(Files.readString(folder.resolve(ClaudeProject.SETTINGS_FILE)));
         assertEquals("ocxviewer", settings.at("/enabledMcpjsonServers/0").asString());
-        assertEquals(3, settings.at("/permissions/allow").size());
+        assertEquals(5, settings.at("/permissions/allow").size());
+        assertFalse(settings.at("/promptSuggestionEnabled").asBoolean(true));
+        assertEquals(1, settings.at("/companyAnnouncements").size());
         assertTrue(Files.readString(folder.resolve("CLAUDE.md")).contains("list_models"));
+        assertTrue(Files.readString(folder.resolve("CLAUDE.md")).contains("`query`"));
+        assertTrue(Files.readString(folder.resolve("CLAUDE.md")).contains("`open_page`"));
+        assertTrue(Files.readString(folder.resolve("CLAUDE.md")).contains("`ocx:<id>`"));
     }
 
     @Test

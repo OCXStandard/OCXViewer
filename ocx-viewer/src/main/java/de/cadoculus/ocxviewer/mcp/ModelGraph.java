@@ -76,6 +76,32 @@ public final class ModelGraph {
         this(handle, fileName, schemaVersion, vesselId, nodes, links, new IdentityHashMap<>());
     }
 
+    /** The parsed file the graph was built from, its elements and their containment, null or empty if unknown. */
+    private Object model;
+    private Map<String, Object> sources = Map.of();
+    private Map<String, String> owners = Map.of();
+
+    void origin(Object model, Map<String, Object> sources, Map<String, String> owners) {
+        this.model = model;
+        this.sources = sources;
+        this.owners = owners;
+    }
+
+    /** The parsed file the graph was built from. */
+    public Object model() {
+        return model;
+    }
+
+    /** The element of the model shown by a node, null if there is none. */
+    public Object source(String id) {
+        return sources.get(id);
+    }
+
+    /** The ID of the node which contains a node, null if there is none. */
+    public String owner(String id) {
+        return owners.get(id);
+    }
+
     ModelGraph(String handle, String fileName, String schemaVersion, String vesselId,
                Map<String, Node> nodes, Collection<Link> links, Map<Object, Double> converted) {
         this.converted = converted;

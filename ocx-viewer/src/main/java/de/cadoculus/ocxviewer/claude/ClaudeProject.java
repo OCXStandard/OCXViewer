@@ -43,6 +43,12 @@ public final class ClaudeProject {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
+    private static final String EXAMPLES = """
+            Ask about the open model, for example:
+            • Give me an overview of this ship: main dimensions, class and how many panels and stiffeners it has.
+            • Which materials are used, and where?
+            • Show me the stiffeners of the largest panel.""";
+
     private static final String INSTRUCTIONS = """
             # OCX Viewer
 
@@ -57,6 +63,14 @@ public final class ClaudeProject {
             - `search_nodes` finds nodes by keyword, node type or property values (at most 25 per call).
             - `get_neighbors` follows the links of a node, e.g. from a panel to its plates, or the incoming
               links of a material to find where it is used (at most 3 hops and 50 links).
+            - `query` restricts nodes by conditions and follows links from them step by step, e.g. from the
+              deck panels to the sections of their stiffeners. Prefer it over many single calls.
+            - `open_page` shows the user the page of a node, e.g. of one stiffener, or a page of the navigation
+              tree such as "Stiffeners". It changes what the user sees, so use it only when they ask to see
+              something.
+            - Whenever you name a single element in an answer, write it as `ocx:<id>` in backticks, with the `id` the
+              tools return, e.g. `ocx:4B3AB511-4A97-CC98-685F-30EAE25F0C93`. The viewer shows this as a link which
+              opens the element's page. Add the name in plain text if it has one. Do not shorten or break the ID.
             - The resource `graph://metamodel` lists the node types, link types and property keys of the model.
             - The resource `graph://nodes/{id}` gives all properties of one node, with units.
 
@@ -113,14 +127,18 @@ public final class ClaudeProject {
         write(file, MAPPER.writeValueAsString(root));
     }
 
-    /** Approve the application's server and its read-only tools, nothing else. */
+    /** Approve the application's server, its read-only tools and showing pages, nothing else. */
     private static String settings() {
         var root = MAPPER.createObjectNode();
         root.putArray("enabledMcpjsonServers").add(SERVER);
         var allow = root.putObject("permissions").putArray("allow");
-        for (var tool : new String[]{"list_models", "search_nodes", "get_neighbors"}) {
+        for (var tool : new String[]{"list_models", "search_nodes", "get_neighbors", "query", "open_page"}) {
             allow.add("mcp__" + SERVER + "__" + tool);
         }
+        // Claude Code's example in the empty input box is about programming, show ones about the model instead
+        root.put("promptSuggestionEnabled", false);
+        // one entry, of several Claude Code would show only one
+        root.putArray("companyAnnouncements").add(EXAMPLES);
         return MAPPER.writeValueAsString(root);
     }
 

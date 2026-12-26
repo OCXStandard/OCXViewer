@@ -23,6 +23,7 @@ import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import de.cadoculus.ocxviewer.models.PageRecord;
 import de.cadoculus.ocxviewer.utils.NodeUtils;
 import de.cadoculus.ocxviewer.utils.SchemaVersionHelper;
+import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
@@ -73,6 +74,18 @@ public final class PageTree extends TreeView<PageRecord> {
 
             LOG.debug("Selected item: {}", val);
 
+            if (silent || val == null) {
+                return;
+            }
+            if (val.getValue().pageClass() == ClaudeEntry.class) {
+                // the entry is an action: the shown page stays and so does its entry
+                // the selection cannot be changed while it is being reported
+                Platform.runLater(() -> {
+                    select(old);
+                    onClaude.run();
+                });
+                return;
+            }
             DefaultEventBus.getInstance().publish(new NavigationEvent(val.getValue().pageClass()));
 
         });
@@ -82,6 +95,64 @@ public final class PageTree extends TreeView<PageRecord> {
         setShowRoot(false);
 
         setCellFactory(p -> new NavTreeCell());
+    }
+
+    /** Set while the selection is changed without navigating. */
+    private boolean silent;
+    private Runnable onClaude = () -> {
+    };
+
+    /** @param action opens the Claude pane, called when its entry is selected */
+    public void setOnClaude(Runnable action) {
+        onClaude = action;
+    }
+
+    private void select(TreeItem<PageRecord> item) {
+        silent = true;
+        try {
+            if (item == null) {
+                getSelectionModel().clearSelection();
+            } else {
+                getSelectionModel().select(item);
+            }
+        } finally {
+            silent = false;
+        }
+    }
+
+    /**
+     * Select the entry of a page which is already shown, without navigating.
+     *
+     * @param pageClass the class of the tree page
+     */
+    public void showSelection(Class<? extends Page> pageClass) {
+        findItem(getRoot(), pageClass).ifPresent(item -> {
+            expandParents(item);
+            select(item);
+            scrollTo(Math.max(0, getRow(item) - 3));
+        });
+    }
+
+    /**
+     * @param title the title of an entry, case-insensitive
+     * @return the page of the entry
+     * @throws IllegalArgumentException if no page has this title
+     */
+    public Class<? extends Page> pageClassOf(String title) {
+        var pages = new ArrayList<PageRecord>();
+        collectPages(getRoot(), pages);
+        return pages.stream().filter(page -> page.title().equalsIgnoreCase(title)).findFirst()
+                .<Class<? extends Page>>map(PageRecord::pageClass)
+                .orElseThrow(() -> new IllegalArgumentException("There is no page '" + title + "', known are "
+                        + String.join(", ", pages.stream().map(PageRecord::title).toList())));
+    }
+
+    private void collectPages(TreeItem<PageRecord> node, List<PageRecord> pages) {
+        var page = node.getValue();
+        if (page != null && !page.isGroup() && page.pageClass() != null && page.pageClass() != ClaudeEntry.class) {
+            pages.add(page);
+        }
+        node.getChildren().forEach(child -> collectPages(child, pages));
     }
 
     private void createTreeItems() {
@@ -149,7 +220,7 @@ public final class PageTree extends TreeView<PageRecord> {
 
         var internalGroup = Item.group("Internal", new FontIcon(MaterialDesignE.EYE_OUTLINE));
         internalGroup.getChildren().add(Item.page(LogPage.NAME, new FontIcon(MaterialDesignC.COMMENT_TEXT_OUTLINE), LogPage.class));
-        internalGroup.getChildren().add(Item.page(ClaudePage.NAME, new FontIcon(MaterialDesignR.ROBOT_OUTLINE), ClaudePage.class));
+        internalGroup.getChildren().add(Item.page(ClaudePane.NAME, new FontIcon(MaterialDesignR.ROBOT_OUTLINE), ClaudeEntry.class));
         root.getChildren().add(internalGroup);
         internalGroup.setExpanded(true);
 

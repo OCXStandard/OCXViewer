@@ -128,6 +128,18 @@ public final class ClaudeSession {
     /** @return the connection between the terminal and the program */
     public TtyConnector connector() {
         return new ProcessTtyConnector(process, StandardCharsets.UTF_8) {
+            private final ControlSequenceFilter filter = new ControlSequenceFilter(super::read);
+
+            @Override
+            public int read(char[] buffer, int offset, int length) throws IOException {
+                return filter.read(buffer, offset, length);
+            }
+
+            @Override
+            public boolean ready() throws IOException {
+                return filter.hasBuffered() || super.ready();
+            }
+
             @Override
             public String getName() {
                 return "Claude";

@@ -61,6 +61,10 @@ public final class ExitDialog {
         alert.setHeaderText("Exit OCX Viewer");
         alert.getDialogPane().setContent(content);
         style(alert);
+        var scene = WorkingContext.getInstance().getMainScene();
+        if (scene != null && scene.getWindow() != null) {
+            alert.initOwner(scene.getWindow());
+        }
         boolean exit = alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
         return new Answer(exit, neverAsk.isSelected());
     }

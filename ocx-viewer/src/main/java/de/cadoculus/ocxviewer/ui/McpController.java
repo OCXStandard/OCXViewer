@@ -18,7 +18,9 @@ package de.cadoculus.ocxviewer.ui;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.OpenEvent;
 import de.cadoculus.ocxviewer.mcp.McpServerService;
+import de.cadoculus.ocxviewer.mcp.ModelGraph;
 import de.cadoculus.ocxviewer.mcp.ModelGraphBuilder;
+import de.cadoculus.ocxviewer.mcp.PageNavigator;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -35,7 +37,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Starts and stops the application's MCP server and publishes the open model to it. There is one controller,
- * shared by the MCP menu and the Claude page. All methods are to be called on the JavaFX thread.
+ * shared by the MCP menu and the Claude pane. All methods are to be called on the JavaFX thread.
  *
  * @author Carsten Zerbst
  */
@@ -76,6 +78,16 @@ public class McpController {
                 publish();
             }
         });
+    }
+
+    /** @return the graph the server knows, or null, e.g. while the server does not run */
+    public ModelGraph graph() {
+        return service.graph();
+    }
+
+    /** @param navigator shows pages on behalf of MCP clients */
+    public void setNavigator(PageNavigator navigator) {
+        service.setNavigator(navigator);
     }
 
     public ReadOnlyObjectProperty<Status> statusProperty() {

@@ -53,7 +53,16 @@ final class GraphMcpFeatures {
     private final McpJsonMapper mapper;
     private final McpRequestLog log;
 
+    private final PageNavigator navigator;
+
     GraphMcpFeatures(Supplier<ModelGraph> graph, McpJsonMapper mapper, McpRequestLog log) {
+        this(graph, mapper, log, (model, nodeId, page) -> {
+            throw new IllegalStateException("There is no window to show pages.");
+        });
+    }
+
+    GraphMcpFeatures(Supplier<ModelGraph> graph, McpJsonMapper mapper, McpRequestLog log, PageNavigator navigator) {
+        this.navigator = navigator;
         this.graph = graph;
         this.mapper = mapper;
         this.log = log;
@@ -95,7 +104,14 @@ final class GraphMcpFeatures {
                                         "Give with each node the IDs from a start node to it"),
                                 "limit", integer("Number of nodes, default 10, at most 25"),
                                 "offset", integer("Number of nodes to skip, to read further pages")),
-                        List.of("start"), this::query));
+                        List.of("start"), this::query),
+                tool("open_page", "Show the user a page of the viewer: the page of a node, e.g. of one stiffener, "
+                                + "or a page of the navigation tree. Give either nodeId or page.",
+                        Map.of("model", handle,
+                                "nodeId", string("ID of the node to show"),
+                                "page", string("Title of a navigation tree entry, e.g. Stiffeners, Materials or "
+                                        + "Header")),
+                        List.of(), this::openPage));
     }
 
     SyncResourceSpecification metamodel() {
@@ -212,6 +228,20 @@ final class GraphMcpFeatures {
             nodes.add(node);
         }
         return Map.of("nodes", nodes, "total", found.total(), "truncated", found.truncated());
+    }
+
+    private Object openPage(Map<String, Object> arguments) {
+        var model = model(arguments);
+        only(arguments, "open_page", "model", "nodeId", "page");
+        var nodeId = arguments.get("nodeId") instanceof String text && !text.isBlank() ? text : null;
+        var page = arguments.get("page") instanceof String text && !text.isBlank() ? text : null;
+        if ((nodeId == null) == (page == null)) {
+            throw new IllegalArgumentException("Give either nodeId or page.");
+        }
+        if (nodeId != null && model.node(nodeId) == null) {
+            throw new IllegalArgumentException("node not found: " + nodeId);
+        }
+        return Map.of("opened", navigator.open(model, nodeId, page));
     }
 
     @SuppressWarnings("unchecked")

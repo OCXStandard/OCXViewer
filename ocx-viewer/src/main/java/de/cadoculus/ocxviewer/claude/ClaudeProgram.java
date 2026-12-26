@@ -119,6 +119,9 @@ public final class ClaudeProgram {
         SESSION_VARIABLES.forEach(environment::remove);
         environment.put("TERM", "xterm-256color");
         environment.put("COLORTERM", "truecolor");
+        // On the full screen Claude keeps the conversation to itself. In its classic display the earlier messages are
+        // in the terminal, so the mouse wheel and the scroll bar reach them.
+        environment.put("CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN", "1");
         return environment;
     }
 }

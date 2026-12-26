@@ -21,47 +21,54 @@ import de.cadoculus.ocxviewer.claude.ClaudeProject;
 import de.cadoculus.ocxviewer.claude.ClaudeSession;
 import de.cadoculus.ocxviewer.claude.McpStatusCheck;
 import de.cadoculus.ocxviewer.mcp.McpServerService;
-import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
+import de.cadoculus.ocxviewer.mcp.ModelGraph;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import de.cadoculus.ocxviewer.ui.ClaudeStartWarning;
 import de.cadoculus.ocxviewer.ui.McpController;
+import de.cadoculus.ocxviewer.ui.ModelReferences;
 import de.cadoculus.ocxviewer.ui.TerminalView;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
- * The page running Claude Code in a terminal, connected to the application's MCP server. It is kept when
- * another file is loaded, so a session survives it.
+ * The pane running Claude Code in a terminal, connected to the application's MCP server, shown below the data
+ * pages. It does not depend on the loaded file, so a session survives loading another one.
  *
  * @author Carsten Zerbst
  */
-public class ClaudePage extends AbstractDataViewPage {
+public class ClaudePane extends BorderPane {
 
     public static final String NAME = "Claude";
-    private static final Logger LOG = LogManager.getLogger(ClaudePage.class);
+    private static final Logger LOG = LogManager.getLogger(ClaudePane.class);
     private static final String ERROR_STYLE = "error";
     /** Ending by force takes up to 2 s more, so Claude is gone after 10 s. */
     private static final Duration QUIT_PATIENCE = Duration.ofSeconds(8);
 
     private final McpController mcp;
-    private final Button start = new Button("Start Claude", new FontIcon("mdi2p-play"));
+    private final ChangeListener<McpController.Status> serverListener = (obs, old, state) -> showServerState(state);
+    /** Completed when Claude has ended after it was asked to. */
+    private CompletableFuture<Void> quitting;
+    private final ClaudeButton button = new ClaudeButton();
+    private final Runnable onEnded;
+    private final Consumer<String> openElement;
     private final Label status = new Label();
     private final Label folder = new Label();
     private final TerminalView terminal = new TerminalView();
@@ -75,13 +82,23 @@ public class ClaudePage extends AbstractDataViewPage {
     /** The process of the last status check. */
     private volatile Process check;
 
-    public ClaudePage() {
-        this(WorkingContext.getInstance().getMainController().getMcpController());
-    }
-
-    ClaudePage(McpController mcp) {
-        super(NAME);
+    /**
+     * @param mcp     the controller of the application's MCP server
+     * @param onEnded     called when Claude was stopped or ended without an error, so the pane can be hidden
+     * @param graph       the graph of the open model, may supply null, used on the terminal's thread
+     * @param openElement shows the page of a node, throws with the reason if it cannot
+     */
+    public ClaudePane(McpController mcp, Runnable onEnded, Supplier<ModelGraph> graph, Consumer<String> openElement) {
         this.mcp = mcp;
+        this.onEnded = onEnded;
+        this.openElement = openElement;
+        terminal.setLinks(new ModelReferences(() -> {
+            var model = graph.get();
+            return model == null ? Stream.empty() : model.nodes().stream().map(ModelGraph.Node::id);
+        }, id -> Platform.runLater(() -> open(id))));
+        setId("claudePane");
+        // looks like a data page
+        getStyleClass().add(AbstractDataViewPage.CONTENT_STYLE_CLASS);
 
         var title = new Label(NAME);
         title.getStyleClass().add(Styles.TITLE_2);
@@ -89,14 +106,18 @@ public class ClaudePage extends AbstractDataViewPage {
                 + "What Claude reads from the model is sent to Anthropic.");
         description.setWrapText(true);
 
-        start.getStyleClass().add(Styles.ACCENT);
-        start.setMinWidth(Button.USE_PREF_SIZE);
-        start.setOnAction(event -> startClaude());
+        button.setOnAction(event -> {
+            if (button.stops()) {
+                stopClaude();
+            } else {
+                startClaude();
+            }
+        });
         status.setId("claudeStatus");
         status.getStyleClass().add("claude-status");
         status.setWrapText(true);
         HBox.setHgrow(status, Priority.ALWAYS);
-        var bar = new HBox(10, start, status);
+        var bar = new HBox(10, button, status);
         bar.setAlignment(Pos.CENTER_LEFT);
 
         var header = new VBox(6, title, description, folder, bar);
@@ -105,7 +126,7 @@ public class ClaudePage extends AbstractDataViewPage {
         setCenter(terminal);
         showFolder();
 
-        mcp.statusProperty().addListener((obs, old, state) -> showServerState(state));
+        mcp.statusProperty().addListener(serverListener);
     }
 
     /** Start the MCP server, prepare the project folder, run Claude and check its connection. */
@@ -123,11 +144,14 @@ public class ClaudePage extends AbstractDataViewPage {
                     : "There is no program at " + configured + ", the location set in the preferences.");
             return;
         }
-        start.setDisable(true);
+        button.setDisable(true);
         show("Starting the MCP server …", false);
         mcp.start().whenComplete((port, error) -> {
+            if (closed) {
+                return;
+            }
             if (error != null) {
-                start.setDisable(false);
+                button.offerStart();
                 show("The MCP server could not be started: " + error.getMessage(), true);
             } else {
                 launch(program.get(), projectFolder, environment, port);
@@ -150,14 +174,18 @@ public class ClaudePage extends AbstractDataViewPage {
                 return new Launch(null, "The program " + program + " could not be launched: " + e.getMessage(), true);
             }
         }).whenComplete((launch, error) -> Platform.runLater(() -> {
-            if (error != null) {
+            if (closed) {
+                if (launch != null && launch.session() != null) {
+                    launch.session().terminate();
+                }
+            } else if (error != null) {
                 LOG.error("failed to start Claude", error);
                 failed(error.getMessage());
             } else if (launch.programFailed()) {
                 failed(launch.error());
             } else if (launch.error() != null) {
                 LOG.warn("Claude was not started: {}", launch.error());
-                start.setDisable(false);
+                button.offerStart();
                 show(launch.error(), true);
             } else {
                 run(launch.session(), program, projectFolder, environment, port);
@@ -176,6 +204,7 @@ public class ClaudePage extends AbstractDataViewPage {
         }
         LOG.info("Claude started in {}", projectFolder);
         session = started;
+        button.offerStop();
         sessionPort = port;
         checked = "Checking the connection of Claude to the MCP server …";
         checkFailed = false;
@@ -217,8 +246,7 @@ public class ClaudePage extends AbstractDataViewPage {
         if (state.phase() != McpController.Phase.RUNNING) {
             show("The MCP server was stopped, Claude has lost it. Start it again from the MCP menu.", true);
         } else if (state.port() != sessionPort) {
-            show("The MCP server now runs on port " + state.port() + ". Restart Claude: end it with /exit "
-                    + "and press Start Claude.", true);
+            show("The MCP server now runs on port " + state.port() + ". Stop Claude and start it again.", true);
         } else {
             show(checked, checkFailed);
         }
@@ -229,20 +257,24 @@ public class ClaudePage extends AbstractDataViewPage {
             return;
         }
         session = null;
-        start.setDisable(false);
+        button.offerStart();
         var failure = exit.startFailure();
         if (failure.isPresent()) {
             failed(failure.get());
-        } else {
+        } else if (exit.code() == 0 || exit.terminated()) {
             LOG.info("Claude ended with exit code {}", exit.code());
             show("Claude has ended.", false);
+            onEnded.run();
+        } else {
+            LOG.warn("Claude ended with exit code {}", exit.code());
+            show("Claude ended with exit code " + exit.code() + ". The terminal may show more.", true);
         }
     }
 
     /** Claude itself did not start: keep the reason on the page and explain what is needed. */
     private void failed(String reason) {
         LOG.warn("Claude could not be started: {}", reason);
-        start.setDisable(false);
+        button.offerStart();
         show("Claude could not be started. " + reason, true);
         // not within the running event or animation, a modal dialog is not allowed there
         Platform.runLater(() -> ClaudeStartWarning.show(reason));
@@ -270,12 +302,59 @@ public class ClaudePage extends AbstractDataViewPage {
      * @return completed when Claude has ended, possibly on a background thread
      */
     public CompletableFuture<Void> quitClaude() {
-        return session == null ? CompletableFuture.completedFuture(null) : session.quit(QUIT_PATIENCE);
+        if (session == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        // asked twice, e.g. by the stop button and then by closing the application, Claude is told only once
+        if (quitting == null || !session.isRunning()) {
+            quitting = session.quit(QUIT_PATIENCE);
+        }
+        return quitting;
     }
 
-    /** End the session, called when the application exits. */
+    /** A reference in the terminal was clicked. */
+    private void open(String id) {
+        if (closed) {
+            return;
+        }
+        try {
+            openElement.accept(id);
+            // takes back the message about an earlier click
+            showServerState(mcp.statusProperty().get());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            LOG.warn("cannot show {}: {}", id, e.getMessage());
+            show("Cannot show ocx:" + id + ": " + e.getMessage(), true);
+        }
+    }
+
+    /** End Claude as asked by the button, the MCP server keeps running. */
+    private void stopClaude() {
+        button.setDisable(true);
+        show("Stopping Claude …", false);
+        quitClaude();
+    }
+
+    /** Give the keyboard focus to the terminal, or to the button if Claude does not run. */
+    public void focus() {
+        if (isClaudeRunning()) {
+            terminal.focusTerminal();
+        } else {
+            Platform.runLater(button::requestFocus);
+        }
+    }
+
+    public boolean hasTerminalFocus() {
+        return terminal.hasTerminalFocus();
+    }
+
+    public void focusTerminal() {
+        terminal.focusTerminal();
+    }
+
+    /** End the session and release the terminal, called when the pane is hidden or the application exits. */
     public void shutdown() {
         closed = true;
+        mcp.statusProperty().removeListener(serverListener);
         if (check != null && check.isAlive()) {
             McpStatusCheck.kill(check);
         }
@@ -284,42 +363,5 @@ public class ClaudePage extends AbstractDataViewPage {
             session = null;
         }
         terminal.close();
-    }
-
-    @Override
-    public String getName() {
-        return NAME;
-    }
-
-    @Override
-    public Pane getView() {
-        return this;
-    }
-
-    @Override
-    public List<BreadcrumbRecord> getBreadcrumbs() {
-        return List.of(new BreadcrumbRecord(NAME, ClaudePage.class, this, null));
-    }
-
-    @Override
-    public void beforeShow() {
-        showFolder();
-    }
-
-    @Override
-    public void afterShow() {
-        terminal.focusTerminal();
-    }
-
-    @Override
-    public void beforeHide() {
-    }
-
-    @Override
-    public void afterHide() {
-    }
-
-    @Override
-    public void beforeClose() {
     }
 }

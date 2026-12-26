@@ -17,7 +17,11 @@ package de.cadoculus.ocxviewer;
 
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
+import atlantafx.base.theme.Tweaks;
+import de.cadoculus.ocxviewer.mcp.ModelGraph;
+import de.cadoculus.ocxviewer.mcp.ModelGraphBuilder;
 import de.cadoculus.ocxviewer.ui.ExitDialog;
+import de.cadoculus.ocxviewer.ui.FxPageNavigator;
 import de.cadoculus.ocxviewer.ui.McpController;
 import de.cadoculus.ocxviewer.ui.McpMenu;
 import de.cadoculus.ocxviewer.actions.*;
@@ -29,10 +33,12 @@ import de.cadoculus.ocxviewer.views.*;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.geometry.Orientation;
 import javafx.fxml.FXML;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
@@ -41,8 +47,10 @@ import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
@@ -52,6 +60,8 @@ import org.apache.logging.log4j.Logger;
 import java.lang.reflect.Constructor;
 import java.io.File;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Stack;
@@ -104,6 +114,17 @@ public class MainController {
      * The stack pane containing the data views on the right side
      */
     private StackPane stackPane;
+    /** Holds the stack pane and keeps pages from painting over the Claude pane below. */
+    private StackPane dataPane;
+    /** The pane running Claude and the split pane holding it, null while Claude is closed. */
+    private ClaudePane claudePane;
+    /** The graph for clicked references while the MCP server, which has its own, does not run. */
+    private volatile ModelGraph linkGraph;
+    private SplitPane claudeSplit;
+    /** The position of the divider, kept while Claude is closed. */
+    private double claudeDivider = 0.55;
+    private static final double MIN_PART_HEIGHT = 160;
+    private static final int PAGE_ANIMATION_MILLIS = 450;
     private boolean viewInitialized = false;
     private PageTree navigationTree;
     private Node savedLeft;
@@ -125,6 +146,7 @@ public class MainController {
         WorkingContext.getInstance().setMainController(this);
 
         mcpController = new McpController();
+        mcpController.setNavigator(new FxPageNavigator(this::openPage));
         new McpMenu(mcpMenu, mcpController);
 
         // store last window size
@@ -155,10 +177,9 @@ public class MainController {
             return;
         }
         exiting = true;
-        var claude = pageClass2page.get(ClaudePage.class) instanceof ClaudePage page ? page : null;
+        var claude = claudePane;
         boolean claudeRunning = claude != null && claude.isClaudeRunning();
-        var phase = mcpController.statusProperty().get().phase();
-        boolean serverRunning = phase == McpController.Phase.RUNNING || phase == McpController.Phase.STARTING;
+        boolean serverRunning = isServerRunning();
 
         var preferences = WorkingContext.getInstance().getPreferences();
         if ((claudeRunning || serverRunning) && preferences.getBoolean(WorkingContext.PREF_CONFIRM_EXIT, true)) {
@@ -195,10 +216,141 @@ public class MainController {
      * Release the resources which have to be closed when the application exits.
      */
     public void shutdown() {
-        if (pageClass2page.get(ClaudePage.class) instanceof ClaudePage claude) {
-            claude.shutdown();
+        if (claudePane != null) {
+            claudePane.shutdown();
         }
         mcpController.shutdown();
+    }
+
+    private boolean isServerRunning() {
+        var phase = mcpController.statusProperty().get().phase();
+        return phase == McpController.Phase.RUNNING || phase == McpController.Phase.STARTING;
+    }
+
+    /** Show the Claude pane below the data pages, or give it the focus if it is shown. */
+    public void openClaude() {
+        if (claudePane == null) {
+            claudePane = new ClaudePane(mcpController, this::hideClaude, this::currentGraph, this::openElement);
+            // the space around the pane, like the one the stack pane leaves around a data page
+            var claudeArea = new StackPane(claudePane);
+            claudeArea.setId("claudeArea");
+            claudeArea.setMinHeight(MIN_PART_HEIGHT);
+            setDataCenter(null);
+            var split = new SplitPane(dataPane, claudeArea);
+            split.setId("claudeSplit");
+            split.setOrientation(Orientation.VERTICAL);
+            split.setDividerPositions(claudeDivider);
+            claudeSplit = split;
+            setDataCenter(split);
+        }
+        claudePane.focus();
+    }
+
+    /** Claude was stopped or has ended: show the data pages alone again. */
+    private void hideClaude() {
+        // while the application is exiting the layout stays as it is
+        if (claudePane == null || exiting) {
+            return;
+        }
+        claudeDivider = claudeSplit.getDividerPositions()[0];
+        claudePane.shutdown();
+        setDataCenter(null);
+        claudeSplit.getItems().clear();
+        claudeSplit = null;
+        claudePane = null;
+        setDataCenter(dataPane);
+    }
+
+    /** @return the graph of the open model, if one was built, else null. Called on any thread. */
+    private ModelGraph currentGraph() {
+        var ocx = WorkingContext.getInstance().getOcx();
+        var served = mcpController.graph();
+        if (served != null && served.model() == ocx) {
+            return served;
+        }
+        var own = linkGraph;
+        return own != null && own.model() == ocx ? own : null;
+    }
+
+    /** Show the page of a node, as clicked in the terminal of the Claude pane. */
+    private void openElement(String nodeId) {
+        var graph = currentGraph();
+        if (graph == null) {
+            var context = WorkingContext.getInstance();
+            if (context.getOcx() == null) {
+                throw new IllegalStateException("No file is open.");
+            }
+            graph = ModelGraphBuilder.build(context.getOcx(), context.getOCXFile().getName(),
+                    context.getSchemaVersion());
+            linkGraph = graph;
+        }
+        if (graph.node(nodeId) == null) {
+            throw new IllegalArgumentException("There is no such element in the open model.");
+        }
+        openPage(graph, nodeId, null);
+    }
+
+    /** Set what is right of the navigation tree, also while a full window pane hides it. */
+    private void setDataCenter(Node node) {
+        if (fullWindowPaneActive) {
+            savedCenter = node;
+        } else {
+            mainBorderPane.setCenter(node);
+        }
+    }
+
+    /**
+     * Open a page on behalf of an MCP client, on the JavaFX thread.
+     *
+     * @param model  the graph the client knows
+     * @param nodeId the node to show, or null
+     * @param page   the title of a tree entry, if no node is given
+     * @return the title of the opened page
+     */
+    private String openPage(ModelGraph model, String nodeId, String page) {
+        if (!viewInitialized || model.model() != WorkingContext.getInstance().getOcx()) {
+            throw new IllegalStateException("The model handle is outdated, call list_models.");
+        }
+        List<BreadcrumbRecord> path;
+        if (nodeId != null) {
+            path = PagePaths.forNode(model, nodeId);
+        } else {
+            var pageClass = navigationTree.pageClassOf(page);
+            path = List.of(new BreadcrumbRecord(page, pageClass, null, null));
+        }
+        restoreMainView();
+        boolean terminalFocused = claudePane != null && claudePane.hasTerminalFocus();
+
+        var previousStack = new ArrayList<>(pageStack);
+        var previousForward = new ArrayList<>(forwardHistory);
+        boolean opened;
+        try {
+            opened = selectObjects(new SelectionEvent(path));
+        } catch (RuntimeException e) {
+            LOG.warn("failed to open {}", path, e);
+            opened = false;
+        }
+        if (!opened) {
+            // back to what was shown before
+            pageStack.clear();
+            previousStack.forEach(pageStack::push);
+            forwardHistory.clear();
+            previousForward.forEach(forwardHistory::addLast);
+            switchToPage((BorderPane) pageStack.peek().page());
+        }
+        navigationTree.showSelection(pageStack.getFirst().page().getClass());
+        if (terminalFocused) {
+            // some pages ask for the focus when they appear
+            var refocus = claudePane;
+            var delay = new PauseTransition(Duration.millis(PAGE_ANIMATION_MILLIS + 100));
+            delay.setOnFinished(event -> refocus.focusTerminal());
+            delay.play();
+        }
+        if (!opened) {
+            throw new IllegalStateException("The page could not be opened, see the log of the viewer.");
+        }
+        // the name of an element page contains the ID of the element
+        return pageStack.peek().page().getName();
     }
 
     /** @return the controller of the application's MCP server */
@@ -322,7 +474,15 @@ public class MainController {
 
             stackPane = new StackPane();
             stackPane.setId("mainStackPane");
-            mainBorderPane.setCenter(stackPane);
+            stackPane.setMinHeight(0);
+            dataPane = new StackPane(stackPane);
+            dataPane.setMinHeight(MIN_PART_HEIGHT);
+            var clip = new Rectangle();
+            clip.widthProperty().bind(dataPane.widthProperty());
+            clip.heightProperty().bind(dataPane.heightProperty());
+            dataPane.setClip(clip);
+            mainBorderPane.setCenter(dataPane);
+            navigationTree.setOnClaude(this::openClaude);
 
             // a full window pane (schema / schematron check) shown before the first file was opened
             // is replaced by the views set above, so there is nothing left to restore
@@ -330,7 +490,9 @@ public class MainController {
             savedCenter = null;
             fullWindowPaneActive = false;
 
-            stackPane.getChildren().add((BorderPane) pageClass2page.get(LogPage.class));
+            var logPage = (BorderPane) pageClass2page.get(LogPage.class);
+            logPage.setMinHeight(0);
+            stackPane.getChildren().add(logPage);
 
             DefaultEventBus.getInstance().subscribe(NavigationEvent.class, this::switchPages);
             DefaultEventBus.getInstance().subscribe(SelectionEvent.class, this::selectObjects);
@@ -349,12 +511,12 @@ public class MainController {
      *
      * @param event the selection event
      */
-    private void selectObjects(SelectionEvent event) {
+    private boolean selectObjects(SelectionEvent event) {
         LOG.debug("Navigation event: {}", event);
 
         if ( event.getBreadcrumbs().isEmpty()) {
             LOG.warn("No breadcrumbs in selection event");
-            return;
+            return false;
         }
         // a new path was chosen, the pages left by navigating back are no longer on it
         forwardHistory.clear();
@@ -364,6 +526,7 @@ public class MainController {
 
         Page lastPage = null;
         int lastMatchingIndex = -1;
+        boolean complete = true;
         for (int i = 0; i < event.getBreadcrumbs().size(); i++) {
             var trgtBC = event.getBreadcrumbs().get(i);
 
@@ -440,6 +603,7 @@ public class MainController {
                 } catch (Exception exp) {
                     LOG.error("Error creating sub page for trgtBC {}", trgtBC, exp);
 
+                    complete = false;
                     break;
                 }
             } else if (AbstractDataViewPage.class.isAssignableFrom(trgtBC.pageClazz())) {
@@ -448,11 +612,16 @@ public class MainController {
                 var event2 = new NavigationEvent(trgtBC.pageClazz());
                 this.switchPages(event2);
                 newPage = pageClass2page.get(trgtBC.pageClazz());
+                if (newPage == null) {
+                    // the log page is shown instead
+                    return false;
+                }
                 LOG.debug("switched to a new page {} of type {}", newPage, trgtBC.pageClazz());
                 lastPage = newPage;
                 continue;
             } else {
                 LOG.error("expect a page class extending AbstractDataViewSubPage for target Breadcrump {}, got {}", trgtBC, trgtBC.pageClazz());
+                complete = false;
                 break;
             }
             // now update the bookkeeping
@@ -466,7 +635,9 @@ public class MainController {
             switchToPage((BorderPane) lastPage);
         } else {
             LOG.error("no last page created for target breadcrumbs {}", event.getBreadcrumbs());
+            complete = false;
         }
+        return complete;
     }
 
     /**
@@ -575,6 +746,16 @@ public class MainController {
         }
 
         ((Page) paneToAdd).beforeShow();
+        // with Claude open a page gets only part of the height, its content has to shrink instead of being cut off
+        paneToAdd.setMinHeight(0);
+        // a form cannot shrink, it would be painted over the title of the page, so it scrolls instead
+        if (paneToAdd.getCenter() instanceof GridPane form) {
+            var scroll = new ScrollPane(form);
+            scroll.setFitToWidth(true);
+            scroll.setFitToHeight(true);
+            scroll.getStyleClass().add(Tweaks.EDGE_TO_EDGE);
+            paneToAdd.setCenter(scroll);
+        }
 
         var paneToRemove = stackPane.getChildren().isEmpty() ? null : stackPane.getChildren().get(0);
         LOG.debug("pane to add {}, remove {}", paneToAdd, paneToRemove);
@@ -623,7 +804,7 @@ public class MainController {
         var movePane = new KeyValue(movingPane.translateXProperty(), backToParent ? outside : 0, Interpolator.EASE_BOTH);
         //var moveClip = new KeyValue(clipRect.translateXProperty(), 0, Interpolator.EASE_IN);
         //var reduceClip = new KeyValue(clipRect.widthProperty(), 0, Interpolator.EASE_IN);
-        var keyFrame = new KeyFrame(Duration.millis(450), movePane);
+        var keyFrame = new KeyFrame(Duration.millis(PAGE_ANIMATION_MILLIS), movePane);
         var timeline = new Timeline(keyFrame);
         finishTransition = () -> {
             runningTransition = null;
@@ -670,9 +851,9 @@ public class MainController {
         // raise the log page
         switchPages(new NavigationEvent(LogPage.class));
 
-        // the log and a running Claude session do not depend on the loaded model
+        // the log does not depend on the loaded model
         var pagesToRemove = pageClass2page.keySet().stream()
-                .filter(clazz -> LogPage.class != clazz && ClaudePage.class != clazz).collect(Collectors.toSet());
+                .filter(clazz -> LogPage.class != clazz).collect(Collectors.toSet());
         pagesToRemove.forEach(c -> {
             if (c != LogPage.class) {
                 final Page page = pageClass2page.get(c);

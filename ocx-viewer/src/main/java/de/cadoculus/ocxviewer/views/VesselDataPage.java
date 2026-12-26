@@ -222,7 +222,7 @@ public class VesselDataPage extends AbstractDataViewPage {
         label = new Label("Tonnage");
         label.setTooltip(new Tooltip("The numerical value resulting from the tonnage calculation (see ISO 10303-215, section 4.2.165.3)."));
         gridPane.add(label, 0, row);
-        var group = createAndBind(tonnageData.getDeadWeight(), false);
+        var group = createAndBind(tonnageData.getTonnage(), false);
         gridPane.add(group, 1, row++);
 
         // DeadWeight

@@ -7,6 +7,29 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- Claude started in the viewer shows example questions about the model, instead of the programming example in the input box.
+- MCP tool `open_page`: an AI assistant can show the page of an element, e.g. of one stiffener, or a page of the navigation tree.
+
+### Changed
+
+- Claude is shown in a pane below the data pages instead of on a page of its own. The divider between both can be moved.
+- Elements named by Claude are links in the terminal (`ocx:<id>`), a click opens their page.
+- One button starts and stops Claude (green *Start Claude*, red *Stop Claude*). Stopping Claude hides the pane.
+
+### Fixed
+
+- The exit confirmation and the *File › Open* dialog belong to the main window, so they no longer open on another monitor.
+- Earlier answers of Claude can be reached with the mouse wheel and the scroll bar of the terminal; the wheel no longer
+  browses the prompt history.
+- The terminal no longer logs "Unhandled Control Sequence" warnings for sequences Claude sends and the terminal does not support.
+
+- *Vessel Data* page: the *Tonnage* field showed the deadweight.
+- *Claude* page: the MCP tool `query` can be used without asking for permission, and new project folders describe it in `CLAUDE.md`.
+- Units without a symbol caused an error on pages showing them; their English name or ID is now shown.
+- Points and coordinates with a unit without a name caused an error; the unit's symbol or ID is now shown.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

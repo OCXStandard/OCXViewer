@@ -17,6 +17,7 @@ package de.cadoculus.ocxviewer.mcp;
 
 import de.cadoculus.ocxviewer.logging.LoggerHelper;
 import io.modelcontextprotocol.client.McpClient;
+import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -217,7 +218,7 @@ class McpServerServiceTest {
         LOGGED.clear();
         int port = service.start();
         try (var client = client(port)) {
-            assertEquals(List.of("get_neighbors", "list_models", "query", "search_nodes"),
+            assertEquals(List.of("get_neighbors", "list_models", "open_page", "query", "search_nodes"),
                     client.listTools().tools().stream().map(McpSchema.Tool::name).sorted().toList());
             assertEquals("{\"models\":[]}", call(client, "list_models", Map.of(), false));
             call(client, "search_nodes", Map.of("query", "a"), true);
@@ -262,5 +263,40 @@ class McpServerServiceTest {
 
     private static void assertLogged(String start) {
         assertTrue(LOGGED.stream().anyMatch(m -> m.startsWith(start)), start + " not in " + LOGGED);
+    }
+
+    /** Call open_page with a navigator which records what it is asked to show. */
+    private static String openPage(ModelGraph graph, Map<String, Object> arguments, boolean error,
+                                   List<String> opened) {
+        var mapper = McpJsonDefaults.getMapper();
+        var features = new GraphMcpFeatures(() -> graph, mapper, new McpRequestLog(mapper), (model, nodeId, page) -> {
+            var target = nodeId != null ? nodeId : page;
+            opened.add(target);
+            return target;
+        });
+        var tool = features.tools().stream().filter(t -> t.tool().name().equals("open_page")).findFirst()
+                .orElseThrow();
+        var result = tool.callHandler().apply(null,
+                McpSchema.CallToolRequest.builder("open_page").arguments(arguments).build());
+        assertEquals(error, Boolean.TRUE.equals(result.isError()), result.toString());
+        return ((McpSchema.TextContent) result.content().getFirst()).text();
+    }
+
+    @Test
+    void openPage() throws Exception {
+        var graph = ModelGraphTest.graph();
+        var node = graph.vessel().id();
+        var opened = new java.util.ArrayList<String>();
+
+        assertTrue(openPage(graph, Map.of("nodeId", node), false, opened).contains(node));
+        openPage(graph, Map.of("page", "Stiffeners", "model", graph.handle()), false, opened);
+        assertEquals(List.of(node, "Stiffeners"), opened);
+
+        assertTrue(openPage(graph, Map.of("nodeId", "nothing"), true, opened).contains("node not found"));
+        openPage(graph, Map.of(), true, opened);
+        openPage(graph, Map.of("nodeId", node, "page", "Stiffeners"), true, opened);
+        openPage(graph, Map.of("pages", "Stiffeners"), true, opened);
+        assertTrue(openPage(graph, Map.of("nodeId", node, "model", "old"), true, opened).contains("list_models"));
+        assertEquals(2, opened.size(), "nothing is shown for a rejected call");
     }
 }

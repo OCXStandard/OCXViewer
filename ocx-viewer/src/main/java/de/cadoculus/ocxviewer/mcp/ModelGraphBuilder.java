@@ -121,7 +121,13 @@ public final class ModelGraphBuilder {
         if (ocx.getEquipments() != null) {
             builder.node(ocx.getEquipments(), "Equipments", "", 0);
         }
-        return builder.graph(fileName, version, vessel);
+        var graph = builder.graph(fileName, version, vessel);
+        var sources = new HashMap<String, Object>();
+        builder.drafts.forEach((element, draft) -> sources.put(draft.id, element));
+        var owners = new HashMap<String, String>();
+        builder.contained.forEach(c -> owners.putIfAbsent(c.target().id, c.source().id));
+        graph.origin(ocx, sources, owners);
+        return graph;
     }
 
     private ModelGraph graph(String fileName, OCXSchemaVersion version, Draft vessel) {

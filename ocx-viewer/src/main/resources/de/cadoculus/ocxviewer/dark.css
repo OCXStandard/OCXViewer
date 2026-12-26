@@ -216,6 +216,16 @@
 
 
 }
+/* the Claude pane below the data pages, the pane itself is a .content-pane like a data page */
+#claudeArea {
+    -fx-padding: 0px 10px 10px 10px;
+}
+
+#claudeSplit {
+    -fx-background-color: transparent;
+    -fx-padding: 0px;
+}
+
 #mainStackPane {
     -fx-padding: 10px, 10px, 10px, 0px;
 
@@ -295,7 +305,7 @@
     -fx-icon-color: #5fe39a;
 }
 
-/* the status line of the Claude page */
+/* the status line of the Claude pane */
 .claude-status.error {
     -fx-text-fill: #ff6b6b;
     -fx-font-weight: bold;

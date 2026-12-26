@@ -31,7 +31,8 @@ The vocabulary is not a fixed list. It is derived by reflection from the classes
 claude mcp add --transport http ocxviewer http://127.0.0.1:8765/mcp
 ```
 
-All access is read-only. Every request is logged on Info level.
+The model cannot be changed: all access to it is read-only. [`open_page`](#open_page) changes which page the viewer
+shows. Every request is logged on Info level.
 
 ## Tools
 
@@ -104,6 +105,22 @@ The stiffeners of all deck panels, and of those the sections whose name contains
   "paths": true
 }
 ```
+
+### `open_page`
+
+Shows the user a page of the viewer, as if they had selected it: it has its breadcrumbs, its entry in the navigation
+tree is selected and **Back** returns from it. Give either `nodeId` or `page`.
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `nodeId` | string | the node to show, e.g. a stiffener |
+| `page` | string | title of a navigation tree entry, e.g. `Stiffeners`, `Materials` or `Header`, not `Claude` |
+| `model` | string | handle from `list_models`, optional |
+
+Returns `opened`, the name of the page. There are pages for the Vessel, panels, plates, stiffeners, brackets, pillars,
+seams, edge reinforcements, equipment, materials, bar sections, catalogue brackets, surfaces, surface collections,
+reference planes, compartments and physical spaces; other node types give an error. The call answers once the page was
+opened and fails if the viewer cannot do that within 10 seconds.
 
 ### Conditions
 

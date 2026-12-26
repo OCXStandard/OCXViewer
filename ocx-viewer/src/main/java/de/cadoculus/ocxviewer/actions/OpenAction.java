@@ -71,7 +71,7 @@ public class OpenAction extends AbstractAction {
         fileChooser.setInitialDirectory(new File(WorkingContext.getInstance().getLastOpenDir()));
 
         while (true) {
-            file = fileChooser.showOpenDialog(null);
+            file = fileChooser.showOpenDialog(WorkingContext.getInstance().getMainScene().getWindow());
             if (file == null) {
                 return;
             }
