@@ -16,7 +16,8 @@ set -euo pipefail
 
 die() { echo "release: $*" >&2; exit 1; }
 
-MVN=${MVN:-mvn}
+#MVN=${MVN:-mvn}
+MVN=/opt/apache-maven-3.9.6/bin/mvn
 REPO_URL=https://github.com/OCXStandard/OCXViewer
 BRANCH=main
 
