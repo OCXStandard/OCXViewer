@@ -16,6 +16,7 @@ limitations under the License.
 package de.cadoculus.ocxviewer.ui;
 
 import de.cadoculus.ocxviewer.models.ClaudePreferences;
+import de.cadoculus.ocxviewer.models.DrawingPreferences;
 import de.cadoculus.ocxviewer.models.NavigatorPreferences;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -53,6 +54,9 @@ public class PreferencesDialog extends Dialog<ButtonType> {
     private TextField claudeFolderField;
     @FXML
     private TextField claudeProgramField;
+    private final DrawingPreferences drawingPreferences;
+    @FXML
+    private CheckBox sectionBreakCheck;
 
     /**
      * Create the dialog showing the values currently in effect.
@@ -60,9 +64,11 @@ public class PreferencesDialog extends Dialog<ButtonType> {
      * @param owner                the window the dialog is modal to, may be null
      * @param navigatorPreferences the navigator settings to edit
      * @param claudePreferences    the settings of the embedded Claude to edit
+     * @param drawingPreferences   the settings of the 2D sketches to edit
      */
     public PreferencesDialog(Window owner, NavigatorPreferences navigatorPreferences,
-                             ClaudePreferences claudePreferences) {
+                             ClaudePreferences claudePreferences, DrawingPreferences drawingPreferences) {
+        this.drawingPreferences = drawingPreferences;
         this.navigatorPreferences = navigatorPreferences;
         this.claudePreferences = claudePreferences;
         if (owner != null) {
@@ -84,6 +90,7 @@ public class PreferencesDialog extends Dialog<ButtonType> {
         animatedCheck.setSelected(navigatorPreferences.isAnimated());
         claudeFolderField.setText(claudePreferences.getProjectFolder().toString());
         claudeProgramField.setText(claudePreferences.getProgram());
+        sectionBreakCheck.setSelected(drawingPreferences.isSectionBreak());
 
         getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
@@ -118,5 +125,6 @@ public class PreferencesDialog extends Dialog<ButtonType> {
                 size != null ? size : NavigatorPreferences.DEFAULT_CUBE_SIZE,
                 animatedCheck.isSelected());
         claudePreferences.update(claudeFolderField.getText(), claudeProgramField.getText());
+        drawingPreferences.update(sectionBreakCheck.isSelected());
     }
 }

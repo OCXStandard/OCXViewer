@@ -18,14 +18,10 @@ package de.cadoculus.ocxviewer;
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
 import de.cadoculus.ocxviewer.actions.ActionDispatcher;
-import de.cadoculus.ocxviewer.event.DefaultEventBus;
-import de.cadoculus.ocxviewer.event.WindowEvent;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import de.cadoculus.ocxviewer.utils.FontHelper;
 import de.cadoculus.ocxviewer.views.LogoPage;
 import javafx.application.Application;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -97,20 +93,6 @@ public class OCXViewerApplication extends Application {
         stage.setMinWidth(1024);
         stage.setScene(scene);
 
-
-        // ... and the window events
-        scene.widthProperty().addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Number> observableValue, Number oldSceneWidth, Number newSceneWidth) {
-                DefaultEventBus.getInstance().publish(new WindowEvent(scene));
-            }
-        });
-        scene.heightProperty().addListener(new ChangeListener<>() {
-            @Override
-            public void changed(ObservableValue<? extends Number> observableValue, Number oldSceneHeight, Number newSceneHeight) {
-                DefaultEventBus.getInstance().publish(new WindowEvent(scene));
-            }
-        });
 
         // listen for actions
         new ActionDispatcher(scene);

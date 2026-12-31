@@ -41,6 +41,7 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
+import javafx.scene.text.TextAlignment;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -48,9 +49,14 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignV;
 import org.ocx_schema.v3x.Bracket;
+import org.ocx_schema.v3x.BracketParameters;
+import org.ocx_schema.v3x.CatalogueBracketParametersT;
+import org.ocx_schema.v3x.FeatureCopeT;
+
 import org.ocx_schema.v3x.CatalogueBracket;
 import org.ocx_schema.v3x.IdBaseT;
 import org.ocx_schema.v3x.PlateMaterialRefT;
+import org.ocx_schema.v3x.QuantityT;
 import org.ocx_schema.v3x.SupportLimitT;
 
 import javax.vecmath.Matrix4d;
@@ -62,6 +68,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * A page displaying information about a Bracket.
@@ -87,6 +94,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
     private final BracketGeometry.BracketPoints3D bracketGeometry3D;
     private final BracketGeometry.BracketPoints2D bracketGeometry2D;
     private  final List<Point3d> bracketContour;
+    private final Set<String> geometryIssues;
     private final Canvas canvas = new Canvas();
     private final HBox sketchBox = new HBox();
     private final TabPane dimeAndSketchTab;
@@ -126,6 +134,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         super(bracket, parent, "Bracket «" + bracket.getId() + "»");
 
         BracketGeometry bracketGeometry = new BracketGeometry(bracket);
+        geometryIssues = bracketGeometry.getIssues();
         bracketGeometry3D = bracketGeometry.getBracketGeometry();
         bracketGeometry2D = bracketGeometry.getBracketGeometry2D();
         bracketContour = bracketGeometry.getBracketContour();
@@ -196,7 +205,13 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         gridPane.getRowConstraints().add(rc);
 
 
-        this.boundsInLocalProperty().addListener((bound, oldBound, newBound) -> updateCanvas());
+        if (WorkingContext.getInstance().getMainScene() != null) {
+            updatedStyle();
+        }
+        // redraw once the sketch pane itself is laid out, its size is not yet known when the page is resized
+        pane.widthProperty().addListener(obs -> updateCanvas());
+        pane.heightProperty().addListener(obs -> updateCanvas());
+        sketchBox.heightProperty().addListener(obs -> updateCanvas());
         WorkingContext.getInstance().darkModeProperty().addListener(obs -> updateCanvas());
         updateCanvas();
 
@@ -229,8 +244,8 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
     private void  updateCanvas() {
 
 
-        double canvasHeight = dimeAndSketchTab.getHeight() -30;
-        double canvasWidth = dimeAndSketchTab.getWidth() - 21;
+        double canvasHeight = pane.getHeight();
+        double canvasWidth = pane.getWidth();
 
         canvas.setHeight(canvasHeight);
         canvas.setWidth(canvasWidth);
@@ -262,8 +277,9 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         var height = bracketGeometry2D.height();
         var width = bracketGeometry2D.width();
         var scaleY = (canvasHeight - 200) / height;
-        var scaleX = (canvasWidth - 250) / width;
-        var scale = Math.min(scaleX, scaleY);
+        var scaleX = (canvasWidth - 300) / width;
+        // a very small pane must not give a negative scale, which would mirror the drawing
+        var scale = Math.max(Math.min(scaleX, scaleY), 0.01);
 
         var offsetX = Math.round( (canvasWidth - scale * width) / 2.0);
         var offsetY = 100.0;
@@ -303,7 +319,11 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
 
         // p1 (udir)
+        // diagonally if there is a nose dimension to keep clear of
         offDir = new Vector3d(bracketGeometry2D.uDirection());
+        if (bracketGeometry3D.vNose() > 0) {
+            offDir.sub(bracketGeometry2D.vDirection());
+        }
         offDir.normalize();
         offDir.scale(4*textHeight);
 
@@ -313,13 +333,16 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
         // p2 (vdir)
         offDir = new Vector3d(bracketGeometry2D.vDirection());
+        if (bracketGeometry3D.uNose() > 0) {
+            offDir.sub(bracketGeometry2D.uDirection());
+        }
         offDir.normalize();
         offDir.scale(4*textHeight);
         drawPoint( gc, viewHoco, bracketGeometry2D.p2(), d, pointLineColour,2,
                 "(%.1f, %.1f, %.1f)".formatted(bracketGeometry3D.p2().x, bracketGeometry3D.p2().y,bracketGeometry3D.p2().z),
                 textColour,  offDir, dimensionLineColour, 1);
 
-        if ( bracketGeometry2D.p5() != null ) {
+        if ( bracketGeometry2D.p5() != null && isOnCanvas(bracketGeometry2D.p5())) {
 
             offDir = new Vector3d(bracketGeometry2D.p5());
             offDir.sub(bracketGeometry2D.origin());
@@ -438,7 +461,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         b.normalize();
 
         // spherical interpolation between both directions, one segment per 3 degrees
-        final int segments = Math.max(2, (int) Math.ceil(Math.toDegrees(angle) / 3.0));
+        final int segments = Math.max(24, (int) Math.ceil(Math.toDegrees(angle) / 3.0));
         final double sinAngle = Math.sin(angle);
         for (int i = 1; i <= segments; i++) {
             final double t = (double) i / segments;
@@ -464,37 +487,99 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         gc.setFill(dimensionLineColour);
         gc.setLineWidth(dimensionLineWidth);
 
-        // U direction dimension
-        drawDimensionLine(gc, viewHoco, bracketGeometry2D.origin(), bracketGeometry2D.p1(), bracketGeometry2D.vDirection(),
-                String.format("u=%.2f [mm]", bracketGeometry3D.armLengthU()));
+        var geometry = bracketGeometry2D;
+        var u = geometry.uDirection();
+        var v = geometry.vDirection();
+        boolean cope = geometry.p01() != null;
+        // the arm dimensions make room for the dimensions of a cope
+        double distance = cope ? 75 : 50;
 
-        // V direction dimension
-        drawDimensionLine(gc, viewHoco, bracketGeometry2D.origin(), bracketGeometry2D.p2(), bracketGeometry2D.uDirection(),
-                String.format("v=%.2f [mm]", bracketGeometry3D.armLengthV()));
+        drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p1(), v,
+                String.format("u=%.2f [mm]", bracketGeometry3D.armLengthU()), distance);
+        drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p2(), u,
+                String.format("v=%.2f [mm]", bracketGeometry3D.armLengthV()), distance);
 
-        if ( bracketGeometry2D.p5() != null) {
-            // TODO: get rid of the duplicated code
-            var center = new Point3d(bracketGeometry2D.p5());
-            var p3p4 = new Vector3d(bracketGeometry2D.p4());
-            p3p4.sub(bracketGeometry2D.p3());
-            p3p4.scale(0.5);
-
-            var pM = new Point3d(bracketGeometry2D.p3());
-            pM.add(p3p4);
-
-            var center2pM = new Vector3d(pM);
-            center2pM.sub(center);
-            center2pM.normalize();
-            center2pM.scale( bracketGeometry3D.freeEdgeRadius());
-
-            var por = new Point3d(center);
-            por.add(center2pM);
-
-            drawRadiusDimensionLine(gc, viewHoco, center, por, String.format("r=%.1f [mm]", bracketGeometry3D.freeEdgeRadius()));
-
+        // the nose heights, outside of the arm ends
+        if (bracketGeometry3D.vNose() > 0) {
+            var away = new Vector3d(u);
+            away.negate();
+            drawDimensionLine(gc, viewHoco, geometry.p1(), geometry.p3(), away,
+                    String.format("vn=%.1f", bracketGeometry3D.vNose()), 30);
+        }
+        if (bracketGeometry3D.uNose() > 0) {
+            var away = new Vector3d(v);
+            away.negate();
+            drawDimensionLine(gc, viewHoco, geometry.p2(), geometry.p4(), away,
+                    String.format("un=%.1f", bracketGeometry3D.uNose()), 30);
         }
 
+        if (bracketGeometry3D.copeRadius() > 0) {
+            drawCopeRadius(gc);
+        } else if (cope) {
+            drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p01(), v,
+                    String.format("cl=%.1f", bracketGeometry3D.copeLength()), 25);
+            drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p02(), u,
+                    String.format("ch=%.1f", bracketGeometry3D.copeHeight()), 25);
+        }
 
+        if (geometry.p5() != null) {
+            drawFreeEdgeRadius(gc);
+        }
+    }
+
+    /** A leader from the origin through the middle of the cope, labelled inside the bracket. */
+    private void drawCopeRadius(GraphicsContext gc) {
+        var direction = new Vector3d(bracketGeometry2D.uDirection());
+        direction.add(bracketGeometry2D.vDirection());
+        direction.normalize();
+
+        var onArc = new Point3d(bracketGeometry2D.origin());
+        onArc.scaleAdd(bracketGeometry3D.copeRadius(), direction, onArc);
+
+        var start = new Point3d(bracketGeometry2D.origin());
+        viewHoco.transform(start);
+        var tip = new Point3d(onArc);
+        viewHoco.transform(tip);
+        var end = new Point3d(tip.x + 20 * direction.x, tip.y + 20 * direction.y, 0);
+
+        gc.strokeLine(start.x, start.y, end.x, end.y);
+        drawSolidArrowHead(gc, tip.x, tip.y, -direction.x, -direction.y);
+
+        gc.save();
+        gc.setTextAlign(direction.x < 0 ? TextAlignment.RIGHT : TextAlignment.LEFT);
+        gc.fillText(String.format("cr=%.1f", bracketGeometry3D.copeRadius()), end.x, end.y);
+        gc.restore();
+    }
+
+    /**
+     * The radius of the free edge, drawn from the centre. A large radius has its centre outside of the canvas,
+     * then only the last part of the line towards the arc is drawn.
+     */
+    private void drawFreeEdgeRadius(GraphicsContext gc) {
+        var center = bracketGeometry2D.p5();
+        var toArc = new Point3d(bracketGeometry2D.p3());
+        toArc.add(bracketGeometry2D.p4());
+        toArc.scale(0.5);
+        var direction = new Vector3d(toArc);
+        direction.sub(center);
+        direction.normalize();
+
+        var onArc = new Point3d();
+        onArc.scaleAdd(bracketGeometry3D.freeEdgeRadius(), direction, center);
+
+        var from = center;
+        if (!isOnCanvas(center)) {
+            from = new Point3d();
+            from.scaleAdd(-140 / viewHoco.getScale(), direction, onArc);
+        }
+        drawRadiusDimensionLine(gc, viewHoco, from, onArc,
+                String.format("r=%.1f [mm]", bracketGeometry3D.freeEdgeRadius()));
+    }
+
+    private boolean isOnCanvas(Point3d point) {
+        var p = new Point3d(point);
+        viewHoco.transform(p);
+        return p.x >= 0 && p.x <= canvas.getWidth() && p.y >= 0 && p.y <= canvas.getHeight();
     }
 
     private void drawBracketContour(GraphicsContext gc) {
@@ -620,10 +705,10 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         gc.lineTo(next.x, next.y);
 
         gc.closePath();
-        gc.stroke();
         gc.setEffect(dropShadow);
         gc.fill();
         gc.setEffect(null);
+        gc.stroke();
 
 
     }
@@ -631,8 +716,102 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
 
 
+    private int addWarning(int row, String text) {
+        var warning = new atlantafx.base.controls.Message("Warning", text, new FontIcon(MaterialDesignA.ALERT));
+        warning.getStyleClass().add(Styles.WARNING);
+        dimensionGrid.add(warning, 0, row++, 4, 1);
+        return row;
+    }
+
+    /**
+     * Add the dimensions of the bracket parameters in two label/value columns with a fixed row layout.
+     *
+     * @param row        the first row to use
+     * @param parameters the parameters of the bracket or of its catalogue bracket
+     * @param title      the section title
+     * @return the next free row
+     */
+    private int addBracketDimensions(int row, CatalogueBracketParametersT parameters, String title) {
+        addSectionTitle(dimensionGrid, row++, title);
+
+        var uDirection = parameters.getUDirection();
+        var vDirection = parameters.getVDirection();
+        if (uDirection != null && vDirection != null) {
+            var angle = Math.toDegrees(GeomHelper.convert(uDirection).angle(GeomHelper.convert(vDirection)));
+            // tolerate the rounding of directions given with a few decimals
+            if (angle > 120.01) {
+                row = addWarning(row, "The opening angle between U-Direction and V-Direction is %.1f°, above 120°".formatted(angle));
+            }
+        }
+
+        addValue(row++, 0, "Origin", "The origin or root point of the bracket",
+                parameters.getOrigin() == null ? null : createOrRebind(null, parameters.getOrigin(), true), true);
+
+        addValue(row, 0, "U-Direction", "Local U-direction of the bracket",
+                uDirection == null ? null : createOrRebind(null, uDirection, true), true);
+        addValue(row++, 2, "V-Direction", "Local V-direction of the bracket",
+                vDirection == null ? null : createOrRebind(null, vDirection, true), true);
+
+        addValue(row, 0, "Arm Length U", "The bracket's U arm length", quantity(parameters.getArmLengthU()), true);
+        addValue(row++, 2, "Arm Length V", "The bracket's V arm length", quantity(parameters.getArmLengthV()), true);
+
+        addValue(row, 0, "U Nose", "The nose depth at the local U end of the bracket", quantity(parameters.getUnose()), false);
+        addValue(row++, 2, "V Nose", "The nose depth at the local V end of the bracket", quantity(parameters.getVnose()), false);
+
+        addValue(row++, 0, "Free Edge Radius", "The radius of the free edge", quantity(parameters.getFreeEdgeRadius()), false);
+
+        // until 3.2.0 a FeatureCope, from 3.3.0 alternatively a BracketCope
+        FeatureCopeT cope = parameters.getFeatureCope();
+        if (cope == null && !parameters.getBracketCopes().isEmpty()) {
+            cope = parameters.getBracketCopes().getFirst();
+        }
+        addValue(row++, 0, "Feature Cope Radius", "The radius of the cope at the origin",
+                cope == null ? null : quantity(cope.getCopeRadius()), false);
+        addValue(row, 0, "Feature Cope Length (U)", "The length of the cope along the U arm",
+                cope == null ? null : quantity(cope.getCopeLength()), false);
+        addValue(row++, 2, "Feature Cope Height (V)", "The height of the cope along the V arm",
+                cope == null ? null : quantity(cope.getCopeHeight()), false);
+
+        // catalogue brackets have no edge reinforcement
+        if (parameters instanceof BracketParameters own) {
+            addValue(row, 0, "Has Edge Reinforcement", "Whether the free edge is reinforced",
+                    new Label(own.isHasEdgeReinforcement() ? "yes" : "no"), false);
+            addValue(row++, 2, "Reinforcement Type", "The type of the edge reinforcement",
+                    own.getReinforcementType() == null ? null : new Label(own.getReinforcementType()), false);
+        }
+
+        addValue(row++, 0, "Number of Supports", "Number of supported (welded) bracket edges",
+                parameters.getNumberOfSupports() == null ? null : new Label(parameters.getNumberOfSupports().toString()), false);
+
+        row = addFlangeEdgeReinforcement(dimensionGrid, row, parameters);
+
+        if (isInSchema(CatalogueBracketParametersT.class, "bracketShape") && parameters.getBracketShape() != null) {
+            addValue(row++, 0, "Bracket Shape", "Bracket shape classification",
+                    new Label(parameters.getBracketShape().toString()), false);
+        }
+        return row;
+    }
+
+    private javafx.scene.Node quantity(QuantityT quantity) {
+        return quantity == null ? null : createOrRebind(null, quantity, false);
+    }
+
+    /** Add a label and its value, or "-" for a value which is not given. */
+    private void addValue(int row, int column, String name, String tooltip, javafx.scene.Node value, boolean mandatory) {
+        var label = new Label(name);
+        label.setTooltip(new Tooltip(tooltip));
+        dimensionGrid.add(label, column, row);
+        if (value == null) {
+            value = new Label("-");
+            if (mandatory) {
+                value.getStyleClass().add(Styles.DANGER);
+            }
+        }
+        dimensionGrid.add(value, column + 1, row);
+    }
+
     private Tab createDimensionsTab() {
-        var tab = new Tab("Dimensions & Material");
+        var tab = new Tab("Dimensions");
         tab.setClosable(false);
 
         ScrollPane scrollPane = new ScrollPane();
@@ -666,10 +845,15 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         Label titelLabel;
         int row = 0;
 
+        for (var issue : geometryIssues.stream().sorted().toList()) {
+            row = addWarning(row, issue);
+        }
+        var parameters = bracket.getBracketParameters() != null ? (CatalogueBracketParametersT) bracket.getBracketParameters() : null;
+
         // until 3.2.0 a bracket has its own parameters, from 3.3.0 on it may reference a catalogue bracket instead
         var catalogueBracket = BracketGeometry.getCatalogueBracket(bracket);
         if (bracket.getBracketParameters() != null) {
-            row = addBracketParameters(dimensionGrid, row, bracket.getBracketParameters(), "Bracket Parameters");
+            row = addBracketDimensions(row, parameters, "Bracket Parameters");
         } else if (bracket.getCatalogueBracketRef() != null) {
             row = addCatalogueBracket(row, bracket, catalogueBracket);
         } else if (bracket.getOuterContour() == null) {
@@ -835,7 +1019,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         }
 
         if (catalogueBracket.getCatalogueBracketParameters() != null) {
-            row = addBracketParameters(dimensionGrid, row, catalogueBracket.getCatalogueBracketParameters(),
+            row = addBracketDimensions(row, catalogueBracket.getCatalogueBracketParameters(),
                     "Catalogue Bracket Parameters (catalogue space)");
         }
         return row;
@@ -918,6 +1102,8 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         pane = new Pane();
         tab.setContent(pane);
         pane.getChildren().add( canvas);
+        // the canvas follows the size of the pane, it must not determine it
+        canvas.setManaged(false);
 
         pane.getChildren().add(sketchBox);
         sketchBox.setAlignment(Pos.CENTER_LEFT);

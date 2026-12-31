@@ -156,6 +156,15 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
     }
 
     protected static void drawDimensionLine(GraphicsContext gc, Matrix4d totalHoco, Point3d start, Point3d end, Vector3d awayFrom, String label) {
+        drawDimensionLine(gc, totalHoco, start, end, awayFrom, label, 50);
+    }
+
+    /**
+     * Like {@link #drawDimensionLine(GraphicsContext, Matrix4d, Point3d, Point3d, Vector3d, String)}, with the
+     * distance of the extension lines from the measured points in pixels.
+     */
+    protected static void drawDimensionLine(GraphicsContext gc, Matrix4d totalHoco, Point3d start, Point3d end,
+                                            Vector3d awayFrom, String label, double distance) {
 
         var rawDir = new Vector3d(end);
         rawDir.sub(start);
@@ -168,7 +177,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         totalHoco.transform(offset);
         offset.normalize();
-        offset.scale(50);
+        offset.scale(distance);
 
         var p0 = new Point3d(start);
         totalHoco.transform(p0);
@@ -188,7 +197,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         // now the line between the two dimension lines
         offset.normalize();
-        offset.scale(45);
+        offset.scale(distance - 5);
 
         var p02 = new Point3d(start);
         totalHoco.transform(p02);
@@ -229,6 +238,38 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
         gc.restore();
 
 
+    }
+
+    /**
+     * Draws the dimension of an angle as an arc with arrow heads and a label, using the current stroke and fill.
+     * Angles are given as on paper: in degrees, counterclockwise from the direction of the X axis.
+     *
+     * @param gc     the graphics context
+     * @param x      the X of the vertex in canvas coordinates
+     * @param y      the Y of the vertex in canvas coordinates
+     * @param radius the radius of the arc
+     * @param start  the start angle
+     * @param extent the angle from start to end, negative for clockwise
+     * @param label  the label, drawn outside the middle of the arc
+     */
+    protected static void drawAngleDimension(GraphicsContext gc, double x, double y, double radius,
+                                             double start, double extent, String label) {
+        gc.strokeArc(x - radius, y - radius, 2 * radius, 2 * radius, start, extent, javafx.scene.shape.ArcType.OPEN);
+
+        // the arrow heads point to the ends of the arc, along its tangents
+        var sign = Math.signum(extent);
+        for (var end : new double[]{start, start + extent}) {
+            var angle = Math.toRadians(end);
+            var into = end == start ? sign : -sign;
+            drawSolidArrowHead(gc, x + radius * Math.cos(angle), y - radius * Math.sin(angle),
+                    -Math.sin(angle) * into, -Math.cos(angle) * into);
+        }
+
+        var middle = Math.toRadians(start + extent / 2);
+        gc.save();
+        gc.setTextAlign(Math.cos(middle) < 0 ? TextAlignment.RIGHT : TextAlignment.LEFT);
+        gc.fillText(label, x + (radius + 8) * Math.cos(middle), y - (radius + 8) * Math.sin(middle));
+        gc.restore();
     }
 
     /**
@@ -709,6 +750,37 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             gridPane.add(group, 3, row++);
         }
 
+        row = addFlangeEdgeReinforcement(gridPane, row, parameters);
+
+        // the shape classification and the number of supports were added with 3.3.0
+        if (isInSchema(CatalogueBracketParametersT.class, "bracketShape")
+                && (parameters.getBracketShape() != null || parameters.getNumberOfSupports() != null)) {
+            label = new Label("Bracket Shape");
+            label.setTooltip(new Tooltip("Optional bracket shape classification"));
+            gridPane.add(label, 0, row);
+            gridPane.add(new Label(Objects.toString(parameters.getBracketShape(), "-")), 1, row);
+
+            label = new Label("Number of Supports");
+            label.setTooltip(new Tooltip("Number of supported (welded) bracket edges"));
+            gridPane.add(label, 2, row);
+            gridPane.add(new Label(Objects.toString(parameters.getNumberOfSupports(), "-")), 3, row++);
+        }
+        return row;
+    }
+
+    /**
+     * Add the flange edge reinforcement of bracket parameters, if there is one.
+     *
+     * @param gridPane   the grid, using the default 4 column layout
+     * @param row        the first row to use
+     * @param parameters the parameters of a bracket or of a catalogue bracket
+     * @return the next free row
+     */
+    protected int addFlangeEdgeReinforcement(GridPane gridPane, int row, CatalogueBracketParametersT parameters) {
+        Label label;
+        Label titelLabel;
+        javafx.scene.Node group;
+
         // the flange edge reinforcement is part of the bracket's own parameters only, not of catalogue brackets
         if (parameters instanceof BracketParameters bracketParameters && bracketParameters.getFlangeEdgeReinforcement() != null) {
             titelLabel = new Label("Flange Edge Reinforcement");
@@ -746,22 +818,6 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
                 gridPane.add(label, 2, row);
                 gridPane.add(new Label(Objects.toString(reinforcement.getFlangeDirection(), "-")), 3, row++);
             }
-        }
-
-
-
-        // the shape classification and the number of supports were added with 3.3.0
-        if (isInSchema(CatalogueBracketParametersT.class, "bracketShape")
-                && (parameters.getBracketShape() != null || parameters.getNumberOfSupports() != null)) {
-            label = new Label("Bracket Shape");
-            label.setTooltip(new Tooltip("Optional bracket shape classification"));
-            gridPane.add(label, 0, row);
-            gridPane.add(new Label(Objects.toString(parameters.getBracketShape(), "-")), 1, row);
-
-            label = new Label("Number of Supports");
-            label.setTooltip(new Tooltip("Number of supported (welded) bracket edges"));
-            gridPane.add(label, 2, row);
-            gridPane.add(new Label(Objects.toString(parameters.getNumberOfSupports(), "-")), 3, row++);
         }
         return row;
     }

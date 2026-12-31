@@ -326,52 +326,14 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
 
 
-        label = new Label("Endcut 1");
-        label.setTooltip(new Tooltip("The stiffener's first endcut"));
-        gridPane.add(label, 0, row);
-
-
-        if (stiffener.getEndCutEnd1() != null) {
-            var link = new Hyperlink("Endcut  «" + stiffener.getEndCutEnd1().getId() + "»");
-            link.setTooltip(new Tooltip("Goto Endcut"));
-            gridPane.add(link, 1, row);
-            link.setOnAction(e -> {
-                var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(stiffener.getEndCutEnd1().getId(), EndcutPage.class, null, stiffener.getEndCutEnd1()));
-
-                var event = new SelectionEvent(robert);
-                DefaultEventBus.getInstance().publish(event);
-            });
-        } else {
-            var naLabel = new Label("No Endcut defined for End 1.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row);
-        }
-
-        label = new Label("Endcut 2");
-        label.setTooltip(new Tooltip("The stiffener's second endcut"));
-        gridPane.add(label, 2, row);
-
-        if (stiffener.getEndCutEnd2() != null) {
-            var link = new Hyperlink("Endcut  «" + stiffener.getEndCutEnd2().getId() + "»");
-            link.setTooltip(new Tooltip("Goto Endcut"));
-            gridPane.add(link, 3, row);
-            link.setOnAction(e -> {
-                var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(stiffener.getEndCutEnd2().getId(), EndcutPage.class, null, stiffener.getEndCutEnd2()));
-
-                var event = new SelectionEvent(robert);
-                DefaultEventBus.getInstance().publish(event);
-            });
-        } else {
-            var naLabel = new Label("No Endcut defined for End 2.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 3, row);
-        }
-
-        row++;
-
-
+        var endcutsLink = new Hyperlink("Endcut Sketch And Dimension");
+        endcutsLink.setTooltip(new Tooltip("Sketch and dimensions of both end cuts"));
+        gridPane.add(endcutsLink, 1, row++);
+        endcutsLink.setOnAction(e -> {
+            var path = new ArrayList<>(getBreadcrumbs());
+            path.add(new BreadcrumbRecord(StiffenerEndcutsPage.NAME, StiffenerEndcutsPage.class, null, stiffener));
+            DefaultEventBus.getInstance().publish(new SelectionEvent(path));
+        });
     }
 
 }

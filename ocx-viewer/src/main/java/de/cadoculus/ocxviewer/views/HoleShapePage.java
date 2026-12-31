@@ -689,7 +689,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         var w = Math.round(width * scale);
         var r = Math.round(diameter * scale * 0.5);
 
-        LOG.info("width {} height {} diameter {}", w, h, r);
+        LOG.debug("width {} height {} diameter {}", w, h, r);
 
         // paint the coordinate system of the tube
         var centerX = Math.round(canvasWidth / 2.0) + 0.5;

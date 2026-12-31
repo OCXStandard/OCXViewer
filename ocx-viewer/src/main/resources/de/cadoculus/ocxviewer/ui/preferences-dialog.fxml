@@ -53,4 +53,10 @@ limitations under the License.
     <Label text="Claude program:" GridPane.columnIndex="0" GridPane.rowIndex="6" alignment="BASELINE_RIGHT"/>
     <TextField fx:id="claudeProgramField" promptText="found automatically"
                GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+
+    <Label text="Sketches" styleClass="title-4"
+           GridPane.columnIndex="0" GridPane.rowIndex="7" GridPane.columnSpan="2"/>
+
+    <Label text="Cross section at breaks:" GridPane.columnIndex="0" GridPane.rowIndex="8" alignment="BASELINE_RIGHT"/>
+    <CheckBox fx:id="sectionBreakCheck" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
 </GridPane>

@@ -38,11 +38,15 @@ The menu bar SHALL offer:
 - Actions: XML Schema Check (Ctrl+T), Schematron Check (F5)
 - Help: Help (Ctrl+H), About (Ctrl+I)
 
-Each shortcut SHALL work anywhere in the main window.
+Each shortcut SHALL work anywhere in the main window, except while the Claude terminal has the keyboard focus: then key presses SHALL go to the terminal.
 
 #### Scenario: Exit by shortcut
-- **WHEN** the user presses Ctrl+Q
+- **WHEN** the user presses Ctrl+Q outside the terminal
 - **THEN** the application exits
+
+#### Scenario: Shortcut in the terminal
+- **WHEN** the terminal has the focus and the user presses Ctrl+O
+- **THEN** Claude receives the key and no file chooser opens
 
 ### Requirement: Light and dark theme
 View › UI Mode SHALL switch between the light and the dark theme, and pages with drawings or 3D views SHALL redraw in the new theme's colours. The application SHALL start in the theme chosen last; on first start it SHALL use the light theme.
@@ -99,7 +103,7 @@ The Windows build SHALL produce a portable ZIP whose `OCXViewer.exe` runs withou
 - **THEN** logging follows `my-log4j2.xml`
 
 ### Requirement: Preferences dialog
-View › Preferences… SHALL open a modal dialog with the user's settings, currently the view navigator settings (position, cube size, animated view changes). OK SHALL store and apply the shown values; Cancel or closing the dialog SHALL leave the settings unchanged. The dialog SHALL open with the values currently in effect.
+View › Preferences… SHALL open a modal dialog with the user's settings: the view navigator settings (position, cube size, animated view changes) and the Claude settings (project folder, location of the `claude` program; empty means found automatically). OK SHALL store and apply the shown values; Cancel or closing the dialog SHALL leave the settings unchanged. The dialog SHALL open with the values currently in effect.
 
 #### Scenario: Change a setting
 - **WHEN** the user opens View › Preferences…, sets the navigator position to bottom-right and presses OK
@@ -108,3 +112,7 @@ View › Preferences… SHALL open a modal dialog with the user's settings, curr
 #### Scenario: Cancel
 - **WHEN** the user changes the cube size in the dialog and presses Cancel
 - **THEN** the cube size stays as before, also after reopening the dialog
+
+#### Scenario: Change the project folder
+- **WHEN** the user sets another project folder and presses OK
+- **THEN** the next start of Claude uses that folder

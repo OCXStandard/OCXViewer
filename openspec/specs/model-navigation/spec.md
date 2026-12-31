@@ -32,11 +32,15 @@ Each group SHALL contain these entries:
 - Hull Structure: Panels, Plates, Stiffeners, Brackets, Pillars
 - Catalogue: Materials, Holes, Bar Sections, Bracket Catalogue (version-dependent)
 - Units: Units, Dimensions
-- Internal: Log Page
+- Internal: Log Page, Claude
 
 #### Scenario: Hull Structure entries
 - **WHEN** the user expands Hull Structure
 - **THEN** it lists Panels, Plates, Stiffeners, Brackets and Pillars
+
+#### Scenario: Claude entry
+- **WHEN** a file is loaded
+- **THEN** the Internal group lists Claude directly after Log Page, and selecting it shows the Claude page
 
 ### Requirement: Select a page from the tree
 Selecting a page entry SHALL show that page in the detail area, with a slide-in animation. Clicking a group SHALL only expand or collapse it. Top-level pages SHALL keep their state while the same file stays loaded.

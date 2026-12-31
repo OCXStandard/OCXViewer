@@ -2,7 +2,7 @@
 
 ## 1. Prerequisite
 
-- [ ] 1.1 Archive `add-mcp-server` and `add-embedded-claude`; verify `openspec list --specs` shows `embedded-claude` and `mcp-server`.
+- [x] 1.1 Archive `add-mcp-server` and `add-embedded-claude`; verify `openspec list --specs` shows `embedded-claude` and `mcp-server`.
 
 ## 2. Split view
 

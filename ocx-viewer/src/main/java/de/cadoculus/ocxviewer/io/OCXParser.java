@@ -17,6 +17,7 @@ package de.cadoculus.ocxviewer.io;
 
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.annotation.XmlSchema;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -59,6 +60,22 @@ public class OCXParser {
      */
     public OCXParser(File ocxFile) {
         this.file = ocxFile;
+    }
+
+    /**
+     * Check that the package of the generated classes still names its XML namespace. A broken build may drop the
+     * annotation of the package-info, then JAXB reads an almost empty model without any error.
+     *
+     * @param generated a class of the generated package
+     * @throws IllegalStateException if the package has no namespace
+     */
+    static void requireNamespace(Class<?> generated) {
+        var schema = generated.getPackage().getAnnotation(XmlSchema.class);
+        if (schema == null || schema.namespace().isEmpty()) {
+            throw new IllegalStateException("The application is built incorrectly: the package " + generated.getPackageName()
+                    + " has lost its XML namespace, no OCX file can be read. Rebuild the application "
+                    + "(mvn clean package, or Build > Rebuild Project in the IDE) and restart it.");
+        }
     }
 
     /**
@@ -116,6 +133,10 @@ public class OCXParser {
             LOG.warn("used namespace {} is not a valid URL", usedNamespace);
             throw new IllegalArgumentException("Given file uses an invalid namesspace '" + usedNamespace + "', ist not a valid URL.");
         }
+
+        // fail loudly, without the namespaces every element would be skipped silently
+        requireNamespace(oasis.unitsml.ObjectFactory.class);
+        requireNamespace(org.ocx_schema.v3x.ObjectFactory.class);
 
         OcxXMLT ocxXMLT = null;
 

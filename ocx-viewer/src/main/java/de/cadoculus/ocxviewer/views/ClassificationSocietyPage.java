@@ -158,7 +158,10 @@ public class ClassificationSocietyPage extends AbstractDataViewPage {
         classNotationServiceFactor.setEditable(false);
 
 
-        bindToBean(classNotationServiceFactor.textProperty(), classNotation, "ServiceFactor", Double.TYPE);
+        // optional, a missing value leaves the field empty
+        if (classNotation != null && classNotation.getServiceFactor() != null) {
+            bindToBean(classNotationServiceFactor.textProperty(), classNotation, "ServiceFactor", Double.TYPE);
+        }
         gridPane.add(classNotationServiceFactor, 3, row);
 
         label = new Label("Ice Class");

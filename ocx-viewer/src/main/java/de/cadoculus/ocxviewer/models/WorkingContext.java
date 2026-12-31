@@ -61,6 +61,7 @@ public class WorkingContext {
     private final RecentFiles recentFiles;
     private final NavigatorPreferences navigatorPreferences;
     private final ClaudePreferences claudePreferences;
+    private final DrawingPreferences drawingPreferences;
     private MainController mainController;
 
 
@@ -82,6 +83,7 @@ public class WorkingContext {
         recentFiles = new RecentFiles(preferences);
         navigatorPreferences = new NavigatorPreferences(preferences);
         claudePreferences = new ClaudePreferences(preferences);
+        drawingPreferences = new DrawingPreferences(preferences);
 
         // restore the last used UI mode and persist every change of it
         darkMode.set(preferences.getBoolean(PREF_DARK_MODE, false));
@@ -117,6 +119,11 @@ public class WorkingContext {
     /** @return the settings of the embedded Claude */
     public ClaudePreferences getClaudePreferences() {
         return claudePreferences;
+    }
+
+    /** @return the settings of the 2D sketches */
+    public DrawingPreferences getDrawingPreferences() {
+        return drawingPreferences;
     }
 
     /**

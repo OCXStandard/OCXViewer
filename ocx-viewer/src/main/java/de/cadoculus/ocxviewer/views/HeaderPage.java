@@ -27,9 +27,13 @@ import javafx.scene.layout.Priority;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
+import org.ocx_schema.v3x.Header;
 
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Page to display the header information of the OCX file.
@@ -127,12 +131,25 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         gridPane.add(label, 0, row++, 2, 1);
         GridPane.setHalignment(label, HPos.LEFT);
 
+        // the header is mandatory, but the file may be invalid. The rest of the page is shown anyway.
+        var header = WorkingContext.getInstance().getOcx().getHeader();
+        var problem = headerProblem(header);
+        if (problem != null) {
+            LOG.warn(problem);
+            var warning = new atlantafx.base.controls.Message("Warning", problem, new FontIcon(MaterialDesignA.ALERT));
+            warning.getStyleClass().add(Styles.WARNING);
+            gridPane.add(warning, 0, row++, 4, 1);
+        }
+        if (header == null) {
+            return;
+        }
+
         label = new Label("Author");
         label.setTooltip(new Tooltip("Name of the XML instance."));
         gridPane.add(label, 0, row);
         textField = new TextField();
         textField.setEditable(false);
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "author", String.class);
+        bindToBean(textField.textProperty(), header, "author", String.class);
         gridPane.add(textField, 1, row);
 
 
@@ -141,7 +158,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         gridPane.add(label, 2, row);
         textField = new TextField();
         textField.setEditable(false);
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "organization", String.class);
+        bindToBean(textField.textProperty(), header, "organization", String.class);
         gridPane.add(textField, 3, row++);
 
 
@@ -151,9 +168,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         textField = new TextField();
         textField.setEditable(false);
 
-        LOG.debug("timestamp {}", WorkingContext.getInstance().getOcx().getHeader().getTimeStamp());
-
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "timeStamp", LocalDateTime.class);
+        bindToBean(textField.textProperty(), header, "timeStamp", LocalDateTime.class);
         gridPane.add(textField, 3, row++);
 
 
@@ -168,7 +183,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
         gridPane.add(label, 0, row);
         textField = new TextField();
         textField.setEditable(false);
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "originatingSystem", String.class);
+        bindToBean(textField.textProperty(), header, "originatingSystem", String.class);
         gridPane.add(textField, 1, row);
 
 
@@ -178,7 +193,7 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
 
         textField = new TextField();
         textField.setEditable(false);
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "applicationVersion", String.class);
+        bindToBean(textField.textProperty(), header, "applicationVersion", String.class);
         gridPane.add(textField, 3, row++);
 
         label = new Label("Documentation");
@@ -190,10 +205,30 @@ public class HeaderPage extends AbstractDataViewPage implements Page {
 
         textField = new TextField();
         textField.setEditable(false);
-        bindToBean(textField.textProperty(), WorkingContext.getInstance().getOcx().getHeader(), "documentation", String.class);
+        bindToBean(textField.textProperty(), header, "documentation", String.class);
         gridPane.add(textField, 1, row, 3, 1);
 
 
+    }
+
+    /** What is wrong with the header, or null if all required information is there. */
+    private static String headerProblem(Header header) {
+        if (header == null) {
+            return "The file has no Header element, author, time stamp and source system are unknown.";
+        }
+        var required = new LinkedHashMap<String, Object>();
+        required.put("time_stamp", header.getTimeStamp());
+        required.put("name", header.getName());
+        required.put("author", header.getAuthor());
+        required.put("organization", header.getOrganization());
+        required.put("originating_system", header.getOriginatingSystem());
+        required.put("application_version", header.getApplicationVersion());
+        var missing = required.entrySet().stream()
+                .filter(entry -> entry.getValue() == null)
+                .map(Map.Entry::getKey)
+                .toList();
+        return missing.isEmpty() ? null
+                : "The Header lacks the required attribute(s) " + String.join(", ", missing) + ".";
     }
 
     // See https://stackoverflow.com/questions/3263892/format-file-size-as-mb-gb-etc

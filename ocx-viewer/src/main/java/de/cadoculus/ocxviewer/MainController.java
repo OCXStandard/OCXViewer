@@ -150,7 +150,6 @@ public class MainController {
         new McpMenu(mcpMenu, mcpController);
 
         // store last window size
-        DefaultEventBus.getInstance().subscribe(WindowEvent.class, windowEvent -> storeSize());
 
         // register for navigation
         DefaultEventBus.getInstance().subscribe(OpenEvent.class, event -> initializeViews());
@@ -207,6 +206,7 @@ public class MainController {
     }
 
     private void exitNow() {
+        storeSize();
         shutdown();
         Platform.exit();
         System.exit(0);
@@ -922,7 +922,8 @@ public class MainController {
     public void preferences(ActionEvent actionEvent) {
         var context = WorkingContext.getInstance();
         var owner = context.getMainScene() != null ? context.getMainScene().getWindow() : null;
-        new PreferencesDialog(owner, context.getNavigatorPreferences(), context.getClaudePreferences())
+        new PreferencesDialog(owner, context.getNavigatorPreferences(), context.getClaudePreferences(),
+                context.getDrawingPreferences())
                 .showAndWait();
     }
 

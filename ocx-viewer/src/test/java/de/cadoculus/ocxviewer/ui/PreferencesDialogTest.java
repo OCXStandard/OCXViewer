@@ -16,6 +16,7 @@ limitations under the License.
 package de.cadoculus.ocxviewer.ui;
 
 import de.cadoculus.ocxviewer.models.ClaudePreferences;
+import de.cadoculus.ocxviewer.models.DrawingPreferences;
 import de.cadoculus.ocxviewer.models.NavigatorPreferences;
 import de.cadoculus.ocxviewer.views.navigator.FxToolkit;
 import javafx.scene.control.ButtonType;
@@ -58,7 +59,8 @@ class PreferencesDialogTest {
     void showsCurrentValuesAndStoresThemOnOk() {
         FxToolkit.assumeStarted();
         FxToolkit.runAndWait(() -> {
-            var dialog = new PreferencesDialog(null, navigatorPreferences, new ClaudePreferences(prefs));
+            var dialog = new PreferencesDialog(null, navigatorPreferences, new ClaudePreferences(prefs),
+                    new DrawingPreferences(prefs));
             var grid = assertInstanceOf(GridPane.class, dialog.getDialogPane().getContent());
 
             var position = (ComboBox<NavigatorPreferences.Position>) grid.lookup("#positionCombo");
@@ -75,6 +77,10 @@ class PreferencesDialogTest {
             assertEquals("", program.getText());
             program.setText("/opt/claude");
 
+            var sectionBreak = (CheckBox) grid.lookup("#sectionBreakCheck");
+            assertFalse(sectionBreak.isSelected(), "the zig-zag break line is the default");
+            sectionBreak.setSelected(true);
+
             position.setValue(NavigatorPreferences.Position.TOP_RIGHT);
             size.getEditor().setText("100");
             animated.setSelected(true);
@@ -83,12 +89,14 @@ class PreferencesDialogTest {
             assertEquals(80, navigatorPreferences.getCubeSize(), "cancel keeps the stored values");
 
             assertEquals("", new ClaudePreferences(prefs).getProgram(), "cancel keeps the Claude settings");
+            assertFalse(new DrawingPreferences(prefs).isSectionBreak(), "cancel keeps the sketch settings");
 
             dialog.getResultConverter().call(ButtonType.OK);
             assertEquals("/opt/claude", new ClaudePreferences(prefs).getProgram());
             assertEquals(NavigatorPreferences.Position.TOP_RIGHT, navigatorPreferences.getPosition());
             assertEquals(100, navigatorPreferences.getCubeSize());
             assertTrue(navigatorPreferences.isAnimated());
+            assertTrue(new DrawingPreferences(prefs).isSectionBreak());
         });
     }
 }

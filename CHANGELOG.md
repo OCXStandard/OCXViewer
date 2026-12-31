@@ -7,6 +7,29 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- Page *Endcuts* below a stiffener, opened by *Endcut Sketch And Dimension*: a schematic side view and flange view of both end cuts with dimensions, and their values side by side with warnings for implausible ones. The web and flange cut-back angles are measured between the cut line and the trace line (90° = square cut). The length is interrupted by a zig-zag break line. The preference *Cross section at breaks* replaces it by a break whose cut face shows the cross section (a shaft break for round bars and tubes, else a 30° cut), with a note whether the flange points towards the observer.
+
+### Changed
+
+- Bracket page: the tab *Dimensions* (before *Dimensions & Material*) shows the bracket parameters in two columns, with warnings for opening angles above 120° and for geometry problems.
+- Bracket sketch: thin black outline; free edge radii below 10 mm or above 10000 mm are drawn straight; noses and cope are dimensioned; the view is from fore, starboard or top, depending on the bracket plane.
+
+### Fixed
+
+- Smoother window resizing: the window size is stored on exit only, 3D views and sketches no longer log while resizing, and the end cut and bar section sketches are drawn once per layout pass.
+- The bracket sketch uses the theme colours as soon as the page opens.
+- The bracket page opens even if the outer contour of the bracket cannot be rendered.
+- The bracket sketch is drawn as soon as the page opens, instead of staying empty.
+- Opening a file reports an error if the application was built without the XML namespaces, instead of showing an empty model.
+- A class notation without service factor no longer logs an error.
+- The *Header* page opens for files without a `Header` element or with required header attributes missing, and says what is missing.
+
+### Removed
+
+- The links *Endcut 1* and *Endcut 2* of the stiffener page and the page of a single end cut.
+
 ## [0.7.1] - 2026-12-26
 
 ### Added

@@ -28,7 +28,6 @@ import org.ocx_schema.v3x.Point3DT;
 import org.ocx_schema.v3x.TransformationT;
 import org.ocx_schema.v3x.Vector3DT;
 
-import javax.vecmath.Matrix3d;
 import javax.vecmath.Matrix4d;
 import javax.vecmath.Point3d;
 import javax.vecmath.Vector3d;
@@ -63,6 +62,10 @@ import static de.cadoculus.ocxviewer.geom.MainPlane.*;
  */
 public class BracketGeometry {
     private static final Logger LOG = LogManager.getLogger(BracketGeometry.class);
+    /** The range in mm of free edge radii which are drawn as arc. */
+    private static final double MIN_FREE_EDGE_RADIUS = 10;
+    private static final double MAX_FREE_EDGE_RADIUS = 10000;
+
     private final Bracket bracket;
     // the parameters of the bracket itself or (from 3.3.0) those of the referenced catalogue bracket
     private CatalogueBracketParametersT parameters;
@@ -230,213 +233,114 @@ public class BracketGeometry {
                     WorkingContext.getInstance().getOcx(),
                     bracket.getOuterContour().getCurve3Ds().get(0).getValue(),
                     GeometryQuality.FINE,true));
-        } catch (Exception e) {
-            LOG.error("faied to render points for bracket contour", e);
+        } catch (Exception | LinkageError | StackOverflowError e) {
+            // the contour is only an optional overlay, it must never break the sketch built from the parameters
+            LOG.error("failed to render points for bracket contour", e);
         }
 
     }
 
-    private Matrix4d createL2G(boolean flip) {
-        var mainPlane = GeomHelper.getMainPlane(bracketGeometry.wDirection);
-
-        var viewDirection = new Vector3d(bracketGeometry.wDirection);
-
-        var leftVector = new Vector3d(0, 0, 1);
-        if (XPLANE == mainPlane) {
-            leftVector = new Vector3d(0, 1, 0);
-        } else if (YPLANE == mainPlane) {
-            leftVector = new Vector3d(1, 0, 0);
-        } else if (ZPLANE == mainPlane) {
-            leftVector = new Vector3d(1, 0, 0);
+    /**
+     * The local system of the drawing: X to the right, Y downwards as on the canvas, origin at the bracket origin.
+     * The component of the bracket normal with the largest magnitude selects the view: from fore (up +Z, right +Y),
+     * from starboard (up +Z, right +X) or from top (up +Y, right +X). The sign of the normal does not matter.
+     */
+    private Matrix4d createViewSystem() {
+        var normal = new Vector3d(bracketGeometry.wDirection);
+        double x = Math.abs(normal.x);
+        double y = Math.abs(normal.y);
+        double z = Math.abs(normal.z);
+        // on a tie, e.g. a normal at exactly 45 degrees, the first of X, Y, Z wins
+        final Vector3d up;
+        final Vector3d toViewer;
+        if (x >= y - 1e-9 && x >= z - 1e-9) {
+            up = new Vector3d(0, 0, 1);
+            toViewer = new Vector3d(1, 0, 0);
+        } else if (y >= z - 1e-9) {
+            up = new Vector3d(0, 0, 1);
+            toViewer = new Vector3d(0, -1, 0);
+        } else {
+            up = new Vector3d(0, 1, 0);
+            toViewer = new Vector3d(0, 0, 1);
         }
-
-        LOG.debug("mainPlane{}, view {}, left  {}", mainPlane, viewDirection, leftVector);
-
-        var rawPlane3D = new PlaneGeometry("plane for bracket view " + bracket.getName(),
-                bracketGeometry.origin, bracketGeometry.uDirection, bracketGeometry.vDirection, viewDirection);
-
-        LOG.debug("raw plane  {}", rawPlane3D);
-
-        final Vector3d projectLeft = rawPlane3D.projectToPlane(leftVector);
-        LOG.debug("projected left vector {}", projectLeft);
-
-        final Vector3d normal = rawPlane3D.getNormal();
-        LOG.debug("normal {}", normal);
-        if (flip) {
+        if (normal.dot(toViewer) < 0) {
             normal.negate();
-            LOG.debug("normal flipped {}", normal);
         }
 
-        final Vector3d zVector = new Vector3d();
-        zVector.cross(projectLeft, normal);
-        LOG.debug("zVector {}", zVector);
+        // project the upward axis into the bracket plane
+        var along = new Vector3d(normal);
+        along.scale(up.dot(normal));
+        up.sub(along);
+        up.normalize();
 
-        var rot = new Matrix3d();
-        rot.setColumn(0, projectLeft);
-        rot.setColumn(1, zVector);
-        rot.setColumn(2, viewDirection);
-
-        LOG.debug("rot {}", rot);
+        var right = new Vector3d();
+        right.cross(up, normal);
+        var down = new Vector3d(up);
+        down.negate();
+        var back = new Vector3d(normal);
+        back.negate();
 
         var local2global = new Matrix4d();
         local2global.setIdentity();
-        local2global.set(rot);
-        local2global.m03 = bracketGeometry.origin.x;
-        local2global.m13 = bracketGeometry.origin.y;
-        local2global.m23 = bracketGeometry.origin.z;
-
+        local2global.setColumn(0, right.x, right.y, right.z, 0);
+        local2global.setColumn(1, down.x, down.y, down.z, 0);
+        local2global.setColumn(2, back.x, back.y, back.z, 0);
+        local2global.setColumn(3, bracketGeometry.origin.x, bracketGeometry.origin.y, bracketGeometry.origin.z, 1);
         return local2global;
     }
 
     /**
-     * Initializes the 2D geometry of the bracket based on the calculated 3D geometry.
-     * The display plane for the 2D geometry is determined based on the W direction of the 3D geometry and an upvector.
-     * The w direction is set according standard view directions, either from fore ( upvector 0,0,1), starboard (upvector 0,0,1) , or top view (upvector 0,1,0).*
+     * Initializes the 2D geometry of the bracket based on the calculated 3D geometry. The drawing starts at (0,0)
+     * in its upper left corner, see {@link #createViewSystem()} for the view direction.
      */
     private void initTwoDGeometry() {
+        LOG.debug("initializing bracket 2D geometry for bracket {} ({})", bracket.getName(), bracket.getGUIDRef());
 
-        if (bracketGeometry == null) {
-            LOG.warn("cannot initialize 2D geometry for bracket {} ({}) because 3D geometry is not available", bracket.getName(), bracket.getGUIDRef());
-            return;
-        }
-        LOG.debug("initializing bracket 2D geometry for bracket {} ({}) based on parameters", bracket.getName(), bracket.getGUIDRef());
-
-
-        var local2global = createL2G(false);//U, boolean flipV, bracketGeometry.origin, bracketGeometry.uDirection, bracketGeometry.vDirection);
-        LOG.debug("local2global {}", local2global);
-        var global2local = new Matrix4d(local2global);
+        var global2local = createViewSystem();
         global2local.invert();
-        LOG.debug("global2local I {}", global2local);
 
-
-        // check if the up vector is in the right direction too
-        var mainPlane = GeomHelper.getMainPlane(bracketGeometry.wDirection);
-        var upVector = switch (mainPlane) {
-            case MainPlane.XPLANE -> new Vector3d(0, 0, -1);
-            case MainPlane.YPLANE -> new Vector3d(0, 0, -1);
-            case MainPlane.ZPLANE -> new Vector3d(0, -1, 0);
-            default -> throw new IllegalStateException("unexpected main plane " + mainPlane);
-        };
-
-        var upVectorT = new Vector3d(upVector);
-        global2local.transform(upVectorT);
-        LOG.debug("upVectorT {}", upVectorT);
-        if (Math.toDegrees(upVectorT.angle(new Vector3d(0, 1, 0))) > 45) {
-            LOG.debug("flipping view because up vector is not in the right direction");
-            local2global = createL2G(true);
-            global2local = new Matrix4d(local2global);
-            global2local.invert();
-            LOG.debug("global2local II {}", global2local);
+        // the size of the drawing is that of the shape. The centre of the free edge radius may be far outside.
+        var lower = new Point3d(Double.MAX_VALUE, Double.MAX_VALUE, 0);
+        var upper = new Point3d(-Double.MAX_VALUE, -Double.MAX_VALUE, 0);
+        for (var point : List.of(bracketGeometry.origin, bracketGeometry.p1, bracketGeometry.p2,
+                bracketGeometry.p3, bracketGeometry.p4)) {
+            var local = new Point3d(point);
+            global2local.transform(local);
+            lower.set(Math.min(lower.x, local.x), Math.min(lower.y, local.y), 0);
+            upper.set(Math.max(upper.x, local.x), Math.max(upper.y, local.y), 0);
         }
-
-
-        var originP = new Point3d(bracketGeometry.origin);
-        global2local.transform(originP);
-
-
-        var p1P = new Point3d(bracketGeometry.p1);
-        global2local.transform(p1P);
-        var p2P = new Point3d(bracketGeometry.p2);
-        global2local.transform(p2P);
-        var p3P = new Point3d(bracketGeometry.p3);
-        global2local.transform(p3P);
-        var p4P = new Point3d(bracketGeometry.p4);
-        global2local.transform(p4P);
-        Point3d p5P =null;
-        if (bracketGeometry.p5 != null) {
-            p5P = new Point3d(bracketGeometry.p5);
-            global2local.transform(p5P);
-        }
-        Point3d p01P = null;
-        Point3d p02P = null;
-        if ( bracketGeometry.p01 !=null && bracketGeometry.p02 !=null) {
-            p01P = new Point3d(bracketGeometry.p01);
-            global2local.transform(p01P);
-            p02P = new Point3d(bracketGeometry.p02);
-            global2local.transform(p02P);
-        }
-
-        LOG.debug("points {}/{}/{}/{}/{}/{}", bracketGeometry.origin, bracketGeometry.p1, bracketGeometry.p2, bracketGeometry.p3, bracketGeometry.p4, bracketGeometry.p5);
-        LOG.debug("points' {}/{}/{}/{}/{}/{}", originP, p1P, p2P, p3P, p4P, p5P);
-
-        var bboxL = new javax.media.j3d.BoundingBox(javax.media.j3d.BoundingBox.DEFAULT_EMPTY_BBOX);
-        bboxL.combine(originP);
-        bboxL.combine(p1P);
-        bboxL.combine(p2P);
-        bboxL.combine(p3P);
-        bboxL.combine(p4P);
-        if ( p5P != null) {
-            bboxL.combine(p5P);
-        }
-
-        LOG.debug("bboxL {}", bboxL);
-
-        var offset = new Vector3d(bboxL.getLower());
-
-        LOG.debug("offset t {}", offset);
-
-        global2local.m03 -= offset.x;
-        global2local.m13 -= offset.y;
-        global2local.m23 -= offset.z;
-
-        LOG.debug("global2local t {}", global2local);
-
-        originP = new Point3d(bracketGeometry.origin);
-        global2local.transform(originP);
-        p1P = new Point3d(bracketGeometry.p1);
-        global2local.transform(p1P);
-        p2P = new Point3d(bracketGeometry.p2);
-        global2local.transform(p2P);
-        p3P = new Point3d(bracketGeometry.p3);
-        global2local.transform(p3P);
-        p4P = new Point3d(bracketGeometry.p4);
-        global2local.transform(p4P);
-        p5P = null;
-        if (bracketGeometry.p5 != null) {
-            p5P = new Point3d(bracketGeometry.p5);
-            global2local.transform(p5P);
-        }
-         p01P = null;
-         p02P = null;
-        if ( bracketGeometry.p01 !=null && bracketGeometry.p02 !=null) {
-            p01P = new Point3d(bracketGeometry.p01);
-            global2local.transform(p01P);
-            p02P = new Point3d(bracketGeometry.p02);
-            global2local.transform(p02P);
-        }
-
-
-        LOG.debug("points {}/{}/{}/{}/{}/{}", bracketGeometry.origin, bracketGeometry.p1, bracketGeometry.p2, bracketGeometry.p3, bracketGeometry.p4, bracketGeometry.p5);
-        LOG.debug("points' {}/{}/{}/{}/{}/{}", originP, p1P, p2P, p3P, p4P, p5P);
-
-
-        var origin2d = new Point3d(originP.x, originP.y, 0);
-        var p12d = new Point3d(p1P.x, p1P.y, 0);
-        var p22d = new Point3d(p2P.x, p2P.y, 0);
-        var p32d = new Point3d(p3P.x, p3P.y, 0);
-        var p42d = new Point3d(p4P.x, p4P.y, 0);
-        var p52d = bracketGeometry.p5 != null ? new Point3d(p5P.x, p5P.y, 0) : null;
-        // p01 and p02 exist only for brackets with a feature cope
-        var p012d = p01P != null ? new Point3d(p01P.x, p01P.y, 0) : null;
-        var p022d = p02P != null ? new Point3d(p02P.x, p02P.y, 0) : null;
+        global2local.m03 -= lower.x;
+        global2local.m13 -= lower.y;
 
         var u2d = new Vector3d(bracketGeometry.uDirection);
         global2local.transform(u2d);
-
         var v2d = new Vector3d(bracketGeometry.vDirection);
         global2local.transform(v2d);
 
-
-        LOG.debug("u2d {}, v2d {}", u2d, v2d);
         bracketGeometry2D = new BracketPoints2D(
-                origin2d, u2d, v2d,
-                bboxL.getUpper().x - bboxL.getLower().x,
-                bboxL.getUpper().y - bboxL.getLower().y,
-                p12d, p22d, p32d, p42d, p52d,p012d, p022d,
+                to2D(global2local, bracketGeometry.origin), u2d, v2d,
+                upper.x - lower.x,
+                upper.y - lower.y,
+                to2D(global2local, bracketGeometry.p1),
+                to2D(global2local, bracketGeometry.p2),
+                to2D(global2local, bracketGeometry.p3),
+                to2D(global2local, bracketGeometry.p4),
+                to2D(global2local, bracketGeometry.p5),
+                // p01 and p02 exist only for brackets with a feature cope
+                to2D(global2local, bracketGeometry.p01),
+                to2D(global2local, bracketGeometry.p02),
                 global2local
         );
+    }
 
-
+    private static Point3d to2D(Matrix4d global2local, Point3d point) {
+        if (point == null) {
+            return null;
+        }
+        var local = new Point3d(point);
+        global2local.transform(local);
+        local.z = 0;
+        return local;
     }
 
     /**
@@ -599,8 +503,9 @@ public class BracketGeometry {
             }
         }
 
+        // outside of this range the free edge is straight
         Point3d p5 = null;
-        if (freeEdgeRadius > 0) {
+        if (freeEdgeRadius >= MIN_FREE_EDGE_RADIUS && freeEdgeRadius <= MAX_FREE_EDGE_RADIUS) {
             if (freeEdgeRadius * 1.42 < p3.distance(p4)) {
                 // the parameter check above is done, so report the issue directly. The bracket is drawn with a straight free edge
                 issues.add("freeEdgeRadius %f is too small for the distance %f between p3 and p4, expect at least %f".formatted(freeEdgeRadius, p3.distance(p4), p3.distance(p4) / 1.42));

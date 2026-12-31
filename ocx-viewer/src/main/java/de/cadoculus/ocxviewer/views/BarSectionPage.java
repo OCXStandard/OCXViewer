@@ -30,6 +30,7 @@ import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.layout.Pane;
 import javafx.scene.control.*;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
@@ -81,6 +82,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
     private final GridPane dimensionGrid = new GridPane();
     private final Canvas canvas = new Canvas();
+    // draws once per layout pass, however many of width and height changed
+    private final Pane sketchPane = new Pane(canvas) {
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            updateCanvas();
+        }
+    };
     private final TabPane dimeAndSketchTab;
     private double hpC = Double.NaN;
     private double hpR = Double.NaN;
@@ -226,10 +235,6 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
             barPattern = createHatch();
         }
         updateCanvas();
-
-        // follow changes in dimension
-        dimeAndSketchTab.widthProperty().addListener((observable, oldWidth, newWidth) -> updateCanvas());
-        dimeAndSketchTab.heightProperty().addListener((observable, oldHeight, newHeight) -> updateCanvas());
 
         // follow changes in style
         DefaultEventBus.getInstance().subscribe( ThemeEvent.class, themeEvent -> {
@@ -850,7 +855,8 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var tab = new Tab("Sketch");
         tab.setClosable(false);
 
-        tab.setContent(canvas);
+        canvas.setManaged(false);
+        tab.setContent(sketchPane);
         canvas.setWidth(200);
         canvas.setHeight(200);
 
@@ -866,7 +872,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         canvas.setHeight(canvasHeight);
         canvas.setWidth(canvasWidth);
 
-        LOG.info(" canvas {}\n{}", canvas.getBoundsInLocal(), canvas.getBoundsInParent());
+        LOG.debug(" canvas {}\n{}", canvas.getBoundsInLocal(), canvas.getBoundsInParent());
 
         // todo: better way to get colour scheme
         textColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.WHITE : Color.BLACK;
@@ -875,7 +881,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         barContourColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.web("#d29097") : Color.web("#86444a");
 
 
-        LOG.info("repaint canvas {}, {}x{}", object, canvas.getWidth(), canvas.getHeight());
+        LOG.debug("repaint canvas {}, {}x{}", object, canvas.getWidth(), canvas.getHeight());
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
@@ -1393,7 +1399,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var w = h / COS_30; // used to place the dimension text right of the octagon
         var r = h / (2 * COS_225); // radius
 
-        LOG.info("octagon bar h {} r {} ", h, r);
+        LOG.debug("octagon bar h {} r {} ", h, r);
 
         var centerX = Math.round(canvasWidth / 2.0); // offset X
         var centerY = Math.round(canvasHeight / 2.0); // offset Y
@@ -1699,7 +1705,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
                 UnitHelper.toDefaultUnit(widthQuantity) : webThickness * 3;
         var radius = bulbFlat.getBulbOuterRadius() != null ?
                 UnitHelper.toDefaultUnit(bulbFlat.getBulbOuterRadius()) : webThickness;
-        LOG.info("selected HP {}x{}, width {}, radius {}", profileHeight, webThickness, flangeWidth, radius);
+        LOG.debug("selected HP {}x{}, width {}, radius {}", profileHeight, webThickness, flangeWidth, radius);
 
 
         if (Double.isNaN(hpC) || Double.isNaN(hpR)) {
@@ -1740,10 +1746,10 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
             radius = hpR;
         }
 
-        LOG.info("height {}, bulb width {}, bulb radius {}, flange thickness {}",
+        LOG.debug("height {}, bulb width {}, bulb radius {}, flange thickness {}",
                 profileHeight, flangeWidth, radius, flangeWidth);
 
-        LOG.info("canvas height {}, canvas width {}", canvasHeight, canvasWidth);
+        LOG.debug("canvas height {}, canvas width {}", canvasHeight, canvasWidth);
 
         var scaleY = (canvasHeight - 200) / profileHeight;
         var scaleX = (canvasWidth - 200) / flangeWidth;
@@ -1758,7 +1764,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var sY = sX / COS_30 * SIN_30; // Y part of 30° line
         var kY = r * (1 + 2 * SIN_60) + sY; // total height of the head starting with fillet curve
 
-        LOG.info("height {}, bulb with {}, bulb radius {}, flange thickness {}",
+        LOG.debug("height {}, bulb with {}, bulb radius {}, flange thickness {}",
                 h, b, r, t);
 
 
@@ -2023,9 +2029,9 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         var scale = Math.min(scaleX, scaleY);
 
-        LOG.info("tube {}x{}", profileWidth, profileHeight);
-        LOG.info("canvas {}x{}", canvasWidth, canvasHeight);
-        LOG.info("scale {}, x  {}, y {}", scale, scaleX, scaleY);
+        LOG.debug("tube {}x{}", profileWidth, profileHeight);
+        LOG.debug("canvas {}x{}", canvasWidth, canvasHeight);
+        LOG.debug("scale {}, x  {}, y {}", scale, scaleX, scaleY);
 
         var h = profileHeight * scale; // web height
         var w = profileWidth * scale; // web thickness
@@ -2166,7 +2172,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var scaleX = (canvasWidth - 200) / overallWidth;
 
         var scale = Math.min(scaleX, scaleY);
-        LOG.info("scale {}", scale);
+        LOG.debug("scale {}", scale);
 
 
         var offsetX = Math.round((canvasWidth) / 2.0); // offset X
@@ -2250,7 +2256,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 //        helper.setStyle("-named-color: -color-danger-emphasis;");
 //        helper.applyCss();
 //        Color color = helper.getNamedColor();
-//        LOG.info("color: {}", color);
+//        LOG.debug("color: {}", color);
 
         var color = Color.RED;
         var hatchColor = Color.WHITE;
