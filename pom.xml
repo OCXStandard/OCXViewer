@@ -30,10 +30,11 @@
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
 
-        <!-- Windows delivery via jpackage: a self-contained app-image (zipped as the
-             portable delivery) + an MSI installer. jpackage invokes jlink to build a
+        <!-- Delivery via jpackage: a self-contained app-image, on Windows zipped (portable delivery) and as
+             MSI installer, on Linux as tar.gz. jpackage invokes jlink to build a
              minimal runtime from the module set below - NO JRE is checked into the repo. -->
-        <skip-jpackage>false</skip-jpackage>      <!-- skip the whole native-packaging block (app-image + zip + msi) -->
+        <!-- skips the whole native packaging; false in the profiles of the platforms which have a delivery -->
+        <skip-jpackage>true</skip-jpackage>
         <!-- MSI is OFF by default because it needs WiX Toolset (not on most dev boxes).
              The Jenkins pipeline turns it ON with -Dskip-msi=false on the WiX-equipped agent. -->
         <skip-msi>true</skip-msi>
@@ -71,17 +72,33 @@
     </dependencyManagement>
 
     <profiles>
-        <!-- The jpackage delivery is Windows only (jpackage.exe, Windows app-image, MSI). On other systems it is
-             skipped automatically, so "mvn package" builds the jars there. -->
+        <!-- The jpackage delivery is built on Windows (app-image, ZIP, MSI) and on Linux x86_64 (app-image,
+             tar.gz). On other systems "mvn package" builds the jars only. -->
         <profile>
-            <id>no-windows-delivery</id>
+            <id>windows-delivery</id>
             <activation>
                 <os>
-                    <family>!windows</family>
+                    <family>windows</family>
                 </os>
             </activation>
             <properties>
-                <skip-jpackage>true</skip-jpackage>
+                <skip-jpackage>false</skip-jpackage>
+                <jpackage.executable>${java.home}/bin/jpackage.exe</jpackage.executable>
+                <jpackage.icon>favicon.ico</jpackage.icon>
+            </properties>
+        </profile>
+        <profile>
+            <id>linux-delivery</id>
+            <activation>
+                <os>
+                    <name>Linux</name>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <properties>
+                <skip-jpackage>false</skip-jpackage>
+                <jpackage.executable>${java.home}/bin/jpackage</jpackage.executable>
+                <jpackage.icon>android-chrome-192x192.png</jpackage.icon>
             </properties>
         </profile>
     </profiles>

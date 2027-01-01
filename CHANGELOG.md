@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- Linux delivery: `OCXViewer-<version>-linux-x86_64.tar.gz` with a native launcher and its own Java runtime. `install-desktop-entry.sh` adds OCX Viewer with its icon to the application menu of the current user.
+
+### Fixed
+
+- The window icon is sharp in docks and window switchers on Linux.
+
 ## [0.7.2] - 2027-01-01
 
 ### Added

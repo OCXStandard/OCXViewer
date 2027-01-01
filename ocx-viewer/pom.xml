@@ -549,13 +549,13 @@
             </plugin>
 
             <!--
-                Windows delivery via jpackage (invoked through antrun <exec>, so no extra
+                Delivery via jpackage (invoked through antrun <exec>, so no extra
                 Maven plugin is needed). Four ordered steps bound to the package phase:
                   1. stage the jpackage input (fat jar + external data/ + doc/)
                   2. build the self-contained app-image (jpackage runs jlink internally to
                      produce the minimal runtime from ${jpackage.modules})
-                  3. zip the app-image -> portable delivery target/${zipName}
-                  4. build the MSI installer from that app-image (requires WiX Toolset)
+                  3. pack the app-image, see the profiles below: ZIP on Windows, tar.gz on Linux
+                  4. Windows: build the MSI installer from that app-image (requires WiX Toolset)
                 jpackage is taken from the JDK running Maven (${java.home}); that JDK must be
                 a JEP-493 "linkable runtime" (Temurin 24+ is) so jlink works without a jmods/ dir.
             -->
@@ -626,7 +626,7 @@
                         <configuration>
                             <skip>${skip-jpackage}</skip>
                             <target>
-                                <exec executable="${java.home}/bin/jpackage.exe" failonerror="true">
+                                <exec executable="${jpackage.executable}" failonerror="true">
                                     <arg value="--type"/>          <arg value="app-image"/>
                                     <arg value="--name"/>          <arg value="${product.name}"/>
                                     <arg value="--app-version"/>   <arg value="${jpackage.version}"/>
@@ -640,26 +640,9 @@
                                     <arg value="--java-options"/>  <arg value="-Xms128m"/>
                                     <arg value="--java-options"/>  <arg value="-Xmx2048m"/>
                                     <arg value="--app-content"/>   <arg value="${basedir}/src/main/dist/readme.txt"/>
-                                    <arg value="--icon"/>          <arg value="${basedir}/src/main/resources/de/cadoculus/ocxviewer/images/favicon.ico"/>
+                                    <arg value="--icon"/>          <arg value="${basedir}/src/main/resources/de/cadoculus/ocxviewer/images/${jpackage.icon}"/>
                                     <arg value="--dest"/>          <arg value="${project.build.directory}/dist"/>
                                 </exec>
-                            </target>
-                        </configuration>
-                    </execution>
-
-                    <!-- 3) zip the app-image directory (target/dist/${product.name}) as the portable delivery -->
-                    <execution>
-                        <id>jpackage-zip</id>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                        <configuration>
-                            <skip>${skip-jpackage}</skip>
-                            <target>
-                                <zip destfile="${project.build.directory}/${zipName}">
-                                    <fileset dir="${project.build.directory}/dist"/>
-                                </zip>
                             </target>
                         </configuration>
                     </execution>
@@ -707,6 +690,92 @@
     </build>
 
     <profiles>
+        <!-- pack the app-image; the executions run after the ones which build it -->
+        <profile>
+            <id>windows-archive</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <executions>
+                            <!-- 3) zip the app-image directory (target/dist/${product.name}) as the portable delivery -->
+                            <execution>
+                                <id>jpackage-zip</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip-jpackage}</skip>
+                                    <target>
+                                        <zip destfile="${project.build.directory}/${zipName}">
+                                            <fileset dir="${project.build.directory}/dist"/>
+                                        </zip>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>linux-archive</id>
+            <activation>
+                <os>
+                    <name>Linux</name>
+                    <arch>amd64</arch>
+                </os>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <executions>
+                            <!-- 3) add the desktop entry scripts and pack the app-image; the system tar keeps
+                                    the executable bits -->
+                            <execution>
+                                <id>jpackage-tar</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip-jpackage}</skip>
+                                    <target>
+                                        <!-- jpackage puts the readme below lib/ on Linux -->
+                                        <move file="${project.build.directory}/dist/${product.name}/lib/readme.txt"
+                                              todir="${project.build.directory}/dist/${product.name}"/>
+                                        <copy todir="${project.build.directory}/dist/${product.name}">
+                                            <fileset dir="${basedir}/src/main/dist/linux" includes="*.sh"/>
+                                        </copy>
+                                        <chmod perm="755">
+                                            <fileset dir="${project.build.directory}/dist/${product.name}" includes="*.sh"/>
+                                        </chmod>
+                                        <exec executable="tar" failonerror="true">
+                                            <arg value="-czf"/>
+                                            <arg value="${project.build.directory}/${product.name}-${jpackage.version}-linux-x86_64.tar.gz"/>
+                                            <arg value="--owner=0"/>
+                                            <arg value="--group=0"/>
+                                            <arg value="-C"/>
+                                            <arg value="${project.build.directory}/dist"/>
+                                            <arg value="${product.name}"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- run only the tests using the OCX Interoperability Forum files: mvn test -Pinterop -->
         <profile>
             <id>interop</id>

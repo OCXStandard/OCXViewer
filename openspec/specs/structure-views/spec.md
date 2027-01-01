@@ -425,7 +425,7 @@ The plate SHALL be rendered like a bracket: filled with a colour, outlined and w
 - **THEN** the sketch is redrawn in the colours of the new theme
 
 ### Requirement: Holes of a plate
-The CutBy tab SHALL list the holes on the plate: every cut-out of the plate itself, and the holes of its panel which lie on the plate. Each row SHALL show type, ID, name, GUID and whether the hole is declared at the plate or the panel.
+The CutBy tab SHALL list the holes on the plate: every cut-out of the plate itself, and the holes of its panel which lie on the plate. Each row SHALL show type, ID, name, GUID and whether the hole is declared at the plate or the panel. The ID of a hole with a catalogue shape SHALL be a link to a page showing that shape.
 
 #### Scenario: Panel with one plate
 - **WHEN** the panel of the plate has no other plate
@@ -442,6 +442,14 @@ The CutBy tab SHALL list the holes on the plate: every cut-out of the plate itse
 #### Scenario: No holes
 - **WHEN** no hole lies on the plate
 - **THEN** the tab says so
+
+#### Scenario: Link to a hole
+- **WHEN** the user follows the ID of a hole which refers to a catalogue shape
+- **THEN** the page of the shape is shown, and going back returns to the plate
+
+#### Scenario: Hole without catalogue shape
+- **WHEN** a hole is a free contour, or its shape reference is unresolved
+- **THEN** its ID is plain text
 
 ### Requirement: Holes which cannot be checked
 A panel hole whose position relative to the plate cannot be determined SHALL be listed and marked as not checked. The tab SHALL warn that the assignment is approximate when the plate is not nearly planar.
@@ -492,11 +500,11 @@ While holes or penetrations of a plate are searched, the mouse cursor SHALL be t
 - **THEN** the normal cursor returns and an error says that the search failed
 
 ### Requirement: Outlines on the plate sketch
-The Sketch tab SHALL offer the check boxes "Draw Holes" and "Draw Penetrations", both unticked at first. A ticked box SHALL draw the outlines of the holes, or of the slots of the penetrations, on the plate at their positions, as lines without fill.
+The Sketch tab SHALL offer the check boxes "Draw Holes" and "Draw Penetrations", both unticked at first. Ticked "Draw Holes" SHALL cut the holes out of the plate: nothing is filled inside, and the plate's outline and shadow follow the cut. A hole contour which does not close SHALL be drawn as a line. Ticked "Draw Penetrations" SHALL draw the outlines of the penetration slots at their positions, as lines without fill.
 
 #### Scenario: Draw holes
-- **WHEN** the user ticks "Draw Holes" on a plate with two holes
-- **THEN** both hole boundaries are drawn as outlines
+- **WHEN** the user ticks "Draw Holes" on a plate with two holes inside it
+- **THEN** the background shows through both holes, which are outlined like the plate's edge
 
 #### Scenario: Draw penetrations
 - **WHEN** the user ticks "Draw Penetrations"
@@ -505,3 +513,22 @@ The Sketch tab SHALL offer the check boxes "Draw Holes" and "Draw Penetrations",
 #### Scenario: Slot cannot be drawn
 - **WHEN** a penetration lacks position, directions, cross section or a supported slot type
 - **THEN** it stays in the table and the sketch says how many penetrations are not drawn
+
+#### Scenario: Hole across the edge
+- **WHEN** a hole reaches beyond the plate's contour
+- **THEN** the plate has a notch there and nothing is drawn outside it
+
+#### Scenario: Box unticked
+- **WHEN** "Draw Holes" is unticked again
+- **THEN** the plate is drawn without holes
+
+### Requirement: Penetration section
+Stiffener and pillar pages SHALL show a section titled "Penetrations" with a table of one row per penetration: a link to its penetration page, name, position, penetrated plate (as a link), tightness, slot type, asymmetric flag, height and width. Without penetrations the section SHALL be omitted.
+
+#### Scenario: Stiffener with penetrations
+- **WHEN** the user opens a stiffener with three penetrations
+- **THEN** the table lists three rows, each linking to its penetration page
+
+#### Scenario: No penetrations
+- **WHEN** a stiffener has none
+- **THEN** its page has no such section
