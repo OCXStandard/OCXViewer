@@ -15,6 +15,7 @@
  */
 package de.cadoculus.ocxviewer;
 
+import de.cadoculus.ocxviewer.views.BarSectionColours;
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
 import atlantafx.base.theme.Tweaks;
@@ -947,6 +948,8 @@ public class MainController {
         WorkingContext.getInstance().getMainScene().getStylesheets().add(css);
         WorkingContext.getInstance().darkModeProperty().set(dark);
 
+        // before the event, the pages repaint with the new colours
+        BarSectionColours.reload();
         var event = new ThemeEvent(ThemeEvent.EventType.THEME_CHANGE);
         DefaultEventBus.getInstance().publish(event);
     }

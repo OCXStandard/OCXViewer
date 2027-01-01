@@ -7,12 +7,23 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.7.2] - 2027-01-01
+
 ### Added
 
-- Page *Endcuts* below a stiffener, opened by *Endcut Sketch And Dimension*: a schematic side view and flange view of both end cuts with dimensions, and their values side by side with warnings for implausible ones. The web and flange cut-back angles are measured between the cut line and the trace line (90° = square cut). The length is interrupted by a zig-zag break line. The preference *Cross section at breaks* replaces it by a break whose cut face shows the cross section (a shaft break for round bars and tubes, else a 30° cut), with a note whether the flange points towards the observer.
+- Plate page: a *Sketch* tab draws the outer contour of the plate, projected into the plane fitted to it (least squares), seen from fore, starboard or top, with the two ship axes of the view and the position under the mouse. Mass properties and raw material moved to the tab *Dimension*. The plate is filled and casts a shadow like a bracket.
+- Plate page: the tabs *CutBy* and *Penetration* list the holes on the plate and the penetrations through it, the holes of the *CutBy* table link to a page of their catalogue shape, the check box *Draw Holes* cuts the holes out of the plate, *Draw Penetrations* draws the outlines of the slots. Both are searched when first needed. A plate of a panel with several plates gets the panel holes which lie at least partly on it (new dependency: JTS).
+- *OCX Source*: the file/eye icon button in the line *OCX Source* of the stiffener page shows the loaded file as text at the stiffener, with line numbers, simple syntax colouring and copying of rows. Files of any size can be scrolled, only the visible part is read. Loading records where each element is in the file.
+- *Penetrations*: the stiffener and pillar pages list them in a table, and each one has its own page with identification, connected objects, a sketch tab (profile, plates, slot and collar plates with dimensions, and the view name) and the slot parameters. Sides of the slot behind a collar plate are dashed, and warnings say what is missing or does not fit.
+- *Edge Reinforcement* page with identification, material, cross section, positioning, mass, custom properties and the landing geometry (edge curve, hole contour, grid or trace line, with links). Until now it said "Not implemented yet".
+- List page *Edge Reinforcements* under *Hull Structure* with every edge reinforcement of the panels and brackets.
+- The stiffener and pillar pages show their connection configurations in the section *Connection Configuration*: one row per configuration with position, type and links to brackets, web stiffener and other connected parts.
+- Page *Endcuts* below a stiffener, opened by *Endcut Sketch And Dimension*: a schematic side view and flange view of both end cuts with dimensions, and their values side by side with warnings for implausible ones. The web and flange cut-back angles are measured between the cut line and the trace line (90° = square cut). All lengths are shown in mm and all angles in degrees, whatever unit the file uses. The length is interrupted by a zig-zag break line. The preference *Cross section at breaks* replaces it by a break whose cut face shows the cross section (a shaft break for round bars and tubes, else a 30° cut), with a note whether the flange points towards the observer.
 
 ### Changed
 
+- The colours of the bar section sketch are defined in `light.css` and `dark.css` (`#barSection-text`, `-dimension`, `-cosys`, `-contour`, `-hatchArea`, `-hatchStripe`, `-hatchEdge`); the profile on a penetration page uses the same contour and hatching. They look as before.
+- Dimensions on all sketches (bar sections, hole shapes, brackets, end cuts) follow the same rules: texts read from below or from the right, a text too long for its distance stands outside with the arrows pointing inwards, small radii and angles are dimensioned from outside, and texts stay within the drawing.
 - Bracket page: the tab *Dimensions* (before *Dimensions & Material*) shows the bracket parameters in two columns, with warnings for opening angles above 120° and for geometry problems.
 - Bracket sketch: thin black outline; free edge radii below 10 mm or above 10000 mm are drawn straight; noses and cope are dimensioned; the view is from fore, starboard or top, depending on the bracket plane.
 
@@ -29,6 +40,16 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Removed
 
 - The links *Endcut 1* and *Endcut 2* of the stiffener page and the page of a single end cut.
+
+### Known issues
+
+- A penetration sketch shows no slot for slots of type `Direct`, for `Open` asymmetric slots without a connection length and for `Open` symmetric slots with one; the page says so.
+
+### Under the hood
+
+- New dependency JTS Topology Suite (`jts-core` 1.20.0) for the holes on a plate.
+- Every class of the data model records where its XML element is in the file.
+- The actions are listed in `ActionDispatcher.ACTIONS` instead of being searched for at runtime; a new action must be added there.
 
 ## [0.7.1] - 2026-12-26
 
@@ -133,7 +154,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The schema check and Schematron check dialogues are defined in FXML.
 - New unit tests for the view navigator, the preferences, the check dialogues, curve tessellation and unit conversion.
 
-[Unreleased]: https://github.com/OCXStandard/OCXViewer/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/OCXStandard/OCXViewer/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/OCXStandard/OCXViewer/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/OCXStandard/OCXViewer/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/OCXStandard/OCXViewer/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/OCXStandard/OCXViewer/compare/v0.6.0...v0.6.1

@@ -30,6 +30,31 @@
     -fx-text-fill: white;
 }
 
+/* the colours of the bar section sketch and of the profile on the penetration page */
+#barSection-text {
+    -named-color: white;
+}
+#barSection-dimension {
+    -named-color: white;
+}
+#barSection-cosys {
+    -named-color: #bccadc;
+}
+#barSection-contour {
+    -named-color: #d29097;
+}
+#barSection-hatchArea {
+    -named-color: red;
+}
+#barSection-hatchStripe {
+    -named-color: white;
+}
+#barSection-hatchEdge {
+    -named-color: lightgray;
+}
+
+/* only the line widths are read from here, the colours have no effect: see the #barSection-* rules above.
+   The border colour must stay, without a border there are no widths. */
 #barSections {
     /*  colour */
     -fx-background-color: -color-danger-5;
@@ -315,4 +340,38 @@
 .terminal-view {
     -fx-border-color: -color-border-default;
     -fx-padding: 2px;
+}
+
+/* the raw OCX file */
+.raw-source .list-cell {
+    -fx-padding: 0 8 0 4;
+    -fx-font-family: "monospace";
+}
+
+.raw-source .list-cell:target {
+    -fx-background-color: -color-warning-subtle;
+}
+
+.raw-source .line-number {
+    -fx-text-fill: -color-fg-muted;
+}
+
+.raw-source .xml-text {
+    -fx-fill: -color-fg-default;
+}
+
+.raw-source .xml-tag {
+    -fx-fill: -color-accent-fg;
+}
+
+.raw-source .xml-attribute {
+    -fx-fill: -color-warning-fg;
+}
+
+.raw-source .xml-value {
+    -fx-fill: -color-success-fg;
+}
+
+.raw-source .xml-comment {
+    -fx-fill: -color-fg-muted;
 }

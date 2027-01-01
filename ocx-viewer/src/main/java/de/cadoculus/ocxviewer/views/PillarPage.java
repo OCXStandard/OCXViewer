@@ -43,7 +43,7 @@ import java.util.List;
  * A page displaying information about a Pillar.
  * The PillarPage is not intended to be navigated directly, but rather as a logical child.
  * <p>
- * The layout follows the {@link StiffenerPage}. The ConnectionConfigurations are not shown yet.
+ * The layout follows the {@link StiffenerPage}.
  * </p>
  *
  * @author Carsten Zerbst
@@ -86,6 +86,7 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         row = addPositioning(row, pillar.getInclinations());
         row = addLimits(row, pillar);
         row = addHoles(row, pillar);
+        row = addConnectionConfigurations(row, pillar);
         row = addPenetrations(row, pillar.getPenetrations());
         if (isInSchema(StructurePartT.class, "externalGeometryRef")) {
             row = addExternalGeometry(gridPane, row, pillar.getExternalGeometryRef());
@@ -341,25 +342,23 @@ public class PillarPage extends AbstractDataViewSubPage<PillarT> {
         return row;
     }
 
+    private int addConnectionConfigurations(int row, PillarT pillar) {
+        if (pillar.getConnectionConfigurations().isEmpty()) {
+            return row;
+        }
+        addSectionTitle(gridPane, row++, "Connection Configuration");
+        gridPane.add(ConnectionConfigurationTable.create(pillar.getConnectionConfigurations(),
+                this::createReferenceNode), 0, row++, 4, 1);
+        return row;
+    }
+
     private int addPenetrations(int row, List<Penetration> penetrations) {
         if (penetrations == null || penetrations.isEmpty()) {
             return row;
         }
         addSectionTitle(gridPane, row++, "Penetrations");
-
-        for (int i = 0; i < penetrations.size(); i++) {
-            final Penetration penetration = penetrations.get(i);
-
-            var label = new Label("Penetration " + (i + 1));
-            label.setTooltip(new Tooltip("The pillar's penetration no. " + (i + 1)));
-            gridPane.add(label, 0, row);
-            gridPane.add(new Label(penetration.getId() != null ? "Penetration «" + penetration.getId() + "»" : "Penetration"), 1, row);
-
-            label = new Label("    Tightness");
-            label.setTooltip(new Tooltip("The tightness of penetration no. " + (i + 1)));
-            gridPane.add(label, 2, row);
-            gridPane.add(readOnlyText(penetration.getTightness()), 3, row++);
-        }
+        gridPane.add(PenetrationTable.create(penetrations, this::createPenetrationLink, this::createReferenceNode),
+                0, row++, 4, 1);
         return row;
     }
 

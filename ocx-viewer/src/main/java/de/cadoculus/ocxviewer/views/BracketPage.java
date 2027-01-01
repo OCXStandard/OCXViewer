@@ -29,6 +29,7 @@ import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.CSSRecord;
 import de.cadoculus.ocxviewer.models.WorkingContext;
 import de.cadoculus.ocxviewer.utils.CSSUtil;
+import javafx.geometry.Point2D;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
@@ -41,7 +42,6 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
-import javafx.scene.text.TextAlignment;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -319,13 +319,13 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
 
 
         // p1 (udir)
-        // diagonally if there is a nose dimension to keep clear of
+        // diagonally and further out if there is a nose dimension to keep clear of, its text may stand outside
         offDir = new Vector3d(bracketGeometry2D.uDirection());
         if (bracketGeometry3D.vNose() > 0) {
             offDir.sub(bracketGeometry2D.vDirection());
         }
         offDir.normalize();
-        offDir.scale(4*textHeight);
+        offDir.scale((bracketGeometry3D.vNose() > 0 ? 7 : 4) * textHeight);
 
         drawPoint( gc, viewHoco, bracketGeometry2D.p1(), d, pointLineColour,2,
                 "(%.1f, %.1f, %.1f)".formatted(bracketGeometry3D.p1().x, bracketGeometry3D.p1().y,bracketGeometry3D.p1().z),
@@ -337,7 +337,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             offDir.sub(bracketGeometry2D.uDirection());
         }
         offDir.normalize();
-        offDir.scale(4*textHeight);
+        offDir.scale((bracketGeometry3D.uNose() > 0 ? 7 : 4) * textHeight);
         drawPoint( gc, viewHoco, bracketGeometry2D.p2(), d, pointLineColour,2,
                 "(%.1f, %.1f, %.1f)".formatted(bracketGeometry3D.p2().x, bracketGeometry3D.p2().y,bracketGeometry3D.p2().z),
                 textColour,  offDir, dimensionLineColour, 1);
@@ -494,31 +494,31 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         // the arm dimensions make room for the dimensions of a cope
         double distance = cope ? 75 : 50;
 
-        drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p1(), v,
+        drawArmDimension(gc, geometry.origin(), geometry.p1(), v,
                 String.format("u=%.2f [mm]", bracketGeometry3D.armLengthU()), distance);
-        drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p2(), u,
+        drawArmDimension(gc, geometry.origin(), geometry.p2(), u,
                 String.format("v=%.2f [mm]", bracketGeometry3D.armLengthV()), distance);
 
         // the nose heights, outside of the arm ends
         if (bracketGeometry3D.vNose() > 0) {
             var away = new Vector3d(u);
             away.negate();
-            drawDimensionLine(gc, viewHoco, geometry.p1(), geometry.p3(), away,
+            drawArmDimension(gc, geometry.p1(), geometry.p3(), away,
                     String.format("vn=%.1f", bracketGeometry3D.vNose()), 30);
         }
         if (bracketGeometry3D.uNose() > 0) {
             var away = new Vector3d(v);
             away.negate();
-            drawDimensionLine(gc, viewHoco, geometry.p2(), geometry.p4(), away,
+            drawArmDimension(gc, geometry.p2(), geometry.p4(), away,
                     String.format("un=%.1f", bracketGeometry3D.uNose()), 30);
         }
 
         if (bracketGeometry3D.copeRadius() > 0) {
             drawCopeRadius(gc);
         } else if (cope) {
-            drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p01(), v,
+            drawArmDimension(gc, geometry.origin(), geometry.p01(), v,
                     String.format("cl=%.1f", bracketGeometry3D.copeLength()), 25);
-            drawDimensionLine(gc, viewHoco, geometry.origin(), geometry.p02(), u,
+            drawArmDimension(gc, geometry.origin(), geometry.p02(), u,
                     String.format("ch=%.1f", bracketGeometry3D.copeHeight()), 25);
         }
 
@@ -527,28 +527,48 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
         }
     }
 
-    /** A leader from the origin through the middle of the cope, labelled inside the bracket. */
+    /**
+     * A linear dimension between two points of the bracket, offset sideways.
+     *
+     * @param awayFrom the direction the dimension line has to lie opposite to
+     * @param distance the distance of the dimension line in pixels, plus the overshoot of the extension lines
+     */
+    private void drawArmDimension(GraphicsContext gc, Point3d start, Point3d end, Vector3d awayFrom, String label,
+                                  double distance) {
+        var offset = new Vector3d();
+        var direction = new Vector3d(end);
+        direction.sub(start);
+        offset.cross(direction, new Vector3d(0, 0, 1));
+        if (offset.dot(awayFrom) > 0) {
+            offset.negate();
+        }
+        viewHoco.transform(offset);
+        offset.normalize();
+        offset.scale(distance - 5);
+
+        var p0 = onCanvas(start);
+        var p1 = onCanvas(end);
+        var shift = new Point2D(offset.x, offset.y);
+        DimensionPainter.linear(gc, p0, p0.add(shift), p1, p1.add(shift), label);
+    }
+
+    private Point2D onCanvas(Point3d point) {
+        var p = new Point3d(point);
+        viewHoco.transform(p);
+        return new Point2D(p.x, p.y);
+    }
+
+    /** The radius of the cope at the origin, towards the middle of the cope. */
     private void drawCopeRadius(GraphicsContext gc) {
         var direction = new Vector3d(bracketGeometry2D.uDirection());
         direction.add(bracketGeometry2D.vDirection());
         direction.normalize();
 
-        var onArc = new Point3d(bracketGeometry2D.origin());
-        onArc.scaleAdd(bracketGeometry3D.copeRadius(), direction, onArc);
+        var onArc = new Point3d();
+        onArc.scaleAdd(bracketGeometry3D.copeRadius(), direction, bracketGeometry2D.origin());
 
-        var start = new Point3d(bracketGeometry2D.origin());
-        viewHoco.transform(start);
-        var tip = new Point3d(onArc);
-        viewHoco.transform(tip);
-        var end = new Point3d(tip.x + 20 * direction.x, tip.y + 20 * direction.y, 0);
-
-        gc.strokeLine(start.x, start.y, end.x, end.y);
-        drawSolidArrowHead(gc, tip.x, tip.y, -direction.x, -direction.y);
-
-        gc.save();
-        gc.setTextAlign(direction.x < 0 ? TextAlignment.RIGHT : TextAlignment.LEFT);
-        gc.fillText(String.format("cr=%.1f", bracketGeometry3D.copeRadius()), end.x, end.y);
-        gc.restore();
+        DimensionPainter.radius(gc, onCanvas(bracketGeometry2D.origin()), onCanvas(onArc),
+                String.format("cr=%.1f", bracketGeometry3D.copeRadius()));
     }
 
     /**
@@ -572,7 +592,7 @@ public class BracketPage extends AbstractDataViewSubPage<org.ocx_schema.v3x.Brac
             from = new Point3d();
             from.scaleAdd(-140 / viewHoco.getScale(), direction, onArc);
         }
-        drawRadiusDimensionLine(gc, viewHoco, from, onArc,
+        DimensionPainter.radius(gc, onCanvas(from), onCanvas(onArc),
                 String.format("r=%.1f [mm]", bracketGeometry3D.freeEdgeRadius()));
     }
 

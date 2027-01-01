@@ -22,7 +22,6 @@ import atlantafx.base.theme.Styles;
 import atlantafx.base.util.BBCodeParser;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
-import de.cadoculus.ocxviewer.geom.PlaneGeometry;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.io.OCXSchemaVersion;
 import de.cadoculus.ocxviewer.io.ReferenceBaseTImpl;
@@ -48,6 +47,8 @@ import javafx.util.Callback;
 import javafx.util.Pair;
 import oasis.unitsml.Unit;
 import org.apache.logging.log4j.LogManager;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.apache.logging.log4j.Logger;
 import org.jvnet.basicjaxb.lang.Bound;
 import org.jvnet.basicjaxb.lang.StringUtils;
@@ -108,168 +109,6 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
         this.getStyleClass().add(CONTENT_STYLE_CLASS);
 
-    }
-
-    protected static void drawRadiusDimensionLine(GraphicsContext gc, Matrix4d totalHoco, Point3d center, Point3d end, String label) {
-
-        var p0 = new Point3d(center);
-        totalHoco.transform(p0);
-
-        var p1 = new Point3d(end);
-        totalHoco.transform(p1);
-
-        gc.strokeLine(p0.x, p0.y, p1.x, p1.y);
-
-        var dir = new Vector3d(p1);
-        dir.sub(p0);
-        dir.normalize();
-        dir.negate();
-        drawSolidArrowHead(gc, p1.x, p1.y, dir.x, dir.y);
-
-        dir.negate();
-
-        var angle = Math.toDegrees(dir.angle(PlaneGeometry.NORMAL_X));
-        LOG.debug("{} angle to X axis: {}", label, angle);
-
-
-        if (angle > 45 && angle < 225) {
-            angle += 180;
-        }
-        LOG.debug("{} angle' to X axis: {}", label, angle);
-
-        var tp = new Point3d(p0);
-        tp.add(p1);
-        tp.scale(0.5);
-
-        var offset = new Vector3d(0, 0, 0);
-
-        gc.save();
-
-        gc.translate(tp.x + offset.x, tp.y + offset.y);
-        gc.rotate(angle);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(label, 0, 0);
-
-        gc.restore();
-
-
-    }
-
-    protected static void drawDimensionLine(GraphicsContext gc, Matrix4d totalHoco, Point3d start, Point3d end, Vector3d awayFrom, String label) {
-        drawDimensionLine(gc, totalHoco, start, end, awayFrom, label, 50);
-    }
-
-    /**
-     * Like {@link #drawDimensionLine(GraphicsContext, Matrix4d, Point3d, Point3d, Vector3d, String)}, with the
-     * distance of the extension lines from the measured points in pixels.
-     */
-    protected static void drawDimensionLine(GraphicsContext gc, Matrix4d totalHoco, Point3d start, Point3d end,
-                                            Vector3d awayFrom, String label, double distance) {
-
-        var rawDir = new Vector3d(end);
-        rawDir.sub(start);
-
-        var offset = new Vector3d();
-        offset.cross(rawDir, new Vector3d(0, 0, 1));
-        if (offset.dot(awayFrom) > 0) {
-            offset.negate();
-        }
-
-        totalHoco.transform(offset);
-        offset.normalize();
-        offset.scale(distance);
-
-        var p0 = new Point3d(start);
-        totalHoco.transform(p0);
-        var p01 = new Point3d(start);
-        totalHoco.transform(p01);
-        p01.add(offset);
-
-        gc.strokeLine(p0.x, p0.y, p01.x, p01.y);
-
-        var p1 = new Point3d(end);
-        totalHoco.transform(p1);
-        var p11 = new Point3d(end);
-        totalHoco.transform(p11);
-        p11.add(offset);
-
-        gc.strokeLine(p1.x, p1.y, p11.x, p11.y);
-
-        // now the line between the two dimension lines
-        offset.normalize();
-        offset.scale(distance - 5);
-
-        var p02 = new Point3d(start);
-        totalHoco.transform(p02);
-        p02.add(offset);
-
-        var p12 = new Point3d(end);
-        totalHoco.transform(p12);
-        p12.add(offset);
-
-        gc.strokeLine(p02.x, p02.y, p12.x, p12.y);
-
-        var dir = new Vector3d(p12);
-        dir.sub(p02);
-        dir.normalize();
-        drawSolidArrowHead(gc, p02.x, p02.y, dir.x, dir.y);
-        dir.negate();
-        drawSolidArrowHead(gc, p12.x, p12.y, dir.x, dir.y);
-
-        offset.normalize();
-        offset.scale(10);
-
-        var angle = Math.toDegrees(dir.angle(PlaneGeometry.NORMAL_X));
-        LOG.debug("{} angle to X axis: {}", label, angle);
-
-
-        if (angle > 45 && angle < 225) {
-            angle += 180;
-        }
-        LOG.debug("{} angle' to X axis: {}", label, angle);
-
-        gc.save();
-
-        gc.translate((p02.x + p12.x) / 2 + offset.x, (p01.y + p11.y) / 2 + offset.y);
-        gc.rotate(angle);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(label, 0, 0);
-
-        gc.restore();
-
-
-    }
-
-    /**
-     * Draws the dimension of an angle as an arc with arrow heads and a label, using the current stroke and fill.
-     * Angles are given as on paper: in degrees, counterclockwise from the direction of the X axis.
-     *
-     * @param gc     the graphics context
-     * @param x      the X of the vertex in canvas coordinates
-     * @param y      the Y of the vertex in canvas coordinates
-     * @param radius the radius of the arc
-     * @param start  the start angle
-     * @param extent the angle from start to end, negative for clockwise
-     * @param label  the label, drawn outside the middle of the arc
-     */
-    protected static void drawAngleDimension(GraphicsContext gc, double x, double y, double radius,
-                                             double start, double extent, String label) {
-        gc.strokeArc(x - radius, y - radius, 2 * radius, 2 * radius, start, extent, javafx.scene.shape.ArcType.OPEN);
-
-        // the arrow heads point to the ends of the arc, along its tangents
-        var sign = Math.signum(extent);
-        for (var end : new double[]{start, start + extent}) {
-            var angle = Math.toRadians(end);
-            var into = end == start ? sign : -sign;
-            drawSolidArrowHead(gc, x + radius * Math.cos(angle), y - radius * Math.sin(angle),
-                    -Math.sin(angle) * into, -Math.cos(angle) * into);
-        }
-
-        var middle = Math.toRadians(start + extent / 2);
-        gc.save();
-        gc.setTextAlign(Math.cos(middle) < 0 ? TextAlignment.RIGHT : TextAlignment.LEFT);
-        gc.fillText(label, x + (radius + 8) * Math.cos(middle), y - (radius + 8) * Math.sin(middle));
-        gc.restore();
     }
 
     /**
@@ -366,45 +205,6 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
     }
 
-
-    protected static void drawSolidArrowHead(GraphicsContext gc, double x, double y, double xDir, double yDir) {
-
-        double lw = Math.max(gc.getLineWidth(), 1);
-        lw = Math.min(lw, 5);
-
-        var p0 = new Point2D(0, 0);
-        var p1 = new Point2D(10 * lw, 3 * lw);
-        var p2 = new Point2D(10 * lw, -3 * lw);
-
-        //LOG.info("p0 {} p1 {} p2 {}", p0, p1, p2);
-
-        var angle = Math.atan2(yDir, xDir);
-        //LOG.info("angle {}°", Math.toDegrees(angle));
-        Rotate rotate = new Rotate(Math.toDegrees(angle), 0, 0);
-
-        var p0I = rotate.transform(p0);
-        var p1I = rotate.transform(p1);
-        var p2I = rotate.transform(p2);
-
-        //LOG.info("p0I {} p1I {} p2I {}", p0I, p1I, p2I);
-
-        Translate translate = new Translate(x, y);
-
-        var p0II = translate.transform(p0I);
-        var p1II = translate.transform(p1I);
-        var p2II = translate.transform(p2I);
-
-        //LOG.info("p0I {} p1I {} p2I {}", p0II, p1II, p1II);
-
-        gc.beginPath();
-        gc.moveTo(p0II.getX(), p0II.getY());
-        gc.lineTo(p1II.getX(), p1II.getY());
-        gc.lineTo(p2II.getX(), p2II.getY());
-        gc.closePath();
-        gc.fill();
-
-
-    }
 
     /**
      * This method creates a cell factory for a table column that displays hyperlinks.
@@ -764,6 +564,216 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             label.setTooltip(new Tooltip("Number of supported (welded) bracket edges"));
             gridPane.add(label, 2, row);
             gridPane.add(new Label(Objects.toString(parameters.getNumberOfSupports(), "-")), 3, row++);
+        }
+        return row;
+    }
+
+    /**
+     * Add the section "Raw Material": the material, the cross section and its offsets, as on the stiffener and
+     * edge reinforcement pages.
+     *
+     * @param gridPane         the grid, using the default 4 column layout
+     * @param row              the first row to use
+     * @param givenMaterialRef the material reference, may be null
+     * @param givenSectionRef  the section reference, may be null
+     * @param partName         the name of the part in tooltips, e.g. "stiffener"
+     * @param element          the name of the XML element in warnings, e.g. "Stiffener"
+     * @return the next free row
+     */
+    protected int addRawMaterial(GridPane gridPane, int row, MaterialRefT givenMaterialRef, SectionRef givenSectionRef,
+                                 String partName, String element) {
+        Label label;
+        Label titelLabel;
+
+        //
+        // Raw Material
+        //
+        titelLabel = new Label("Raw Material");
+        titelLabel.getStyleClass().add(Styles.TITLE_4);
+        gridPane.add(titelLabel, 0, row++, 4, 1);
+        GridPane.setHalignment(titelLabel, HPos.LEFT);
+        GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
+
+        // MaterialRef, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        final MaterialRefT materialRef = givenMaterialRef != null ? givenMaterialRef : new MaterialRefT();
+        if (givenMaterialRef == null) {
+            var warning = new atlantafx.base.controls.Message(
+                    "Warning",
+                    "No MaterialRef found in " + element + "/MaterialRef !",
+                    new FontIcon(MaterialDesignA.ALERT)
+            );
+            warning.getStyleClass().add(Styles.WARNING);
+
+            gridPane.add(warning, 0, row++, 4, 1);
+        }
+
+        label = new Label("Material Quality");
+        label.setTooltip(new Tooltip("The " + partName + "'s material"));
+        gridPane.add(label, 0, row);
+
+        if (materialRef.getReferenced() != null) {
+            var link = new Hyperlink("Material  «" + materialName(materialRef.getReferenced()) + "»");
+            link.setTooltip(new Tooltip("Goto Material"));
+            gridPane.add(link, 1, row++);
+            link.setOnAction(e -> {
+                var robert = new ArrayList<>(getBreadcrumbs());
+                robert.add(new BreadcrumbRecord(materialRef.getReferenced().getId(), MaterialPage.class, null, materialRef.getReferenced()));
+
+                var event = new SelectionEvent(robert);
+                DefaultEventBus.getInstance().publish(event);
+            });
+        } else if (materialRef.getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + materialRef.getLocalRef() + " to Material.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else if (org.apache.commons.lang3.StringUtils.isNoneEmpty(materialRef.getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + materialRef.getGUIDRef() + " to Material.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else {
+            // no reference given at all, keep the row so the next field does not overlap
+            var naLabel = new Label("no reference given");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        }
+
+        // BarSection, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
+        final SectionRef sectionRef = givenSectionRef != null ? givenSectionRef : new SectionRef();
+        if (givenSectionRef == null) {
+            var warning = new atlantafx.base.controls.Message(
+                    "Warning",
+                    "No SectionRef found in " + element + "/SectionRef !",
+                    new FontIcon(MaterialDesignA.ALERT)
+            );
+            warning.getStyleClass().add(Styles.WARNING);
+
+            gridPane.add(warning, 0, row++, 4, 1);
+        }
+
+        titelLabel = new Label("Cross Section");
+        gridPane.add(titelLabel, 0, row);
+
+        if (sectionRef.getReferenced() != null) {
+            var link = new Hyperlink("Cross section  «" + sectionRef.getReferenced().getId() + "»");
+            link.setTooltip(new Tooltip("Goto cross section"));
+            gridPane.add(link, 1, row++);
+            link.setOnAction(e -> {
+                var robert = new ArrayList<>(getBreadcrumbs());
+                robert.add(new BreadcrumbRecord(sectionRef.getReferenced().getId(), BarSectionPage.class, null, sectionRef.getReferenced()));
+
+                var event = new SelectionEvent(robert);
+                DefaultEventBus.getInstance().publish(event);
+            });
+        } else if (sectionRef.getLocalRef() instanceof String) {
+            var naLabel = new Label("failed to resolve local ref " + sectionRef.getLocalRef() + " to cross section.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else if (org.apache.commons.lang3.StringUtils.isNoneEmpty(sectionRef.getGUIDRef())) {
+            var naLabel = new Label("failed to resolve GUIDRef " + sectionRef.getGUIDRef() + " to cross section.");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        } else {
+            // no reference given at all, keep the row so the next field does not overlap
+            var naLabel = new Label("no reference given");
+            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
+            gridPane.add(naLabel, 1, row++);
+        }
+
+
+        label = new Label("Offset U");
+        label.setTooltip(new Tooltip("The " + partName + "'s offset in horizontal direction"));
+        gridPane.add(label, 0, row);
+
+        var offU = createOrRebind(null, sectionRef.getOffsetU(), false);
+        gridPane.add(offU, 1, row);
+
+        label = new Label("Offset V");
+        label.setTooltip(new Tooltip("The " + partName + "'s offset in vertical direction"));
+        gridPane.add(label, 2, row);
+
+        var offV = createOrRebind(null, sectionRef.getOffsetV(), false);
+        gridPane.add(offV, 3, row++);
+
+        // renewal thickness and voluntary thickness addition were added with 3.2.0
+        if (isInSchema(SectionRefT.class, "flangeRenewalThickness")) {
+            label = new Label("Flange Renewal Thickness");
+            label.setTooltip(new Tooltip("The flange thickness at which the " + partName + " must be renewed"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, sectionRef.getFlangeRenewalThickness(), false), 1, row);
+
+            label = new Label("Web Renewal Thickness");
+            label.setTooltip(new Tooltip("The web thickness at which the " + partName + " must be renewed"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, sectionRef.getWebRenewalThickness(), false), 3, row++);
+        }
+        if (isInSchema(SectionRefT.class, "voluntaryFlangeThicknessAddition")) {
+            label = new Label("Voluntary Flange Addition");
+            label.setTooltip(new Tooltip("The flange thickness voluntarily added by the owner or builder as margin against corrosion"));
+            gridPane.add(label, 0, row);
+            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryFlangeThicknessAddition(), false), 1, row);
+
+            label = new Label("Voluntary Web Addition");
+            label.setTooltip(new Tooltip("The web thickness voluntarily added by the owner or builder as margin against corrosion"));
+            gridPane.add(label, 2, row);
+            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryWebThicknessAddition(), false), 3, row++);
+        }
+        return row;
+    }
+
+    /**
+     * Add the section "Positioning" with the offset and the inclinations, nothing if there are neither.
+     *
+     * @return the next free row
+     */
+    protected int addPositioning(GridPane gridPane, int row, QuantityT offset, List<Inclination> inclinations,
+                                 String partName) {
+        Label label;
+        Label titelLabel;
+
+        //
+        // Positioning
+        //
+        if (offset != null ||
+                (inclinations != null && !inclinations.isEmpty())) {
+            titelLabel = new Label("Positioning");
+            titelLabel.getStyleClass().add(Styles.TITLE_4);
+            gridPane.add(titelLabel, 0, row++, 4, 1);
+            GridPane.setHalignment(titelLabel, HPos.LEFT);
+            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
+
+            if (offset != null) {
+                label = new Label("Offset");
+                label.setTooltip(new Tooltip("The " + partName + "'s offset"));
+                gridPane.add(label, 0, row);
+
+                var group1 = createOrRebind(null, offset, true);
+                gridPane.add(group1, 1, row++);
+            }
+
+            if (inclinations != null && !inclinations.isEmpty()) {
+                for (int i = 0; i < inclinations.size(); i++) {
+                    final Inclination inclination = inclinations.get(i);
+
+                    label = new Label("Inclination " + (i + 1));
+                    label.setTooltip(new Tooltip("The " + partName + "'s inclination no. " + (i + 1)));
+                    gridPane.add(label, 0, row);
+
+                    var group1 = createOrRebind(null, inclination.getPosition(), true);
+                    gridPane.add(group1, 1, row++, 3, 1);
+
+                    label = new Label("    Flange Direction no. " + (i + 1));
+                    label.setTooltip(new Tooltip("The flange direction for inclination no. " + (i + 1)));
+                    gridPane.add(label, 0, row);
+                    group1 = createOrRebind(null, inclination.getFlangeDirection(), true);
+                    gridPane.add(group1, 1, row);
+
+                    label = new Label("    Web Direction  no. " + (i + 1));
+                    label.setTooltip(new Tooltip("The web direction for inclination no. " + (i + 1)));
+                    gridPane.add(label, 2, row);
+                    group1 = createOrRebind(null, inclination.getWebDirection(), true);
+                    gridPane.add(group1, 3, row++);
+                }
+            }
         }
         return row;
     }
@@ -1339,7 +1349,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
         }
         IdBaseT target = ref.getLocalRef() instanceof IdBaseT idBaseT ? idBaseT : ref.getReferenced();
         if (target == null) {
-            var naLabel = new Label("unresolved " + type + " reference '" + (ref.getLocalRef() != null ? ref.getLocalRef() : ref.getGUIDRef()) + "'");
+            var naLabel = new Label("unresolved " + type + " reference '" + (ref.getLocalRef() instanceof String local ? local : ref.getGUIDRef()) + "'");
             naLabel.getStyleClass().add(Styles.WARNING);
             return naLabel;
         }
@@ -1389,11 +1399,12 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
 
             type2page.put(Panel.class, PanelPage.class);
             type2page.put(Stiffener.class, StiffenerPage.class);
-            type2page.put(EdgeReinforcement.class, FlangePage.class);
+            type2page.put(EdgeReinforcement.class, EdgeReinforcementPage.class);
             type2page.put(PillarT.class, PillarPage.class);
             type2page.put(Equipment.class, EquipmentPage.class);
             type2page.put(Plate.class, PlatePage.class);
             type2page.put(Seam.class, SeamPage.class);
+            type2page.put(Penetration.class, PenetrationPage.class);
             type2page.put(Bracket.class, BracketPage.class);
 
             type2page.put(Material.class, MaterialPage.class);
@@ -1402,7 +1413,7 @@ public abstract class AbstractDataViewPage extends BorderPane implements de.cado
             type2page.put(AluminiumT.class, MaterialPage.class);
             type2page.put(BarSection.class, BarSectionPage.class);
             type2page.put(CatalogueBracket.class, CatalogueBracketPage.class);
-            //type2page.put( BarSection.class, HoleShapePage.class);
+            type2page.put(Hole2D.class, HolePage.class);
 
             type2page.put(SurfaceT.class, SurfacePage.class);
             type2page.put(SurfaceCollection.class, SurfaceCollectionPage.class);

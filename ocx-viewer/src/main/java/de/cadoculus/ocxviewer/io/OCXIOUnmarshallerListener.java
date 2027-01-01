@@ -20,12 +20,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.IdBaseT;
 
+import javax.xml.stream.XMLStreamReader;
 import java.util.HashSet;
 import java.util.Set;
 
 /**
  * An Unmarshaller.Listener to react on unmarshalling events.
- * It is used to collect the non-standard catalogue references in the OCX XML files.
+ * It is used to collect the non-standard catalogue references in the OCX XML files and to record where the elements
+ * are in the file.
  *
  * @author Carsten Zerbst
  */
@@ -51,6 +53,22 @@ class OCXIOUnmarshallerListener extends Listener {
     //
     //    );)
 
+
+    private XMLStreamReader reader;
+
+    /** @param reader the reader being unmarshalled from, it tells where the elements are */
+    void setReader(XMLStreamReader reader) {
+        this.reader = reader;
+    }
+
+    @Override
+    public void beforeUnmarshal(java.lang.Object target, java.lang.Object parent) {
+        // the reader is behind the start tag of the element now
+        if (reader != null && target instanceof SourceLocated located) {
+            var location = reader.getLocation();
+            located.setSourcePosition(location.getLineNumber(), location.getColumnNumber());
+        }
+    }
 
     @Override
     public void afterUnmarshal(java.lang.Object target, java.lang.Object parent) {

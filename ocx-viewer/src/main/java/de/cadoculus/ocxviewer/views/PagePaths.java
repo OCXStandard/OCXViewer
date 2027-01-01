@@ -17,6 +17,7 @@ package de.cadoculus.ocxviewer.views;
 
 import de.cadoculus.ocxviewer.mcp.ModelGraph;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
+import org.ocx_schema.v3x.Penetration;
 import org.ocx_schema.v3x.EdgeReinforcement;
 import org.ocx_schema.v3x.IdBaseT;
 import org.ocx_schema.v3x.Seam;
@@ -38,11 +39,13 @@ public final class PagePaths {
             Map.entry(PanelPage.class, PanelsPage.class),
             Map.entry(PlatePage.class, PlatesPage.class),
             Map.entry(StiffenerPage.class, StiffenersPage.class),
+            Map.entry(EdgeReinforcementPage.class, EdgeReinforcementsPage.class),
             Map.entry(BracketPage.class, BracketsPage.class),
             Map.entry(PillarPage.class, PillarsPage.class),
             Map.entry(EquipmentPage.class, EquipmentsPage.class),
             Map.entry(MaterialPage.class, MaterialCataloguePage.class),
             Map.entry(BarSectionPage.class, BarSectionsPage.class),
+            Map.entry(HolePage.class, HoleShapePage.class),
             Map.entry(CatalogueBracketPage.class, BracketCataloguePage.class),
             Map.entry(SurfacePage.class, ReferenceSurfacesPage.class),
             Map.entry(SurfaceCollectionPage.class, ReferenceSurfacesPage.class),
@@ -77,7 +80,7 @@ public final class PagePaths {
         }
 
         var path = new ArrayList<BreadcrumbRecord>();
-        if (element instanceof Seam || element instanceof EdgeReinforcement) {
+        if (element instanceof Seam || element instanceof EdgeReinforcement || element instanceof Penetration) {
             // shown below the page of the element it belongs to, e.g. a panel
             var owner = model.owner(nodeId);
             if (owner == null) {

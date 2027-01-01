@@ -176,6 +176,14 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
 
     }
 
+    /** Reduce the page to the drawing of one shape, without title and table, to be embedded in {@link HolePage}. */
+    void showOnly(Hole2D shape) {
+        setTop(null);
+        gridPane.getChildren().remove(table);
+        gridPane.getRowConstraints().getFirst().setMinHeight(0);
+        updateHoleShape(null, shape);
+    }
+
     @Override
     public void afterShow() {
 
@@ -306,41 +314,17 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX + a - r, centerY - b, centerX + a + r + 50, centerY - b);
-        gc.strokeLine(centerX + a - r, centerY + b, centerX + a + r + 50, centerY + b);
-        gc.strokeLine(centerX + a + r + 40, centerY - b, centerX + r + a + 40, centerY + b);
-
-        drawSolidArrowHead(gc, centerX + r + a + 40, centerY - b, 0, 1);
-        drawSolidArrowHead(gc, centerX + r + a + 40, centerY + b, 0, -1);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h %.2f [mm]", height), centerX + a + r + 50, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, centerX + a - r, centerY - b, centerX + a - r, centerY + b, centerX + a + r + 40,
+                String.format("h %.2f [mm]", height));
         // width
-        gc.strokeLine(centerX - a, centerY + b - r, centerX - a, centerY + b + r + 50);
-        gc.strokeLine(centerX + a, centerY + b - r, centerX + a, centerY + b + r + 50);
-        gc.strokeLine(centerX - a, centerY + b + r + 40, centerX + a, centerY + b + r + 40);
-
-        drawSolidArrowHead(gc, centerX - a, centerY + r + b + 40, 1, 0);
-        drawSolidArrowHead(gc, centerX + a, centerY + r + b + 40, -1, 0);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("w %.2f [mm]", width), centerX, centerY + b + r + 30);
+        DimensionPainter.horizontal(gc, centerX - a, centerY + b - r, centerX + a, centerY + b - r, centerY + b + r + 40,
+                String.format("w %.2f [mm]", width));
 
         var cX = centerX - a;
         var cY = centerY - b;
-
-        var pX = cX - COS_45 * r;
-        var pY = cY - COS_45 * r;
-
-        gc.strokeLine(pX, pY, pX + 40, pY + 40);
-        drawSolidArrowHead(gc, pX, pY, COS_45, SIN_45);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("r %.2f [mm]", radius), pX + 50, pY + 50);
+        DimensionPainter.radius(gc, new Point2D(cX, cY), new Point2D(cX - COS_45 * r, cY - COS_45 * r),
+                String.format("r %.2f [mm]", radius));
 
         // and the center
         gc.save();
@@ -421,43 +405,18 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX + a - r, centerY - b, centerX + a + 50, centerY - b);
-        gc.strokeLine(centerX + a - r, centerY + b, centerX + a + 50, centerY + b);
-        gc.strokeLine(centerX + a + 40, centerY - b, centerX + a + 40, centerY + b);
-
-        drawSolidArrowHead(gc, centerX + a + 40, centerY - b, 0, 1);
-        drawSolidArrowHead(gc, centerX + a + 40, centerY + b, 0, -1);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h %.2f [mm]", height), centerX + a + 50, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, centerX + a - r, centerY - b, centerX + a - r, centerY + b, centerX + a + 40,
+                String.format("h %.2f [mm]", height));
         // width
-        gc.strokeLine(centerX - a, centerY + b - r, centerX - a, centerY + b + 50);
-        gc.strokeLine(centerX + a, centerY + b - r, centerX + a, centerY + b + 50);
-        gc.strokeLine(centerX - a, centerY + b + 40, centerX + a, centerY + b + 40);
-
-        drawSolidArrowHead(gc, centerX - a, centerY + b + 40, 1, 0);
-        drawSolidArrowHead(gc, centerX + a, centerY + b + 40, -1, 0);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("w %.2f [mm]", width), centerX, centerY + b + 30);
+        DimensionPainter.horizontal(gc, centerX - a, centerY + b - r, centerX + a, centerY + b - r, centerY + b + 40,
+                String.format("w %.2f [mm]", width));
 
         if (r > 1) {
             var cX = centerX - a + r;
             var cY = centerY - b + r;
-
-            var pX = cX - COS_45 * r;
-            var pY = cY - COS_45 * r;
-
-            gc.strokeLine(pX, pY, pX + 40, pY + 40);
-            drawSolidArrowHead(gc, pX, pY, COS_45, SIN_45);
-
-            gc.setFill(textColor);
-            gc.setTextAlign(TextAlignment.LEFT);
-            gc.fillText(String.format("r %.2f [mm]", radius), pX + 50, pY + 40);
-
+            DimensionPainter.radius(gc, new Point2D(cX, cY), new Point2D(cX - COS_45 * r, cY - COS_45 * r),
+                    String.format("r %.2f [mm]", radius));
         }
         // and the center
         gc.save();
@@ -615,28 +574,10 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX, centerY - b, centerX + a + 50, centerY - b);
-        gc.strokeLine(centerX, centerY + b, centerX + a + 50, centerY + b);
-        gc.strokeLine(centerX + a + 40, centerY - b, centerX + a + 40, centerY + b);
-
-        drawSolidArrowHead(gc, centerX + a + 40, centerY - b, 0, 1);
-        drawSolidArrowHead(gc, centerX + a + 40, centerY + b, 0, -1);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format(heightFormat, height), centerX + a + 50, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, centerX, centerY - b, centerX, centerY + b, centerX + a + 40, String.format(heightFormat, height));
         // width
-        gc.strokeLine(centerX - a, centerY, centerX - a, centerY + b + 50);
-        gc.strokeLine(centerX + a, centerY, centerX + a, centerY + b + 50);
-        gc.strokeLine(centerX - a, centerY + b + 40, centerX + a, centerY + b + 40);
-
-        drawSolidArrowHead(gc, centerX - a, centerY + b + 40, 1, 0);
-        drawSolidArrowHead(gc, centerX + a, centerY + b + 40, -1, 0);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format(widthFormat, width), centerX, centerY + b + 30);
+        DimensionPainter.horizontal(gc, centerX - a, centerY, centerX + a, centerY, centerY + b + 40, String.format(widthFormat, width));
 
         // and the center
         gc.save();
@@ -731,28 +672,11 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX, 100, centerX + w / 2.0 + 50, 100);
-        gc.strokeLine(centerX, canvasHeight - 100, centerX + w / 2.0 + 50, canvasHeight - 100);
-        gc.strokeLine(centerX + w / 2.0 + 40, 100, centerX + w / 2.0 + 40, canvasHeight - 100);
-
-        drawSolidArrowHead(gc, centerX + w / 2.0 + 40, 100, 0, 1);
-        drawSolidArrowHead(gc, centerX + w / 2.0 + 40, canvasHeight - 100, 0, -1);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h %.2f [mm]", height), centerX + w / 2.0 + 50, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, centerX, 100, centerX, canvasHeight - 100, centerX + w / 2.0 + 40, String.format("h %.2f [mm]", height));
         // width
-        gc.strokeLine(centerX - w / 2.0, centerY, centerX - w / 2.0, canvasHeight - 60);
-        gc.strokeLine(centerX + w / 2.0, centerY, centerX + w / 2.0, canvasHeight - 60);
-        gc.strokeLine(centerX - w / 2.0, canvasHeight - 70, centerX + w / 2.0, canvasHeight - 70);
-
-        drawSolidArrowHead(gc, centerX - w / 2.0, canvasHeight - 70, 1, 0);
-        drawSolidArrowHead(gc, centerX + w / 2.0, canvasHeight - 70, -1, 0);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("w %.2f [mm]", width), centerX, canvasHeight - 80);
+        DimensionPainter.horizontal(gc, centerX - w / 2.0, centerY, centerX + w / 2.0, centerY, canvasHeight - 70,
+                String.format("w %.2f [mm]", width));
 
         // and the center
         gc.save();
@@ -812,16 +736,7 @@ public class HoleShapePage extends AbstractDataViewPage implements Page {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX, centerY - r, centerX + r + 50, centerY - r);
-        gc.strokeLine(centerX, centerY + r, centerX + r + 50, centerY + r);
-        gc.strokeLine(centerX + r + 40, centerY - r, centerX + r + 40, centerY + r);
-
-        drawSolidArrowHead(gc, centerX + r + 40, centerY - r, 0, 1);
-        drawSolidArrowHead(gc, centerX + r + 40, centerY + r, 0, -1);
-
-        gc.setFill(textColor);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("⌀ %.2f [mm]", diameter), centerX + r + 50, centerY);
+        DimensionPainter.vertical(gc, centerX, centerY - r, centerX, centerY + r, centerX + r + 40, String.format("⌀ %.2f [mm]", diameter));
 
         // and the center
         gc.save();

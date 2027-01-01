@@ -28,10 +28,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.OcxXMLT;
 
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.Optional;
@@ -139,6 +143,8 @@ public class OCXParser {
         requireNamespace(org.ocx_schema.v3x.ObjectFactory.class);
 
         OcxXMLT ocxXMLT = null;
+        // to tell later whether the file is still the one which was read
+        final var stamp = FileStamp.of(file.toPath());
 
         //
         // The perform the parsing. The listener is used to collect references preventing us from collecting them again later
@@ -158,7 +164,15 @@ public class OCXParser {
             var jaxUnmarshaller = jaxbContext.createUnmarshaller();
             jaxUnmarshaller.setListener(jaxListener);
 
-            final Object unmarshal = jaxUnmarshaller.unmarshal(rep);
+            var reader = createReader(rep);
+            jaxListener.setReader(reader);
+            final Object unmarshal;
+            try {
+                unmarshal = jaxUnmarshaller.unmarshal(reader);
+            } finally {
+                reader.close();
+                jaxListener.setReader(null);
+            }
             LOG.debug("toplevel element {} from {}", unmarshal, file.getAbsolutePath());
 
             if (!(unmarshal instanceof JAXBElement jaxbElement && jaxbElement.getValue() instanceof OcxXMLT ocxXMLTp)) {
@@ -199,10 +213,20 @@ public class OCXParser {
 
         var schemaVersion = detectSchemaVersion(usedNamespace, ocxXMLT.getSchemaVersion());
         return new OCXReadResult(schemaVersion.orElse(OCXSchemaVersion.latest()), schemaVersion.isPresent(),
-                usedNamespace, ocxXMLT);
+                usedNamespace, ocxXMLT, stamp);
 
     }
 
+
+    /**
+     * A reader which knows the positions of the elements. It neither loads a DTD nor external entities.
+     */
+    private static XMLStreamReader createReader(InputStream stream) throws XMLStreamException {
+        var factory = XMLInputFactory.newDefaultFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        return factory.createXMLStreamReader(stream);
+    }
 
     /**
      * Determine the schema version of a file. The namespace is decisive, the schemaVersion attribute of the

@@ -16,22 +16,21 @@ limitations under the License.
 package de.cadoculus.ocxviewer.views;
 
 import atlantafx.base.theme.Styles;
+import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.io.SourceLocated;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
+import javafx.scene.layout.HBox;
+import javafx.geometry.Pos;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
-import org.apache.commons.lang3.StringUtils;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignF;
+import org.kordamp.ikonli.javafx.FontIcon;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.kordamp.ikonli.javafx.FontIcon;
-import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
-import org.ocx_schema.v3x.Inclination;
-import org.ocx_schema.v3x.MaterialRefT;
-import org.ocx_schema.v3x.SectionRef;
-import org.ocx_schema.v3x.SectionRefT;
 import org.ocx_schema.v3x.Stiffener;
 
 import java.util.ArrayList;
@@ -104,6 +103,10 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         row = addGuidCheck(gridPane, row, textField, stiffener.getGUIDRef());
 
 
+        // on its own line below the custom properties, beside the function type
+        gridPane.add(new Label("OCX Source"), 2, row);
+        gridPane.add(sourceButton(stiffener), 3, row);
+
         label = new Label("Function Type");
         label.setTooltip(new Tooltip("The stiffener's function type"));
         gridPane.add(label, 0, row);
@@ -129,211 +132,59 @@ public class StiffenerPage extends AbstractDataViewSubPage<Stiffener> {
         //
         row = addMassProperties(gridPane, row, stiffener, "stiffener");
 
-        //
-        // Raw Material
-        //
-        titelLabel = new Label("Raw Material");
-        titelLabel.getStyleClass().add(Styles.TITLE_4);
-        gridPane.add(titelLabel, 0, row++, 4, 1);
-        GridPane.setHalignment(titelLabel, HPos.LEFT);
-        GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-        // MaterialRef, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
-        final MaterialRefT materialRef = stiffener.getMaterialRef() != null ? stiffener.getMaterialRef() : new MaterialRefT();
-        if (stiffener.getMaterialRef() == null) {
-            var warning = new atlantafx.base.controls.Message(
-                    "Warning",
-                    "No MaterialRef found in Stiffener/MaterialRef !",
-                    new FontIcon(MaterialDesignA.ALERT)
-            );
-            warning.getStyleClass().add(Styles.WARNING);
-
-            var warningIcon = new FontIcon(MaterialDesignA.ALERT);
-            warningIcon.getStyleClass().add(Styles.WARNING);
-
-            gridPane.add(warning, 0, row++, 4, 1);
-        }
-
-        label = new Label("Material Quality");
-        label.setTooltip(new Tooltip("The stiffener's material"));
-        gridPane.add(label, 0, row);
-
-        if (materialRef.getReferenced() != null) {
-            var link = new Hyperlink("Material  «" + materialName(materialRef.getReferenced()) + "»");
-            link.setTooltip(new Tooltip("Goto Material"));
-            gridPane.add(link, 1, row++);
-            link.setOnAction(e -> {
-                var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(materialRef.getReferenced().getId(), MaterialPage.class, null, materialRef.getReferenced()));
-
-                var event = new SelectionEvent(robert);
-                DefaultEventBus.getInstance().publish(event);
-            });
-        } else if (materialRef.getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + materialRef.getLocalRef() + " to Material.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(materialRef.getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + materialRef.getGUIDRef() + " to Material.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        } else {
-            // no reference given at all, keep the row so the next field does not overlap
-            var naLabel = new Label("no reference given");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        }
-
-        // BarSection, a local dummy object prevents null pointer exceptions, the loaded model stays unchanged
-        final SectionRef sectionRef = stiffener.getSectionRef() != null ? stiffener.getSectionRef() : new SectionRef();
-        if (stiffener.getSectionRef() == null) {
-            var warning = new atlantafx.base.controls.Message(
-                    "Warning",
-                    "No SectionRef found in Stiffener/SectionRef !",
-                    new FontIcon(MaterialDesignA.ALERT)
-            );
-            warning.getStyleClass().add(Styles.WARNING);
-
-            var warningIcon = new FontIcon(MaterialDesignA.ALERT);
-            warningIcon.getStyleClass().add(Styles.WARNING);
-
-            gridPane.add(warning, 0, row++, 4, 1);
-        }
-
-        titelLabel = new Label("Cross Section");
-        gridPane.add(titelLabel, 0, row);
-
-        if (sectionRef.getReferenced() != null) {
-            var link = new Hyperlink("Cross section  «" + sectionRef.getReferenced().getId() + "»");
-            link.setTooltip(new Tooltip("Goto cross section"));
-            gridPane.add(link, 1, row++);
-            link.setOnAction(e -> {
-                var robert = new ArrayList<>(getBreadcrumbs());
-                robert.add(new BreadcrumbRecord(sectionRef.getReferenced().getId(), BarSectionPage.class, null, sectionRef.getReferenced()));
-
-                var event = new SelectionEvent(robert);
-                DefaultEventBus.getInstance().publish(event);
-            });
-        } else if (sectionRef.getLocalRef() instanceof String) {
-            var naLabel = new Label("failed to resolve local ref " + sectionRef.getLocalRef() + " to cross section.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        } else if (StringUtils.isNoneEmpty(sectionRef.getGUIDRef())) {
-            var naLabel = new Label("failed to resolve GUIDRef " + sectionRef.getGUIDRef() + " to cross section.");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        } else {
-            // no reference given at all, keep the row so the next field does not overlap
-            var naLabel = new Label("no reference given");
-            naLabel.getStyleClass().add(Styles.TEXT_MUTED);
-            gridPane.add(naLabel, 1, row++);
-        }
-
-
-        label = new Label("Offset U");
-        label.setTooltip(new Tooltip("The stiffener's offset in horizontal direction"));
-        gridPane.add(label, 0, row);
-
-        var offU = createOrRebind(null, sectionRef.getOffsetU(), false);
-        gridPane.add(offU, 1, row);
-
-        label = new Label("Offset V");
-        label.setTooltip(new Tooltip("The stiffener's offset in vertical direction"));
-        gridPane.add(label, 2, row);
-
-        var offV = createOrRebind(null, sectionRef.getOffsetV(), false);
-        gridPane.add(offV, 3, row++);
-
-        // renewal thickness and voluntary thickness addition were added with 3.2.0
-        if (isInSchema(SectionRefT.class, "flangeRenewalThickness")) {
-            label = new Label("Flange Renewal Thickness");
-            label.setTooltip(new Tooltip("The flange thickness at which the stiffener must be renewed"));
-            gridPane.add(label, 0, row);
-            gridPane.add(createOrRebind(null, sectionRef.getFlangeRenewalThickness(), false), 1, row);
-
-            label = new Label("Web Renewal Thickness");
-            label.setTooltip(new Tooltip("The web thickness at which the stiffener must be renewed"));
-            gridPane.add(label, 2, row);
-            gridPane.add(createOrRebind(null, sectionRef.getWebRenewalThickness(), false), 3, row++);
-        }
-        if (isInSchema(SectionRefT.class, "voluntaryFlangeThicknessAddition")) {
-            label = new Label("Voluntary Flange Addition");
-            label.setTooltip(new Tooltip("The flange thickness voluntarily added by the owner or builder as margin against corrosion"));
-            gridPane.add(label, 0, row);
-            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryFlangeThicknessAddition(), false), 1, row);
-
-            label = new Label("Voluntary Web Addition");
-            label.setTooltip(new Tooltip("The web thickness voluntarily added by the owner or builder as margin against corrosion"));
-            gridPane.add(label, 2, row);
-            gridPane.add(createOrRebind(null, sectionRef.getVoluntaryWebThicknessAddition(), false), 3, row++);
-        }
-
-
-        //
-        // Positioning
-        //
-        if (stiffener.getOffset() != null ||
-                (stiffener.getInclinations() != null && !stiffener.getInclinations().isEmpty())) {
-            titelLabel = new Label("Positioning");
-            titelLabel.getStyleClass().add(Styles.TITLE_4);
-            gridPane.add(titelLabel, 0, row++, 4, 1);
-            GridPane.setHalignment(titelLabel, HPos.LEFT);
-            GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-            if (stiffener.getOffset() != null) {
-                label = new Label("Offset");
-                label.setTooltip(new Tooltip("The stiffener's offset"));
-                gridPane.add(label, 0, row);
-
-                var group1 = createOrRebind(null, stiffener.getOffset(), true);
-                gridPane.add(group1, 1, row++);
-            }
-
-            if (stiffener.getInclinations() != null && !stiffener.getInclinations().isEmpty()) {
-                for (int i = 0; i < stiffener.getInclinations().size(); i++) {
-                    final Inclination inclination = stiffener.getInclinations().get(i);
-
-                    label = new Label("Inclination " + (i + 1));
-                    label.setTooltip(new Tooltip("The stiffener's inclination no. " + (i + 1)));
-                    gridPane.add(label, 0, row);
-
-                    var group1 = createOrRebind(null, inclination.getPosition(), true);
-                    gridPane.add(group1, 1, row++, 3, 1);
-
-                    label = new Label("    Flange Direction no. " + (i + 1));
-                    label.setTooltip(new Tooltip("The flange direction for inclination no. " + (i + 1)));
-                    gridPane.add(label, 0, row);
-                    group1 = createOrRebind(null, inclination.getFlangeDirection(), true);
-                    gridPane.add(group1, 1, row);
-
-                    label = new Label("    Web Direction  no. " + (i + 1));
-                    label.setTooltip(new Tooltip("The web direction for inclination no. " + (i + 1)));
-                    gridPane.add(label, 2, row);
-                    group1 = createOrRebind(null, inclination.getWebDirection(), true);
-                    gridPane.add(group1, 3, row++);
-                }
-            }
-        }
+        row = addRawMaterial(gridPane, row, stiffener.getMaterialRef(), stiffener.getSectionRef(), "stiffener", "Stiffener");
+        row = addPositioning(gridPane, row, stiffener.getOffset(), stiffener.getInclinations(), "stiffener");
 
 
         //
         // Endcuts
         //
-        titelLabel = new Label("Endcuts");
-        titelLabel.getStyleClass().add(Styles.TITLE_4);
-        gridPane.add(titelLabel, 0, row++, 4, 1);
-        GridPane.setHalignment(titelLabel, HPos.LEFT);
-        GridPane.setMargin(titelLabel, new Insets(20, 0, 10, 0));
-
-
         var endcutsLink = new Hyperlink("Endcut Sketch And Dimension");
         endcutsLink.setTooltip(new Tooltip("Sketch and dimensions of both end cuts"));
-        gridPane.add(endcutsLink, 1, row++);
+        titelLabel = new Label("Endcuts");
+        titelLabel.getStyleClass().add(Styles.TITLE_4);
+        var endcutsTitle = new HBox(15, titelLabel, endcutsLink);
+        endcutsTitle.setAlignment(Pos.BASELINE_LEFT);
+        gridPane.add(endcutsTitle, 0, row++, 4, 1);
+        GridPane.setMargin(endcutsTitle, new Insets(20, 0, 10, 0));
         endcutsLink.setOnAction(e -> {
             var path = new ArrayList<>(getBreadcrumbs());
             path.add(new BreadcrumbRecord(StiffenerEndcutsPage.NAME, StiffenerEndcutsPage.class, null, stiffener));
             DefaultEventBus.getInstance().publish(new SelectionEvent(path));
         });
+
+        //
+        // Connection Configuration
+        //
+        if (!stiffener.getConnectionConfigurations().isEmpty()) {
+            addSectionTitle(gridPane, row++, "Connection Configuration");
+            gridPane.add(ConnectionConfigurationTable.create(stiffener.getConnectionConfigurations(),
+                    this::createReferenceNode), 0, row++, 4, 1);
+        }
+
+        //
+        // Penetrations
+        //
+        if (!stiffener.getPenetrations().isEmpty()) {
+            addSectionTitle(gridPane, row++, "Penetrations");
+            gridPane.add(PenetrationTable.create(stiffener.getPenetrations(), this::createPenetrationLink,
+                    this::createReferenceNode), 0, row++, 4, 1);
+        }
+    }
+
+    /** The button showing the OCX file at the stiffener. */
+    private Button sourceButton(Stiffener stiffener) {
+        var button = new Button(null, new FontIcon(MaterialDesignF.FILE_EYE_OUTLINE));
+        button.setTooltip(new Tooltip("View OCX Source"));
+        button.getStyleClass().add(Styles.BUTTON_ICON);
+        button.setDisable(stiffener.sourceLine() == SourceLocated.UNKNOWN
+                || WorkingContext.getInstance().getOCXFile() == null);
+        button.setOnAction(e -> {
+            var path = new ArrayList<>(getBreadcrumbs());
+            path.add(new BreadcrumbRecord(RawSourcePage.NAME, RawSourcePage.class, null, stiffener));
+            DefaultEventBus.getInstance().publish(new SelectionEvent(path));
+        });
+        return button;
     }
 
 }

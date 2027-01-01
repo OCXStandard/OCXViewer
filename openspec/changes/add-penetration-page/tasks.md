@@ -1,23 +1,32 @@
 # Tasks
 
-Code lives in `ocx-viewer/src/main/java/de/cadoculus/ocxviewer/views/`, tests in the matching folder under `src/test/java`.
-
 ## 1. Test data
 
-- [ ] 1.1 Create `data/Penetration/penetrations_v330.3docx`: a small OCX 3.3.0 file with two pillars, a plate, stiffeners and brackets, and penetrations covering every reference kind, each configuration, a slot with two lug plates, a slot without `asymmetric`, a penetration without name, reference and slot, and one unresolved reference. Verify that it loads and that Actions › XML Schema Check reports no errors.
+- [x] 1.1 Create `data/Penetration/penetrations_v330.3docx` (stiffeners and a pillar; open symmetric and asymmetric, slit, direct slots with and without connection length; one and two lug plates; a symmetry mismatch; an unresolved reference). Verify it passes the XML Schema Check.
 
-## 2. Penetration page
+## 2. Page and tables
 
-- [ ] 2.1 Add `PenetrationPage` with identification, custom properties, tightness, position (warning when missing) and connected object. Register `Penetration.class` in `AbstractDataViewPage.initPageLookup()` and add a test for that breadcrumb mapping. Verify the test passes.
-- [ ] 2.2 Add the connection configuration section for the five configuration types, with a unit test for the method which collects name and references of a configuration. Verify the test passes.
-- [ ] 2.3 Add the slot parameters and lug plates section. Verify with the test file that the slot without `asymmetric` shows `true` and both lug plates are linked.
+- [x] 2.1 Add the Penetrations section to `StiffenerPage` and `PillarPage`. Verify the links with the test file.
+- [x] 2.2 Add `PenetrationPage` with identification, connection data and both tabs, and register it in the page lookup. Verify navigation back and forth.
+- [x] 2.3 Add the Dimension tab with all slot parameters. Verify with the test file.
+- [x] 2.4 Add the symmetry classification and warning with unit tests for every section type. Verify they pass.
 
-## 3. Pillar page
+## 3. Sketch
 
-- [ ] 3.1 Replace the label in `PillarPage.addPenetrations` by a link which publishes a `SelectionEvent` with the pillar's breadcrumbs plus the penetration, keeping the tightness. Verify with the test file that the link opens the page and that Alt+Left and Alt+Right move between pillar and penetration.
+- [x] 3.1 Move the profile hatch to a shared class. Verify the bar section sketches are unchanged.
+- [x] 3.2 Implement the slot geometry with unit tests for open symmetric, open asymmetric, direct with and without connection length, slit and the value checks. Verify they pass.
+- [x] 3.3 Implement view direction and orientation with unit tests for X, Y, Z runs and flange to either side. Verify they pass.
+- [x] 3.4 Draw profile, supporting plate, penetrated plate and collar plates. Verify with the test file and a Test Round 5 file in light and dark theme. (Implemented in `PenetrationPage`.)
+- [x] 3.5 Add the dimensions. Verify none is drawn for zero values and texts do not collide on the sample files.
 
-## 4. Documentation and integration
+## 4. Schematron and integration
 
-- [ ] 4.1 Update `docs/schema-coverage.md` (penetrations of pillars shown, those of stiffeners not reachable) and `CHANGELOG.md`. Verify both name the penetration page.
-- [ ] 4.2 Walk through all scenarios of both spec deltas with the test file in light and dark theme. Verify each holds.
-- [ ] 4.3 Run `mvn -pl ocx-viewer test` and `openspec validate add-penetration-page --strict`. Verify both succeed.
+- [x] 4.1 Write `schematron/penetration-slot.sch` and a test validating the test file with it. Verify exactly the mismatches are reported.
+- [x] 4.2 Update `docs/schema-coverage.md` and `CHANGELOG.md`. Verify both name the page and the rules file.
+- [x] 4.3 Run `mvn -pl ocx-viewer test` and `openspec validate add-penetration-page --strict`. Verify both succeed.
+
+## 5. Remove the symmetry check (supersedes 2.4 and 4.1)
+
+- [x] 5.1 Remove the symmetry warning and `symmetryMismatch` from `PenetrationPage`, and `SectionType.isSymmetric` with `SectionTypeSymmetryTest` if nothing else uses it. Verify the project compiles and the test file's former mismatches show no warning.
+- [x] 5.2 Delete `schematron/penetration-slot.sch` and its test in `PenetrationSlotRulesTest`, keeping the schema check of the test data (rename the class to match). Verify the remaining tests pass.
+- [x] 5.3 Remove the mentions of the warning and the rules file from `CHANGELOG.md` and `docs/schema-coverage.md`. Verify a search for `penetration-slot` finds nothing outside `openspec/`.

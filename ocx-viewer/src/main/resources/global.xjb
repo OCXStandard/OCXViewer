@@ -6,6 +6,8 @@
     <jaxb:globalBindings>
         <xjc:simple />
         <xjc:serializable uid="-1" />
+        <!-- every class of the model knows where its element is in the file -->
+        <xjc:superClass name="de.cadoculus.ocxviewer.io.SourceLocated" />
 <!-- adapter="de.cadoculus.ocxviewer.io.DateAdapter" -->
         <!-- <xjc:javaType name="java.lang.String" xmlType="xs:date"  /> -->
         <!-- adapter="de.cadoculus.ocxviewer.io.OffsetDateTimeAdapter"  -->

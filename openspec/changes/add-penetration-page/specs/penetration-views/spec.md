@@ -2,75 +2,56 @@
 
 ## Purpose
 
-Shows one penetration of a loaded OCX file: its identification, position, connected object, bracket or web stiffener configuration, and slot with lug plates.
+Shows one penetration of a stiffener or pillar with its identification, related objects and slot parameters.
 
 ## ADDED Requirements
 
-### Requirement: Penetration page reached from its list
-A page listing penetrations SHALL link each of them to a penetration page titled "Penetration «id»". The breadcrumbs SHALL be those of the listing page followed by the penetration. The navigation tree SHALL have no entry for penetrations.
+### Requirement: Penetration page reached from its host
+A penetration link SHALL open a page titled "Penetration «id»" for that penetration and the stiffener or pillar listing it, with the host page's breadcrumbs followed by the penetration. The navigation tree SHALL have no entry for penetrations.
 
-#### Scenario: Open a penetration
-- **WHEN** the user clicks a penetration on the page of pillar `P1`
-- **THEN** its penetration page is shown, with the breadcrumbs of the pillar page followed by the penetration
-
-#### Scenario: Back to the list
-- **WHEN** the user goes back from a penetration page
-- **THEN** the listing page is shown again
+#### Scenario: Open and go back
+- **WHEN** the user opens a penetration from stiffener `S1` and goes back
+- **THEN** the page of `S1` is shown again
 
 ### Requirement: Penetration identification
-The page SHALL show ID, name and, when given, the description of the penetration, and SHALL link to its custom properties. It SHALL show no GUID, as a penetration has none.
+The top of the page SHALL show in this order: ID and name; description; slot type and asymmetric flag; position with unit and tightness; a link to the host stiffener or pillar and one to the referenced plate; the custom properties. A penetration has no GUID, so none SHALL be shown.
 
-#### Scenario: Penetration without name
-- **WHEN** a penetration has no name and no description
-- **THEN** the name field is empty, no description is shown and no error occurs
+#### Scenario: Inspect
+- **WHEN** a penetration references a plate
+- **THEN** the page links the host and the plate
 
-### Requirement: Tightness and position
-The page SHALL show the tightness and the 3D position of the penetration with its unit.
-
-#### Scenario: Inspect the position
-- **WHEN** a penetration is at (8.25, -0.823, 1.3) m
-- **THEN** the page shows these coordinates and the unit
-
-#### Scenario: Position missing
-- **WHEN** a penetration has no position, although the schema requires one
-- **THEN** a warning states that it is missing and the rest of the page is shown
-
-### Requirement: Connected object
-When a penetration references a plate, pillar, stiffener or bracket, the page SHALL show the kind of the reference and a link to the page of that object.
-
-#### Scenario: Penetrated plate
-- **WHEN** a penetration has a plate reference which resolved
-- **THEN** a link opens the page of that plate
-
-#### Scenario: Unresolved reference
-- **WHEN** a reference could not be resolved
-- **THEN** the page names the unresolved reference instead of a link
-
-#### Scenario: No reference
-- **WHEN** a penetration references no object
+#### Scenario: No plate reference
+- **WHEN** it references none
 - **THEN** the page states that there is none
 
-### Requirement: Connection configuration
-When a penetration has a single bracket, double bracket, web stiffener or web stiffener with brackets, the page SHALL name the configuration and link each connected bracket and web stiffener, with their position when given. Without one, the section SHALL be omitted.
+### Requirement: Penetration tabs
+Below the identification the page SHALL have the tabs "Sketch" and "Dimension".
 
-#### Scenario: Web stiffener with single bracket
-- **WHEN** a penetration has that configuration
-- **THEN** the page names it and links the bracket and the stiffener
+#### Scenario: Tabs
+- **WHEN** a penetration page is opened
+- **THEN** both tabs are available
 
 ### Requirement: Slot parameters
-When a penetration has slot parameters, the page SHALL show slot type, asymmetric flag, height, width, upper radius, and lower radius and connection length when given. Without slot parameters the section SHALL be omitted.
-
-#### Scenario: Slot
-- **WHEN** a penetration has an open slot 0.2 m high and 0.009 m wide
-- **THEN** the page shows the slot type, height and width with units
-
-#### Scenario: Asymmetric not given
-- **WHEN** the slot has no asymmetric attribute
-- **THEN** the page shows the schema default, true
-
-### Requirement: Lug plates
-The page SHALL show for each lug plate of the slot a link to the plate, its connection length and its distance above.
+The Dimension tab SHALL show the remaining slot parameters (slot type and asymmetric flag, schema default true, stand at the top): height, width, upper radius, lower radius, connection length, and per lug plate reference a plate link, connection length and distance above.
 
 #### Scenario: Two lug plates
 - **WHEN** a slot has two lug plate references
-- **THEN** both are listed with link, connection length and distance above
+- **THEN** both are listed with link and both values
+
+### Requirement: Connection data of a penetration
+When a penetration has a bracket or web stiffener configuration or further references, the page SHALL name the configuration and link the referenced objects.
+
+#### Scenario: Web stiffener with single bracket
+- **WHEN** a penetration has that configuration
+- **THEN** the page links the bracket and the web stiffener
+
+### Requirement: Any slot symmetry on any profile
+Symmetric and asymmetric slots SHALL both be accepted on symmetric and asymmetric profiles. The penetration page SHALL NOT warn about the combination.
+
+#### Scenario: Symmetric slot on bulb flat
+- **WHEN** a bulb flat has a slot with `asymmetric="false"`
+- **THEN** no symmetry warning is shown
+
+#### Scenario: Asymmetric slot on flat bar
+- **WHEN** a flat bar has an asymmetric slot
+- **THEN** no symmetry warning is shown

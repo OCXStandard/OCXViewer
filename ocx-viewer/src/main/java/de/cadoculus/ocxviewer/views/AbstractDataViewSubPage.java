@@ -19,7 +19,9 @@ import atlantafx.base.controls.Breadcrumbs;
 import atlantafx.base.theme.Styles;
 import de.cadoculus.ocxviewer.event.DefaultEventBus;
 import de.cadoculus.ocxviewer.event.SelectionEvent;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
@@ -27,6 +29,7 @@ import javafx.scene.layout.GridPane;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 import org.ocx_schema.v3x.ExternalGeometryRef;
+import org.ocx_schema.v3x.Penetration;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -119,6 +122,14 @@ public abstract class AbstractDataViewSubPage<T extends org.ocx_schema.v3x.IdBas
         var textField = new TextField(value != null ? value.toString() : "");
         textField.setEditable(false);
         return textField;
+    }
+
+    /** @return the link to the page of a penetration of the object shown by this page */
+    protected Node createPenetrationLink(Penetration penetration) {
+        var link = new Hyperlink("Penetration «" + penetration.getId() + "»");
+        link.setOnAction(e -> DefaultEventBus.getInstance()
+                .publish(new SelectionEvent(createBreadcrumbs(getBreadcrumbs(), penetration))));
+        return link;
     }
 
     @Override

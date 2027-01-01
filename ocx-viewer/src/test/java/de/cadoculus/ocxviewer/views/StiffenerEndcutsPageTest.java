@@ -111,7 +111,10 @@ class StiffenerEndcutsPageTest {
         FxToolkit.runAndWait(() -> {
             var page = new StiffenerPage(stiffener, parent());
             var grid = (Parent) ((ScrollPane) page.getCenter()).getContent();
+            // the link stands beside the section title, both in one box
             var endCutLinks = grid.getChildrenUnmodifiable().stream()
+                    .flatMap(node -> node instanceof javafx.scene.layout.HBox box
+                            ? box.getChildren().stream() : java.util.stream.Stream.of(node))
                     .filter(node -> node instanceof Hyperlink link && link.getText().contains("Endcut"))
                     .map(Hyperlink.class::cast)
                     .toList();

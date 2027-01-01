@@ -62,6 +62,17 @@ class QueryTest {
     }
 
     @Test
+    void positionsInTheFileAreNotProperties() {
+        // where an element is in the file is no content of the model, see SourceLocated
+        var names = sample.nodes().stream().flatMap(n -> n.properties().keySet().stream())
+                .collect(java.util.stream.Collectors.toSet());
+        assertFalse(names.isEmpty());
+        for (var name : List.of("line", "column", "sourceLine", "sourceColumn")) {
+            assertFalse(names.contains(name), name);
+        }
+    }
+
+    @Test
     void operators() {
         var graph = things(9, 10, 15, 20, "Abc", null);
         assertEquals(List.of("n1", "n2"), ids(graph, Map.of("gte", 10, "lt", 20)));

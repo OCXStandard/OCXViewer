@@ -44,15 +44,15 @@ MCP server publishes is described in [mcp-server.md](mcp-server.md).
 
 | Concept | Status |
 |---|---|
-| `FlangePage` (EdgeReinforcement) | stub |
+| `EdgeReinforcement` | shown: *Edge Reinforcement* page and the list page *Edge Reinforcements* |
 | `Seam.TraceLine` | missing, `SeamPage` shows only the identification |
 | `TraceLine` of Stiffener (3.2.0 and later) | missing; the Pillar page shows it |
-| `Penetration` of stiffeners, plates and panels | missing |
-| `Penetration` of pillars | partial: the Pillar page shows ID and tightness only |
-| `SlotParameters`, `LugPlateRef`, `WebStiffener…`, `SingleBracket`/`DoubleBracket` | missing |
-| `ConnectionConfiguration` of Stiffener and Pillar | missing |
-| `Stiffener.orientationRule` (3.2.0), `EdgeReinforcement.orientationRule` | missing |
-| `EdgeReinforcement` limits (`EdgeCurveRef`, `HoleContourRef`, `GridRef`) | missing |
+| `Penetration` of stiffeners and pillars | shown: table *Penetrations* on the Stiffener and Pillar page, *Penetration* page with sketch |
+| `Penetration` of plates and panels | missing |
+| `SlotParameters`, `LugPlateRef` | shown: *Penetration* page, tabs *Sketch* and *Dimension* |
+| `ConnectionConfiguration` of Stiffener and Pillar | shown: section *Connection Configuration* of the Stiffener and Pillar page |
+| `Stiffener.orientationRule` (3.2.0), `EdgeReinforcement.orientationRule` | shown |
+| `EdgeReinforcement` landing (`EdgeCurveRef`, `HoleContourRef`, `GridRef`, `TraceLine`) | shown: section *Landing Geometry* |
 | `Plate.NetArea`, `Plate.PlateCutBy` (holes of a single plate) | missing; holes are shown only for panels (Holes tab) |
 | `Bracket.InnerContour` | missing |
 | `BracketParameters.hasEdgeReinforcement`, `reinforcementType` | missing |
@@ -93,7 +93,6 @@ with their surfaces or grids, the cells with their boundaries and the cross flow
 
 ## 7. Suggested order
 
-1. List pages for Seams and Edge Reinforcements. These complete the tree for the main structure.
-2. `FlangePage`, then Penetrations and ConnectionConfigurations of stiffeners.
-3. Sweep curves in `SurfacePage` and TraceLines of seams and stiffeners.
-4. ProcessLayer and the remaining base data attributes.
+1. A list page for Seams. This completes the tree for the main structure.
+2. Sweep curves in `SurfacePage` and TraceLines of seams and stiffeners.
+3. ProcessLayer and the remaining base data attributes.

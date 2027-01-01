@@ -28,12 +28,11 @@ import de.cadoculus.ocxviewer.utils.CSSUtil;
 import de.cadoculus.ocxviewer.utils.UnitHelper;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Pane;
 import javafx.scene.control.*;
-import javafx.scene.image.PixelWriter;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -74,7 +73,7 @@ import java.util.Locale;
 public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     public static final String NAME = "BarSection";
     private static final Logger LOG = LogManager.getLogger(BarSectionPage.class);
-    private static ImagePattern barPattern;
+    private ImagePattern barPattern;
     /**
      * The first schema version requiring FlangeWidth, BulbAngle and BulbOuterRadius of a bulb flat
      */
@@ -97,16 +96,10 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     private double canvasWidth;
     private double canvasHeight;
 
-    private Color textColor = Color.BLACK;
-    private Color dimensionLineColor = Color.BLACK;
-    private Color cosysColor = Color.BLUE;
-    private Color barFillColour = Color.RED;
-    private Color barHatchColor = Color.WHITE;
-    private Color barHatchColor2 = Color.LIGHTGRAY;
-    private Color barContourColor = Color.RED;
-    private Color cosysColour = Color.BLUE;
-    private Color textColour = Color.BLACK;
-    private Color dimensionLineColour = Color.BLACK;
+    private Color textColor;
+    private Color dimensionLineColor;
+    private Color cosysColor;
+    private Color barContourColor;
 
     private  double barLineWidth = 2.0;
     private  double dimensionLineWidth = 1.0;
@@ -231,9 +224,6 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         updatedStyle();
 
-        if (barPattern == null) {
-            barPattern = createHatch();
-        }
         updateCanvas();
 
         // follow changes in style
@@ -337,17 +327,15 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
     }
 
     /**
-     * Updates the parameters used in the canvas from CSS.
+     * Updates the colours and line widths used in the canvas from CSS.
      */
     private void updatedStyle() {
         final CSSRecord cssRecord = CSSUtil.lookup("barSections");
-        barFillColour = cssRecord.fill() != null ? cssRecord.fill() : barFillColour;
-        barHatchColor= cssRecord.colour1() != null ? cssRecord.colour1() : barHatchColor;
-        barHatchColor2 = cssRecord.colour2() != null ? cssRecord.colour2() : barHatchColor2;
-        barContourColor  = cssRecord.colour3() != null ? cssRecord.colour3() : barContourColor;
-        cosysColour  = cssRecord.colour4() != null ? cssRecord.colour4() : cosysColour;
-        textColour = cssRecord.colour5() != null ? cssRecord.colour5() : textColour;
-        dimensionLineColour = textColour;
+        textColor = BarSectionColours.text();
+        dimensionLineColor = BarSectionColours.dimension();
+        cosysColor = BarSectionColours.cosys();
+        barContourColor = BarSectionColours.contour();
+        barPattern = BarSectionColours.hatch();
 
         barLineWidth = Double.isNaN( cssRecord.width1()) ? barLineWidth : cssRecord.width1();
         dimensionLineWidth = Double.isNaN( cssRecord.width2()) ? dimensionLineWidth : cssRecord.width2();
@@ -874,13 +862,6 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
         LOG.debug(" canvas {}\n{}", canvas.getBoundsInLocal(), canvas.getBoundsInParent());
 
-        // todo: better way to get colour scheme
-        textColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.WHITE : Color.BLACK;
-        dimensionLineColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.WHITE : Color.BLACK;
-        cosysColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.web("#bccadc") : Color.web("#537297");
-        barContourColor = WorkingContext.getInstance().darkModeProperty().get() ? Color.web("#d29097") : Color.web("#86444a");
-
-
         LOG.debug("repaint canvas {}, {}x{}", object, canvas.getWidth(), canvas.getHeight());
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
@@ -988,7 +969,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
     private void drawZBar(GraphicsContext gc) {
         var zBar = object.getZBar();
-        var height = UnitHelper.toDefaultUnit(zBar.getHeight());
+        var height = getHeight(object);
         var width = UnitHelper.toDefaultUnit(zBar.getWidth());
         var webThickness = UnitHelper.toDefaultUnit(zBar.getWebThickness());
         var flangeThickness = UnitHelper.toDefaultUnit(zBar.getFlangeThickness());
@@ -1032,44 +1013,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 50, 100, offsetX, 100);
-        gc.strokeLine(offsetX - 50, offsetY, centerX - 0.5 * wt, offsetY);
-        gc.strokeLine(offsetX - 40, 100, offsetX - 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 40, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("h=%.2f [mm]", height), offsetX - 50, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100, centerX - 0.5 * wt, offsetY, offsetX - 40, String.format("h=%.2f [mm]", height));
         // width
-        gc.strokeLine(offsetX, 100 + ft, offsetX, offsetY + 50);
-        gc.strokeLine(offsetX + w, offsetY, offsetX + w, offsetY + 50);
-        gc.strokeLine(offsetX, offsetY + 40, offsetX + w, offsetY + 40);
-
-        drawSolidArrowHead(gc, offsetX, offsetY + 40, 1, 0);
-        drawSolidArrowHead(gc, offsetX + w, offsetY + 40, -1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("w=%.2f [mm]", width), centerX, offsetY + 35);
-
+        DimensionPainter.horizontal(gc, offsetX, 100 + ft, offsetX + w, offsetY, offsetY + 40, String.format("w=%.2f [mm]", width));
         // flange thickness
-        gc.strokeLine(centerX + 0.5 * wt, 100.5, centerX + 0.5 * wt + 50, 100.5);
-        gc.strokeLine(centerX + 0.5 * wt, 100.5 + ft, centerX + 0.5 * wt + 50, 100.5 + ft);
-        gc.strokeLine(centerX + 0.5 * wt + 40, 50, centerX + 0.5 * wt + 40, 100);
-        gc.strokeLine(centerX + 0.5 * wt + 40, 100 + ft, centerX + 0.5 * wt + 40, 100 + ft + 50);
-        drawSolidArrowHead(gc, centerX + 0.5 * wt + 40, 100, 0, -1);
-        drawSolidArrowHead(gc, centerX + 0.5 * wt + 40, 100 + ft, 0, 1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("flange=%.2f [mm]", flangeThickness), centerX + 0.5 * wt + 60, 100 + 0.5 * ft);
-
+        DimensionPainter.vertical(gc, centerX + 0.5 * wt, 100, centerX + 0.5 * wt, 100 + ft, centerX + 0.5 * wt + 40, String.format("flange=%.2f [mm]", flangeThickness));
         // web width
-        gc.strokeLine(centerX - 0.5 * wt - 50, offsetY - 2 * ft, centerX - 0.5 * wt, offsetY - 2 * ft);
-        gc.strokeLine(centerX + 0.5 * wt, offsetY - 2 * ft, centerX + 0.5 * wt + 50, offsetY - 2 * ft);
-
-        drawSolidArrowHead(gc, centerX - 0.5 * wt, offsetY - 2 * ft, -1, 0);
-        drawSolidArrowHead(gc, centerX + 0.5 * wt, offsetY - 2 * ft, 1, 0);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("w=%.2f [mm]", webThickness), centerX + 0.5 * wt + 60, offsetY - 2 * ft);
+        DimensionPainter.horizontal(gc, centerX - 0.5 * wt, offsetY - 2 * ft, centerX + 0.5 * wt, offsetY - 2 * ft, offsetY - 2 * ft, String.format("w=%.2f [mm]", webThickness));
 
 
         // Paint the coordinate system
@@ -1077,6 +1028,65 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
 
 
     }
+
+    public static double getHeight(BarSection barSection) {
+
+        var sectionType = SectionType.getType(barSection);
+
+        //LOG.info("bar section {} {}", sectionType, barSection.getId());
+
+        var height = Double.NaN;
+        switch (sectionType) {
+            case BULB_FLAT ->  height=UnitHelper.toDefaultUnit(barSection.getBulbFlat().getHeight());
+            case FLAT_BAR -> height=UnitHelper.toDefaultUnit(barSection.getFlatBar().getHeight());
+            case HALF_ROUND_BAR ->  height=UnitHelper.toDefaultUnit(barSection.getHalfRoundBar().getHeight());
+            case HEXAGON_BAR -> height=UnitHelper.toDefaultUnit(barSection.getHexagonBar().getHeight());
+            case I_BAR -> height=UnitHelper.toDefaultUnit(barSection.getIBar().getHeight());
+            case L_BAR -> height=UnitHelper.toDefaultUnit(barSection.getLBar().getHeight());
+            case L_BAR_OF -> height=UnitHelper.toDefaultUnit(barSection.getLBarOF().getHeight());
+            case L_BAR_OW -> height=UnitHelper.toDefaultUnit(barSection.getLBarOW().getHeight());
+            case OCTAGON_BAR -> height=UnitHelper.toDefaultUnit(barSection.getOctagonBar().getHeight());
+            case RECTANGULAR_TUBE -> height=UnitHelper.toDefaultUnit(barSection.getRectangularTube().getHeight());
+            case ROUND_BAR -> height=UnitHelper.toDefaultUnit(barSection.getRoundBar().getHeight());
+            case SQUARE_BAR -> height=UnitHelper.toDefaultUnit(barSection.getSquareBar().getHeight());
+            case T_BAR -> height=UnitHelper.toDefaultUnit(barSection.getTBar().getHeight());
+            case TUBE -> height=UnitHelper.toDefaultUnit(barSection.getTube().getDiameter());
+            case U_BAR -> height=UnitHelper.toDefaultUnit(barSection.getUBar().getHeight());
+            case Z_BAR -> height=UnitHelper.toDefaultUnit(barSection.getZBar().getHeight());
+            default -> LOG.warn("unsupported bar section {}", SectionType.getType(barSection));
+        }
+        return height;
+    }
+
+    public static double getWidth(BarSection barSection) {
+
+        var sectionType = SectionType.getType(barSection);
+
+        //LOG.info("bar section {} {}", sectionType, barSection.getId());
+
+        var width = Double.NaN;
+        switch (sectionType) {
+            case BULB_FLAT ->  width=UnitHelper.toDefaultUnit(barSection.getBulbFlat().getFlangeWidth());
+            case FLAT_BAR -> width=UnitHelper.toDefaultUnit(barSection.getFlatBar().getWidth());
+            case HALF_ROUND_BAR ->  width=UnitHelper.toDefaultUnit(barSection.getHalfRoundBar().getWidth());
+            case HEXAGON_BAR -> width=UnitHelper.toDefaultUnit(barSection.getHexagonBar().getHeight());
+            case I_BAR -> width=UnitHelper.toDefaultUnit(barSection.getIBar().getWidth());
+            case L_BAR -> width=UnitHelper.toDefaultUnit(barSection.getLBar().getWidth());
+            case L_BAR_OF -> width=UnitHelper.toDefaultUnit(barSection.getLBarOF().getWidth());
+            case L_BAR_OW -> width=UnitHelper.toDefaultUnit(barSection.getLBarOW().getWidth());
+            case OCTAGON_BAR -> width=UnitHelper.toDefaultUnit(barSection.getOctagonBar().getHeight());
+            case RECTANGULAR_TUBE -> width=UnitHelper.toDefaultUnit(barSection.getRectangularTube().getWidth());
+            case ROUND_BAR -> width=UnitHelper.toDefaultUnit(barSection.getRoundBar().getDiameter());
+            case SQUARE_BAR -> width=UnitHelper.toDefaultUnit(barSection.getSquareBar().getHeight());
+            case T_BAR -> width=UnitHelper.toDefaultUnit(barSection.getTBar().getWidth());
+            case TUBE -> width=UnitHelper.toDefaultUnit(barSection.getTube().getDiameter());
+            case U_BAR -> width=UnitHelper.toDefaultUnit(barSection.getUBar().getHeight());
+            case Z_BAR -> width=UnitHelper.toDefaultUnit(barSection.getZBar().getHeight());
+            default -> LOG.warn("unsupported bar section {}", SectionType.getType(barSection));
+        }
+        return width;
+    }
+
 
     private void drawUBar(GraphicsContext gc) {
         var uBar = object.getUBar();
@@ -1123,43 +1133,14 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 80, 100, offsetX, 100);
-        gc.strokeLine(offsetX - 80, offsetY, offsetX, offsetY);
-        gc.strokeLine(offsetX - 70, 100, offsetX - 70, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 70, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 70, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("height=%.2f [mm]", height), offsetX - 80, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100, offsetX, offsetY, offsetX - 40, String.format("height=%.2f [mm]", height));
         // width
-        gc.strokeLine(offsetX, offsetY, offsetX, offsetY + 50);
-        gc.strokeLine(offsetX + w, offsetY, offsetX + w, offsetY + 50);
-        gc.strokeLine(offsetX, offsetY + 40, offsetX + w, offsetY + 40);
-
-        drawSolidArrowHead(gc, offsetX, offsetY + 40, 1, 0);
-        drawSolidArrowHead(gc, offsetX + w, offsetY + 40, -1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("w=%.2f [mm]", width), offsetX + 0.5 * w, offsetY + 35);
-
+        DimensionPainter.horizontal(gc, offsetX, offsetY, offsetX + w, offsetY, offsetY + 40, String.format("w=%.2f [mm]", width));
         // flange thickness
-        gc.strokeLine(offsetX + w, 100.5, offsetX + w + 50, 100.5);
-        gc.strokeLine(offsetX + w, 100.5 + ft, offsetX + w + 50, 100.5 + ft);
-        gc.strokeLine(offsetX + w + 40, 50, offsetX + w + 40, 100);
-        gc.strokeLine(offsetX + w + 40, 100 + ft, offsetX + w + 40, 100 + ft + 50);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100, 0, -1);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100 + ft, 0, 1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("flange=%.2f [mm]", flangeThickness), offsetX + w + 60, 80);
-
+        DimensionPainter.vertical(gc, offsetX + w, 100, offsetX + w, 100 + ft, offsetX + w + 40, String.format("flange=%.2f [mm]", flangeThickness));
         // web thickness
-        gc.strokeLine(offsetX - 50, centerY + 30, offsetX, centerY + 30);
-        gc.strokeLine(offsetX + wt, centerY + 30, offsetX + wt + 50, centerY + 30);
-        drawSolidArrowHead(gc, offsetX, centerY + 30, -1, 0);
-        drawSolidArrowHead(gc, offsetX + wt, centerY + 30, 1, 0);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("web=%.2f [mm]", webThickness), offsetX + wt + 60, centerY + 30);
+        DimensionPainter.horizontal(gc, offsetX, centerY + 30, offsetX + wt, centerY + 30, centerY + 30, String.format("web=%.2f [mm]", webThickness));
 
 
         // Paint the coordinate system
@@ -1213,44 +1194,15 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 50, 100, offsetX, 100);
-        gc.strokeLine(offsetX - 50, offsetY, centerX - 0.5 * wt, offsetY);
-        gc.strokeLine(offsetX - 40, 100, offsetX - 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 40, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("h=%.2f [mm]", height), offsetX - 60, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100, centerX - 0.5 * wt, offsetY, offsetX - 40, String.format("h=%.2f [mm]", height));
         // width
-        gc.strokeLine(offsetX, 50, offsetX, 100);
-        gc.strokeLine(offsetX + w, 50, offsetX + w, 100);
-        gc.strokeLine(offsetX, 60, offsetX + w, 60);
-
-        drawSolidArrowHead(gc, offsetX, 60, -1, 0);
-        drawSolidArrowHead(gc, offsetX + w, 60, 1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("web=%.2f [mm]", width), centerX, 40);
-
+        DimensionPainter.horizontal(gc, offsetX, 100, offsetX + w, 100, 60, String.format("web=%.2f [mm]", width));
         // flange thickness
-        gc.strokeLine(offsetX + w, 100, offsetX + w + 50, 100);
-        gc.strokeLine(offsetX + w, 100 + f, offsetX + w + 50, 100 + f);
-        gc.strokeLine(offsetX + w + 40, 50, offsetX + w + 40, 100);
-        gc.strokeLine(offsetX + w + 40, 100 + f, offsetX + w + 40, 100 + f + 50);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100, 0, -1);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100 + f, 0, 1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("flange=%.2f [mm]", flangeThickness), offsetX + w + 66, 100 + f + 40);
-
+        var flangeX = offsetX + w + Math.max(40, DimensionPainter.reach(gc, w, String.format("web=%.2f [mm]", width)) + 24);
+        DimensionPainter.vertical(gc, offsetX + w, 100, offsetX + w, 100 + f, flangeX, String.format("flange=%.2f [mm]", flangeThickness));
         // web thickness
-        gc.strokeLine(centerX - 0.5 * wt - 50, offsetY - 100, centerX - 0.5 * wt, offsetY - 100);
-        gc.strokeLine(centerX + 0.5 * wt, offsetY - 100, centerX + 0.5 * wt + 50, offsetY - 100);
-
-        drawSolidArrowHead(gc, centerX - 0.5 * wt, offsetY - 100, -1, 0);
-        drawSolidArrowHead(gc, centerX + 0.5 * wt, offsetY - 100, 1, 0);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("web=%.2f [mm]", webThickness), centerX + 0.5 * wt + 60, offsetY - 100);
+        DimensionPainter.horizontal(gc, centerX - 0.5 * wt, offsetY - 100, centerX + 0.5 * wt, offsetY - 100, offsetY - 100, String.format("web=%.2f [mm]", webThickness));
 
         // Paint the coordinate system
         drawCossys(gc, offsetX, offsetY);
@@ -1285,14 +1237,8 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX, 100.5, offsetX - 50, 100.5);
-        gc.strokeLine(offsetX, offsetY, offsetX - 50, offsetY);
-        gc.strokeLine(offsetX - 40, 100.5, offsetX - 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 40, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("height=%.2f [mm]", height), offsetX - 60, centerY);
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100.5, offsetX, offsetY, offsetX - 40, String.format("height=%.2f [mm]", height));
 
 
         // and the center
@@ -1352,14 +1298,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setStroke(dimensionLineColor);
         gc.setFill(dimensionLineColor);
 
-        gc.strokeLine(centerX, offsetY - h, centerX + r + 50, offsetY - h);
-        gc.strokeLine(centerX, offsetY, centerX + r + 50, offsetY);
-        gc.strokeLine(centerX + r + 40, offsetY - h, centerX + r + 40, offsetY);
-
-        drawSolidArrowHead(gc, centerX + r + 40, offsetY - h, 0, 1);
-        drawSolidArrowHead(gc, centerX + r + 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format(useDiameter ? "⌀ %.2f [mm]" : "h=%.2f [mm]", height), centerX + r + 50, centerY);
+        DimensionPainter.vertical(gc, centerX, offsetY - h, centerX, offsetY, centerX + r + 40, String.format(useDiameter ? "⌀ %.2f [mm]" : "h=%.2f [mm]", height));
 
         // and the center
         gc.save();
@@ -1434,14 +1373,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX + r * SIN_225, offsetY - h, offsetX + h + 50, offsetY - h);
-        gc.strokeLine(centerX + r * SIN_225, offsetY, offsetX + h + 50, offsetY);
-        gc.strokeLine(offsetX + h + 40, offsetY - h, offsetX + h + 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX + h + 40, offsetY - h, 0, 1);
-        drawSolidArrowHead(gc, offsetX + h + 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h=%.2f [mm]", height), offsetX + w + 60, centerY);
+        DimensionPainter.vertical(gc, centerX + r * SIN_225, offsetY - h, centerX + r * SIN_225, offsetY, offsetX + h + 40, String.format("h=%.2f [mm]", height));
 
         // and the center
         gc.save();
@@ -1506,44 +1438,15 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 50, 100, offsetX, 100);
-        gc.strokeLine(offsetX - 50, offsetY, offsetX, offsetY);
-        gc.strokeLine(offsetX - 40, 100, offsetX - 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 40, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("h=%.2f [mm]", height), offsetX - 60, centerY);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100, offsetX, offsetY, offsetX - 40, String.format("h=%.2f [mm]", height));
         // width
-        gc.strokeLine(offsetX, 50, offsetX, 100);
-        gc.strokeLine(offsetX + w, 50, offsetX + w, 100);
-        gc.strokeLine(offsetX, 60, offsetX + w, 60);
-
-        drawSolidArrowHead(gc, offsetX, 60, -1, 0);
-        drawSolidArrowHead(gc, offsetX + w, 60, 1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("web=%.2f [mm]", width), centerX, 40);
-
+        DimensionPainter.horizontal(gc, offsetX, 100, offsetX + w, 100, 60, String.format("web=%.2f [mm]", width));
         // flange thickness
-        gc.strokeLine(offsetX + w, 100, offsetX + w + 50, 100);
-        gc.strokeLine(offsetX + w, 100 + ft, offsetX + w + 50, 100 + ft);
-        gc.strokeLine(offsetX + w + 40, 50, offsetX + w + 40, 100);
-        gc.strokeLine(offsetX + w + 40, 100 + ft, offsetX + w + 40, 100 + ft + 50);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100, 0, -1);
-        drawSolidArrowHead(gc, offsetX + w + 40, 100 + ft, 0, 1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("flange=%.2f [mm]", flangeThickness), offsetX + w + 66, 100 + ft + 40);
-
+        var flangeX = offsetX + w + Math.max(40, DimensionPainter.reach(gc, w, String.format("web=%.2f [mm]", width)) + 24);
+        DimensionPainter.vertical(gc, offsetX + w, 100, offsetX + w, 100 + ft, flangeX, String.format("flange=%.2f [mm]", flangeThickness));
         // web thickness
-        gc.strokeLine(centerX - 0.5 * wt - 50, offsetY - 100, centerX + 0.5 * wt, offsetY - 100);
-        gc.strokeLine(centerX + 0.5 * wt, offsetY - 100, centerX + 0.5 * wt + 50, offsetY - 100);
-
-        drawSolidArrowHead(gc, centerX - 0.5 * wt, offsetY - 100, -1, 0);
-        drawSolidArrowHead(gc, centerX + 0.5 * wt, offsetY - 100, 1, 0);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("width=%.2f [mm]", webThickness), centerX + 0.5 * wt + 60, offsetY - 100);
+        DimensionPainter.horizontal(gc, centerX - 0.5 * wt, offsetY - 100, centerX + 0.5 * wt, offsetY - 100, offsetY - 100, String.format("width=%.2f [mm]", webThickness));
 
 
         // Paint the coordinate system
@@ -1599,14 +1502,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(centerX + 0.5 * r, offsetY - h, centerX + r + 30, offsetY - h);
-        gc.strokeLine(centerX + 0.5 * r, offsetY, centerX + r + 30, offsetY);
-        gc.strokeLine(centerX + r + 20, offsetY - h, centerX + r + 20, offsetY);
-
-        drawSolidArrowHead(gc, centerX + r + 20, offsetY - h, 0, 1);
-        drawSolidArrowHead(gc, centerX + r + 20, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("h=%.2f [mm]", height), centerX + r + 40, centerY);
+        DimensionPainter.vertical(gc, centerX + 0.5 * r, offsetY - h, centerX + 0.5 * r, offsetY, centerX + r + 20, String.format("h=%.2f [mm]", height));
 
         // and the center
         gc.save();
@@ -1673,10 +1569,7 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         var rX = Math.round(offsetX + r + COS_45 * r) + 0.5;
         var rY = Math.round(offsetY - SIN_45 * r) + 0.5;
 
-        gc.strokeLine(rX, rY, rX + COS_45 * 50, rY - SIN_45 * 50);
-        drawSolidArrowHead(gc, rX, rY, COS_45, -SIN_45);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("r=%.2f [mm]", 0.5 * diameter), centerX + COS_45 * (r + 60), offsetY - SIN_45 * (r + 60));
+        DimensionPainter.radius(gc, new Point2D(centerX, offsetY), new Point2D(rX, rY), String.format("r=%.2f [mm]", 0.5 * diameter));
 
 
         // and the center
@@ -1816,51 +1709,13 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 100, 100, offsetX - 100, offsetY);
-        gc.strokeLine(offsetX - 105, 100, offsetX, 100);
-        gc.strokeLine(offsetX - 105, offsetY, offsetX, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 100, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 100, offsetY, 0, -1);
-
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("Height %.2f [mm]", profileHeight), offsetX - 150, canvasHeight / 2.0);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX, 100, offsetX, offsetY, offsetX - 40, String.format("Height %.2f [mm]", profileHeight));
         // web thickness
-        var p3Y = offsetY + 50;
-
         var p4X = Math.round(offsetX + t) + 0.5;
-        var p5Y = offsetY + 50;
-
-        gc.strokeLine(offsetX, offsetY, offsetX, p3Y);
-        gc.strokeLine(p4X, offsetY, p4X, p5Y);
-        gc.strokeLine(offsetX - 25, p3Y - 10, p4X + 100, p5Y - 10);
-
-        drawSolidArrowHead(gc, offsetX, p3Y - 10, -1, 0);
-        drawSolidArrowHead(gc, p4X, p5Y - 10, 1, 0);
-
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("Web Thickness %.2f [mm]", webThickness), p4X + 20, p5Y - 20);
-
-
+        DimensionPainter.horizontal(gc, offsetX, offsetY, p4X, offsetY, offsetY + 40, String.format("Web Thickness %.2f [mm]", webThickness));
         // bulb width
-        var p6Y = 50;
-        var p7Y = 100;
-
-        var p8X = offsetX + b;
-        var p8Y = 50;
-        var p9X = offsetX + b;
-        var p9Y = 100 + r;
-
-        gc.strokeLine(offsetX, p6Y, offsetX, p7Y);
-        gc.strokeLine(p8X, p8Y, p9X, p9Y);
-        gc.strokeLine(offsetX, p6Y + 10, p8X, p8Y + 10);
-
-        drawSolidArrowHead(gc, offsetX, p6Y + 10, -1, 0);
-        drawSolidArrowHead(gc, p8X, p8Y + 10, 1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("Width %.2f [mm]", flangeWidth), offsetX + 0.5 * b, p6Y - 15);
+        DimensionPainter.horizontal(gc, offsetX, 100, offsetX + b, 100 + r, 60, String.format("Width %.2f [mm]", flangeWidth));
 
         // Paint the coordinate system
         drawCossys(gc, offsetX, offsetY);
@@ -1903,24 +1758,10 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setStroke(dimensionLineColor);
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
-        gc.strokeLine(centerX, centerY - r, centerX + r + 50, centerY - r);
-        gc.strokeLine(centerX, offsetY, centerX + r + 50, offsetY);
-        gc.strokeLine(centerX + r + 40, centerY - r, centerX + r + 40, offsetY);
-
-        drawSolidArrowHead(gc, centerX + r + 40, centerY - r, 0, 1);
-        drawSolidArrowHead(gc, centerX + r + 40, offsetY, 0, -1);
-
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("⌀ %.2f [mm]", diameter), centerX + r + 50, centerY);
-
+        // diameter
+        DimensionPainter.vertical(gc, centerX, centerY - r, centerX, offsetY, centerX + r + 40, String.format("⌀ %.2f [mm]", diameter));
         // thickness
-        gc.strokeLine(offsetX - 50, centerY, offsetX, centerY);
-        gc.strokeLine(offsetX + ct, centerY, offsetX + ct + 50, centerY);
-        drawSolidArrowHead(gc, offsetX, centerY, -1, 0);
-        drawSolidArrowHead(gc, offsetX + ct, centerY, 1, 0);
-
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("t=%.2f [mm]", thickness), offsetX - 60, centerY);
+        DimensionPainter.horizontal(gc, offsetX, centerY, offsetX + ct, centerY, centerY, String.format("t=%.2f [mm]", thickness));
 
 
         // and the center
@@ -1963,37 +1804,11 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        // Height
-        var p0X = Math.round(-100 + canvasWidth / 2.0) + 0.5;
-        var p0Y = 100.5;
-        var p1Y = p0Y + rheight;
-        gc.strokeLine(p0X, p0Y, Math.round(canvasWidth / 2.0), p0Y);
-        gc.strokeLine(p0X, p1Y, Math.round(canvasWidth / 2.0), p1Y);
-        gc.strokeLine(p0X + 10, p0Y, p0X + 10, p1Y);
-
-        drawSolidArrowHead(gc, p0X + 10, p0Y, 0, 1);
-        drawSolidArrowHead(gc, p0X + 10, p1Y, 0, -1);
-
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("Height %.2f [mm]", profileHeight), p0X, (p0Y + p1Y) / 2.0);
-
+        var p1Y = coordY + rheight;
+        // height
+        DimensionPainter.vertical(gc, coordX, coordY, coordX, p1Y, coordX - 40, String.format("Height %.2f [mm]", profileHeight));
         // width
-        var p2X = Math.round(canvas.getWidth() / 2.0) + 0.5;
-        var p3Y = p1Y + 50;
-
-        var p4X = Math.round(canvasWidth / 2.0 + rwidth) + 0.5;
-        var p5Y = p1Y + 50;
-
-        gc.strokeLine(p2X, p1Y, p2X, p3Y);
-        gc.strokeLine(p4X, p1Y, p4X, p5Y);
-        gc.strokeLine(p2X - 25, p3Y - 10, p4X + 100, p5Y - 10);
-
-        drawSolidArrowHead(gc, p2X, p3Y - 10, -1, 0);
-        drawSolidArrowHead(gc, p4X, p5Y - 10, 1, 0);
-
-
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("Width %.2f [mm]", flangeWidth), p4X + 20, p5Y - 20);
+        DimensionPainter.horizontal(gc, coordX, p1Y, coordX + rwidth, p1Y, p1Y + 40, String.format("Width %.2f [mm]", flangeWidth));
 
 
         // paint the coordinate system of the tube
@@ -2079,36 +1894,12 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 50, 100, offsetX + outerRadius, 100);
-        gc.strokeLine(offsetX - 50, offsetY, offsetX + outerRadius, offsetY);
-        gc.strokeLine(offsetX - 40, 100, offsetX - 40, offsetY);
-
-        drawSolidArrowHead(gc, offsetX - 40, 100, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("Height %.2f [mm]", profileHeight), offsetX - 60, canvasHeight / 2.0);
-
+        // height
+        DimensionPainter.vertical(gc, offsetX + outerRadius, 100, offsetX + outerRadius, offsetY, offsetX - 40, String.format("Height %.2f [mm]", profileHeight));
         // width
-        gc.strokeLine(offsetX, 50, offsetX, 100 + outerRadius);
-        gc.strokeLine(offsetX + w, 50, offsetX + w, 100 + outerRadius);
-        gc.strokeLine(offsetX, 60, offsetX + w, 60);
-
-        drawSolidArrowHead(gc, offsetX, 60, 1, 0);
-        drawSolidArrowHead(gc, offsetX + w, 60, -1, 0);
-
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("Width %.2f [mm]", profileWidth), canvasWidth / 2.0, 40);
-
+        DimensionPainter.horizontal(gc, offsetX, 100 + outerRadius, offsetX + w, 100 + outerRadius, 60, String.format("Width %.2f [mm]", profileWidth));
         // web thickness
-        gc.strokeLine(offsetX + w - t - 50, canvasHeight / 2.0, offsetX + w - t, canvasHeight / 2.0);
-        gc.strokeLine(offsetX + w, canvasHeight / 2.0, offsetX + w + 50, canvasHeight / 2.0);
-
-        drawSolidArrowHead(gc, offsetX + w - t, canvasHeight / 2.0, -1, 0);
-        drawSolidArrowHead(gc, offsetX + w, canvasHeight / 2.0, 1, 0);
-
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("t=%.2f [mm]", thickness), offsetX + w + 60, canvasHeight / 2.0);
+        DimensionPainter.horizontal(gc, offsetX + w - t, canvasHeight / 2.0, offsetX + w, canvasHeight / 2.0, canvasHeight / 2.0, String.format("t=%.2f [mm]", thickness));
 
 
         // and the center
@@ -2210,85 +2001,16 @@ public class BarSectionPage extends AbstractDataViewSubPage<BarSection> {
         gc.setFill(dimensionLineColor);
         gc.setLineWidth(dimensionLineWidth);
 
-        gc.strokeLine(offsetX - 50, wY, wX, wY);
-        gc.strokeLine(offsetX - 50, offsetY, wX, offsetY);
-        gc.strokeLine(offsetX - 40, wY, offsetX - 40, offsetY);
-        drawSolidArrowHead(gc, offsetX - 40, wY, 0, 1);
-        drawSolidArrowHead(gc, offsetX - 40, offsetY, 0, -1);
-        gc.setTextAlign(TextAlignment.RIGHT);
-        gc.fillText(String.format("web height %.2f [mm]", webHeight), offsetX - 150, canvasHeight / 2.0);
-
-        gc.strokeLine(wX, offsetY, wX, offsetY + 40);
-        gc.strokeLine(wX + wt, offsetY, wX + wt, offsetY + 40);
-        gc.strokeLine(wX - 50, offsetY + 30, wX, offsetY + 30);
-        gc.strokeLine(wX + wt, offsetY + 30, wX + wt + 50, offsetY + 30);
-        drawSolidArrowHead(gc, wX, offsetY + 30, -1, 0);
-        drawSolidArrowHead(gc, wX + wt, offsetY + 30, 1, 0);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("web t=%.2f [mm]", webHeight), wX + wt + 60, offsetY + 30);
-
-        gc.strokeLine(fX, fY, fX, 50);
-        gc.strokeLine(fX + f, fY, fX + f, 50);
-        gc.strokeLine(fX, 60, fX + f, 60);
-        drawSolidArrowHead(gc, fX, 60, -1, 0);
-        drawSolidArrowHead(gc, fX + f, 60, 1, 0);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("flange width %.2f [mm]", flangeWidth), fX + 0.5 * f, 40);
-
-        gc.strokeLine(fX + f, fY, fX + f + 40, fY);
-        gc.strokeLine(fX + f, fY + ft, fX + f + 40, fY + ft);
-        gc.strokeLine(fX + f + 30, fY - 30, fX + f + 30, fY);
-        gc.strokeLine(fX + f + 30, fY + ft, fX + f + 30, fY + ft + 30);
-        drawSolidArrowHead(gc, fX + f + 30, fY, 0, -1);
-        drawSolidArrowHead(gc, fX + f + 30, fY + ft, 0, 1);
-        gc.setTextAlign(TextAlignment.LEFT);
-        gc.fillText(String.format("flange t=%.2f [mm]", flangeThickness), fX + f + 60, fY + 0.5 * ft);
+        // height
+        DimensionPainter.vertical(gc, wX, wY, wX, offsetY, offsetX - 40, String.format("web height %.2f [mm]", webHeight));
+        DimensionPainter.horizontal(gc, wX, offsetY, wX + wt, offsetY, offsetY + 30, String.format("web t=%.2f [mm]", webThickness));
+        DimensionPainter.horizontal(gc, fX, fY, fX + f, fY, 60, String.format("flange width %.2f [mm]", flangeWidth));
+        var flangeX = fX + f + Math.max(30, DimensionPainter.reach(gc, f, String.format("flange width %.2f [mm]", flangeWidth)) + 24);
+        DimensionPainter.vertical(gc, fX + f, fY, fX + f, fY + ft, flangeX, String.format("flange t=%.2f [mm]", flangeThickness));
 
 
         // Paint the coordinate system
         drawCossys(gc, offsetX, offsetY);
 
     }
-
-    private ImagePattern createHatch() {
-
-//        CssToColorHelper helper = new CssToColorHelper();
-//        helper.setStyle("-named-color: -color-danger-emphasis;");
-//        helper.applyCss();
-//        Color color = helper.getNamedColor();
-//        LOG.debug("color: {}", color);
-
-        var color = Color.RED;
-        var hatchColor = Color.WHITE;
-        var hatchColor2 = Color.LIGHTGRAY;
-
-        final WritableImage hatch = new WritableImage(100, 100);
-        final PixelWriter pixelWriter = hatch.getPixelWriter();
-        for (int x = 0; x < 100; x++) {
-            for (int y = 0; y < 100; y++) {
-
-                if (x == y) {
-                    pixelWriter.setColor(x, y, hatchColor);
-                } else if (Math.abs(x - y) <= 2) {
-                    pixelWriter.setColor(x, y, hatchColor2);
-                } else {
-                    pixelWriter.setColor(x, y, color);
-                }
-            }
-        }
-
-//        final File file = new File("hatch.png");
-//        LOG.error("write hatch to {}", file.getAbsolutePath());
-//
-//        try {
-//            ImageIO.write(SwingFXUtils.fromFXImage(hatch, null), "png", file);
-//        } catch (IOException e) {
-//           LOG.error("write hatch to {} failed", file.getAbsolutePath(), e);
-//        }
-
-        return new ImagePattern(hatch, 0, 0, 100, 100, false);
-    }
-
-
-
 }

@@ -35,6 +35,7 @@ module ocxviewer {
     requires javafx.base;
     requires java.logging;
     requires poly2tri;
+    requires org.locationtech.jts;
     requires org.kordamp.ikonli.core;
     // ph-schematron 11 ships plain jars, so these are the automatic module names derived from the jar names
     requires ph.schematron.api;

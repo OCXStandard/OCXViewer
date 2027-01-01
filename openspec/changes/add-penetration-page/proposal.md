@@ -2,26 +2,28 @@
 
 ## Why
 
-A `Penetration` carries a position, the penetrating or connected object, a bracket or web stiffener configuration and the slot with its lug plates. The viewer shows only its ID and tightness, as a plain line on the pillar page, so this data cannot be inspected.
+A `Penetration` carries the slot shape, lug or collar plates, position and connected objects. The viewer shows only ID and tightness on the pillar page and nothing on the stiffener page.
 
 ## What Changes
 
-- A new penetration page shows the content of one `Penetration` element.
-- It is a child of the page which lists the penetrations. It has no entry in the navigation tree.
-- The penetrations listed on the pillar page become links to the penetration page.
-- References on the penetration page link to the referenced plate, stiffener, pillar or bracket.
-- Out of scope: listing penetrations on the stiffener page, a drawing of the slot, a 3D view and editing.
+- Stiffener and pillar pages get a section "Penetrations" with a table linking to each penetration.
+- A new penetration page, fed with the stiffener (or pillar) and the penetration: identification on top, tabs "Sketch" and "Dimension".
+- The sketch shows the profile cross-section as oriented in the vessel, the supporting plate, the penetrated plate with its slot and the collar plate, with dimensions.
+- Symmetric and asymmetric slots are both valid on any profile; their symmetry is not checked.
+- Out of scope: a 3D view and editing.
 
 ## Capabilities
 
 ### New Capabilities
-- `penetration-views`: the page showing one penetration, and how it is reached from a list of penetrations.
+- `penetration-views`: the penetration page and its dimension tab.
+- `penetration-sketch`: the drawing of a penetration.
 
 ### Modified Capabilities
-- `structure-views`: the penetrations on the pillar page link to the penetration page.
+- `structure-views`: stiffener and pillar pages list penetrations.
 
 ## Impact
 
-- `ocx-viewer`, package `views`: new `PenetrationPage`, `PillarPage`, the page lookup in `AbstractDataViewPage`.
-- New test file under `data/Penetration/`, `docs/schema-coverage.md`, `CHANGELOG.md`.
+- `ocx-viewer`: new `PenetrationPage`, `StiffenerPage`, `PillarPage`, the page lookup; shared profile hatch moved out of `BarSectionPage`; new slot geometry class in `geom`.
+- Test data, `docs/schema-coverage.md`, `CHANGELOG.md`.
+- Dimensions use the helpers of `better-dimension-drawings` if that change is applied first.
 - No new dependencies.

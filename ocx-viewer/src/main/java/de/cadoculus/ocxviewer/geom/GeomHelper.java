@@ -16,16 +16,25 @@
 package de.cadoculus.ocxviewer.geom;
 
 
+import de.cadoculus.ocxviewer.models.WorkingContext;
+import de.cadoculus.ocxviewer.utils.UnitHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.ControlPtList;
+import org.ocx_schema.v3x.Inclination;
 import org.ocx_schema.v3x.NURBSSurfaceT;
+import org.ocx_schema.v3x.PillarT;
 import org.ocx_schema.v3x.Point3DT;
+import org.ocx_schema.v3x.Stiffener;
+import org.ocx_schema.v3x.TraceLineT;
 import org.ocx_schema.v3x.Vector3DT;
 
 import javax.vecmath.Point2d;
 import javax.vecmath.Point3d;
 import javax.vecmath.Vector3d;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * A helper class for geometric entities
@@ -35,8 +44,176 @@ import javax.vecmath.Vector3d;
 public class GeomHelper {
     private static final Logger LOG = LogManager.getLogger(GeomHelper.class);
 
+    /** How far a position may be away from the trace line, in mm. */
+    private static final double MAX_TRACE_DISTANCE = 500;
+
     // Prevent class instantiation
     private GeomHelper() {
+    }
+
+    /**
+     * The web direction of a stiffener at a position, interpolated between its inclinations.
+     *
+     * @param stiffener the stiffener
+     * @param position a position on its trace line
+     * @return the web direction, of length 1
+     * @throws IllegalArgumentException see {@link #interpolate}
+     */
+    public static Vector3d getWebDirectionAt(Stiffener stiffener, Point3DT position) {
+        return interpolate(stiffener.getTraceLine(), stiffener.getInclinations(), position).web();
+    }
+
+    /**
+     * The flange direction of a stiffener at a position, interpolated between its inclinations.
+     *
+     * @param stiffener the stiffener
+     * @param position a position on its trace line
+     * @return the flange direction, of length 1
+     * @throws IllegalArgumentException see {@link #interpolate}
+     */
+    public static Vector3d getFlangeDirectionAt(Stiffener stiffener, Point3DT position) {
+        return interpolate(stiffener.getTraceLine(), stiffener.getInclinations(), position).flange();
+    }
+
+    /**
+     * The web direction of a pillar at a position, interpolated between its inclinations.
+     *
+     * @param pillar the pillar
+     * @param position a position on its trace line
+     * @return the web direction, of length 1
+     * @throws IllegalArgumentException see {@link #interpolate}
+     */
+    public static Vector3d getWebDirectionAt(PillarT pillar, Point3DT position) {
+        return interpolate(pillar.getTraceLine(), pillar.getInclinations(), position).web();
+    }
+
+    /**
+     * The flange direction of a pillar at a position, interpolated between its inclinations.
+     *
+     * @param pillar the pillar
+     * @param position a position on its trace line
+     * @return the flange direction, of length 1
+     * @throws IllegalArgumentException see {@link #interpolate}
+     */
+    public static Vector3d getFlangeDirectionAt(PillarT pillar, Point3DT position) {
+        return interpolate(pillar.getTraceLine(), pillar.getInclinations(), position).flange();
+    }
+
+    private record Orientation(Vector3d web, Vector3d flange) {
+    }
+
+    /** A position on a polyline: the distance from it and the length along the line up to there. */
+    private record Station(double distance, double length) {
+    }
+
+    private record Sample(double length, Inclination inclination) {
+    }
+
+    /**
+     * Interpolate linearly in angle over the length of the trace line. Before the first and behind the last
+     * inclination their directions are kept; a single inclination holds for the whole line.
+     *
+     * @throws IllegalArgumentException if the position is more than 500 mm away from the trace line, if the trace line,
+     *                                  the position or an inclination with both directions is missing, or if two
+     *                                  neighbouring directions are opposite
+     */
+    private static Orientation interpolate(TraceLineT traceLine, List<Inclination> inclinations, Point3DT position) {
+        if (position == null) {
+            throw new IllegalArgumentException("no position is given");
+        }
+        if (traceLine == null || traceLine.getCompositeCurve3D() == null) {
+            throw new IllegalArgumentException("there is no trace line with a composite curve");
+        }
+        var line = CurveGeometry.toPoints(WorkingContext.getInstance().getOcx(), traceLine.getCompositeCurve3D(),
+                GeometryQuality.FINEST, false);
+        var at = station(line, UnitHelper.toDefaultUnit(position));
+        if (!(at.distance() <= MAX_TRACE_DISTANCE)) {
+
+            LOG.error("failed to interpolate, the position is {} mm away from the trace line, at most {} mm are allowed",
+                    at.distance(), MAX_TRACE_DISTANCE);
+            LOG.error("position: {}, {}", position,  UnitHelper.toDefaultUnit(position));
+            LOG.error("trace curve: {}",line);
+
+            throw new IllegalArgumentException("the position is %.1f mm away from the trace line, at most %.0f mm are allowed"
+                    .formatted(at.distance(), MAX_TRACE_DISTANCE));
+        }
+
+        var samples = new ArrayList<Sample>();
+        for (var inclination : inclinations) {
+            if (inclination.getWebDirection() == null || inclination.getFlangeDirection() == null) {
+                continue;
+            }
+            if (inclination.getPosition() != null) {
+                var length = station(line, UnitHelper.toDefaultUnit(inclination.getPosition())).length();
+                samples.add(new Sample(length, inclination));
+            } else if (inclinations.size() == 1) {
+                samples.add(new Sample(0, inclination));
+            }
+        }
+        if (samples.isEmpty()) {
+            throw new IllegalArgumentException("there is no inclination with position, web and flange direction");
+        }
+        samples.sort(Comparator.comparingDouble(Sample::length));
+
+        var next = 0;
+        while (next < samples.size() && samples.get(next).length() < at.length()) {
+            next++;
+        }
+        var from = samples.get(Math.max(0, next - 1));
+        var to = samples.get(Math.min(next, samples.size() - 1));
+        var span = to.length() - from.length();
+        var t = span > 1e-9 ? (at.length() - from.length()) / span : 0;
+
+        return new Orientation(
+                between(from.inclination().getWebDirection(), to.inclination().getWebDirection(), t),
+                between(from.inclination().getFlangeDirection(), to.inclination().getFlangeDirection(), t));
+    }
+
+    /** @return the point of the polyline closest to the given one */
+    private static Station station(List<Point3d> line, Point3d point) {
+        var best = new Station(Double.POSITIVE_INFINITY, 0);
+        var length = 0.0;
+        for (int i = 1; i < line.size(); i++) {
+            var a = line.get(i - 1);
+            var segment = new Vector3d(line.get(i));
+            segment.sub(a);
+            if (segment.length() < 1e-9) {
+                continue;
+            }
+            var offset = new Vector3d(point);
+            offset.sub(a);
+            var t = Math.clamp(offset.dot(segment) / segment.lengthSquared(), 0, 1);
+            var foot = new Point3d();
+            foot.scaleAdd(t, segment, a);
+            if (foot.distance(point) < best.distance()) {
+                best = new Station(foot.distance(point), length + t * segment.length());
+            }
+            length += segment.length();
+        }
+        return best;
+    }
+
+    /** The direction turned from one towards the other by the fraction t of the angle between them. */
+    private static Vector3d between(Vector3DT from, Vector3DT to, double t) {
+        var a = convert(from);
+        var b = convert(to);
+        if (a.length() < 1e-9 || b.length() < 1e-9) {
+            throw new IllegalArgumentException("an inclination has a direction of length 0");
+        }
+        a.normalize();
+        b.normalize();
+        var angle = a.angle(b);
+        if (angle < 1e-6) {
+            return a;
+        }
+        if (Math.PI - angle < 1e-6) {
+            throw new IllegalArgumentException("neighbouring inclinations have opposite directions");
+        }
+        a.scale(Math.sin((1 - t) * angle) / Math.sin(angle));
+        b.scale(Math.sin(t * angle) / Math.sin(angle));
+        a.add(b);
+        a.normalize();
+        return a;
     }
 
 

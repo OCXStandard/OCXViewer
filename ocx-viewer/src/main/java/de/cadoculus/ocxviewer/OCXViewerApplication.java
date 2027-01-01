@@ -15,6 +15,7 @@ limitations under the License.
 */
 package de.cadoculus.ocxviewer;
 
+import de.cadoculus.ocxviewer.views.BarSectionColours;
 import atlantafx.base.theme.CupertinoDark;
 import atlantafx.base.theme.CupertinoLight;
 import de.cadoculus.ocxviewer.actions.ActionDispatcher;
@@ -105,6 +106,7 @@ public class OCXViewerApplication extends Application {
             Application.setUserAgentStylesheet(new CupertinoDark().getUserAgentStylesheet());
             scene.getStylesheets().setAll(MainController.class.getResource("dark.css").toExternalForm());
         }
+        BarSectionColours.reload();
         stage.show();
     }
 

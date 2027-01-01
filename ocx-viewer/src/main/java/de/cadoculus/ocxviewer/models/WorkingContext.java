@@ -26,6 +26,8 @@ import org.apache.logging.log4j.Logger;
 import org.ocx_schema.v3x.OcxXMLT;
 import org.ocx_schema.v3x.Vessel;
 
+import de.cadoculus.ocxviewer.io.FileStamp;
+import de.cadoculus.ocxviewer.io.RawSource;
 import java.io.File;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
@@ -51,6 +53,8 @@ public class WorkingContext {
     private static WorkingContext INSTANCE;
     private File ocxFile;
     private File schematronFile;
+    private FileStamp loadedStamp;
+    private RawSource rawSource;
     private final Preferences preferences;
     private OcxXMLT ocx;
     private Vessel vessel;
@@ -142,6 +146,8 @@ public class WorkingContext {
      */
     public void setOCXFile(File ocxFile) {
         this.ocxFile = ocxFile;
+        this.loadedStamp = null;
+        this.rawSource = null;
         rememberLastOpenDir(ocxFile);
     }
 
@@ -201,6 +207,26 @@ public class WorkingContext {
         }
 
         return previous;
+    }
+
+    /** @return the state of the open file when it was parsed, null if unknown */
+    public FileStamp getLoadedStamp() {
+        return loadedStamp;
+    }
+
+    public void setLoadedStamp(FileStamp loadedStamp) {
+        this.loadedStamp = loadedStamp;
+    }
+
+    /**
+     * @return the text of the open file, with its index and cache, which are dropped when another file is opened.
+     * Null without a file.
+     */
+    public synchronized RawSource getRawSource() {
+        if (rawSource == null && ocxFile != null) {
+            rawSource = new RawSource(ocxFile.toPath());
+        }
+        return rawSource;
     }
 
     /**

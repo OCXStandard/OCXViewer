@@ -161,6 +161,7 @@ public class OpenAction extends AbstractAction {
                 var result = parser.parse();
                 OcxXMLT ocx = result.ocx();
                 WorkingContext.getInstance().setOCXFile(selectedFile);
+                WorkingContext.getInstance().setLoadedStamp(result.stamp());
                 WorkingContext.getInstance().setTargetNamespace(result.originalNamespace());
                 WorkingContext.getInstance().setSchemaVersion(result.schemaVersion());
                 WorkingContext.getInstance().setOcx(ocx);

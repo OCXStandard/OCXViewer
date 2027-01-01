@@ -198,6 +198,7 @@ public final class PageTree extends TreeView<PageRecord> {
         hullGroup.getChildren().add(Item.page(PanelsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_P), PanelsPage.class));
         hullGroup.getChildren().add(Item.page(PlatesPage.NAME, new FontIcon(MaterialDesignA.ALPHA_L), PlatesPage.class));
         hullGroup.getChildren().add(Item.page(StiffenersPage.NAME, new FontIcon(MaterialDesignA.ALPHA_S), StiffenersPage.class));
+        hullGroup.getChildren().add(Item.page(EdgeReinforcementsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_E), EdgeReinforcementsPage.class));
         hullGroup.getChildren().add(Item.page(BracketsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_B), BracketsPage.class));
         hullGroup.getChildren().add(Item.page(PillarsPage.NAME, new FontIcon(MaterialDesignA.ALPHA_I), PillarsPage.class));
 

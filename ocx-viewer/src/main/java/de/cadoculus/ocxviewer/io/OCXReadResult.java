@@ -26,8 +26,9 @@ import org.ocx_schema.v3x.OcxXMLT;
  * @param versionDetected   true if the schema version was detected from the namespace or the schemaVersion attribute
  * @param originalNamespace the OCX namespace used in the file
  * @param ocx               the parsed OCX document
+ * @param stamp             the state of the file before it was parsed
  * @author Carsten Zerbst
  */
 public record OCXReadResult(OCXSchemaVersion schemaVersion, boolean versionDetected, String originalNamespace,
-                            OcxXMLT ocx) {
+                            OcxXMLT ocx, FileStamp stamp) {
 }

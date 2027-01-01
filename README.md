@@ -181,6 +181,10 @@ This requires the action to contain a static field with the desired key code lik
 ```
 public static final KeyCodeCombination KEYS = new KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN);
 ```
+
+**Adding a new action:** also add its class to the list ``ActionDispatcher.ACTIONS``. The actions are not searched
+for at runtime. An action missing in the list is silently ignored: its shortcut and menu item do nothing.
+``ActionDispatcherTest`` fails for such an action.
 The code to dispatch the action is found in the ``handleHotkeyEvent(HotkeyEvent event)`` method of the ActionDispatcher class.
 
 ### About Action

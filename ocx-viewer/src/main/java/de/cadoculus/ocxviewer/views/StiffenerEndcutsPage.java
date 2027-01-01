@@ -25,6 +25,9 @@ import de.cadoculus.ocxviewer.geom.StiffenerEndCutGeometry;
 import de.cadoculus.ocxviewer.models.BreadcrumbRecord;
 import de.cadoculus.ocxviewer.models.SectionType;
 import de.cadoculus.ocxviewer.models.WorkingContext;
+import oasis.unitsml.Unit;
+import java.util.function.ToDoubleFunction;
+import javafx.geometry.Point2D;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -77,7 +80,6 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
     private static final double FLAT_SLANT = Math.tan(Math.toRadians(30));
     private static final double HATCH_DISTANCE = 6;
     // of the solid arrow heads at a line width of 1
-    private static final double ARROW_LENGTH = 10;
 
     private final StiffenerEndCutGeometry geometry;
     private final SectionOutline section;
@@ -172,12 +174,12 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
         // the order of the schema: the elements, then the attributes
         rows.add(row("Custom Properties", customPropertiesButton(endCut)));
         rows.add(row("Description", readOnlyText(endCut.getDescription() != null ? endCut.getDescription() : "not given")));
-        rows.add(row("Cutback Distance", createAndBind(endCut.getCutbackDistance(), true)));
+        rows.add(row("Cutback Distance", lengthField(endCut.getCutbackDistance(), true)));
         // a missing angle is taken as a square cut, so it is not marked as an error
-        rows.add(row("Web Cutback Angle", createAndBind(endCut.getWebCutBackAngle(), false)));
-        rows.add(row("Web Nose Height", createAndBind(endCut.getWebNoseHeight(), false)));
-        rows.add(row("Flange Cutback Angle", createAndBind(endCut.getFlangeCutBackAngle(), false)));
-        rows.add(row("Flange Nose Height", createAndBind(endCut.getFlangeNoseHeight(), false)));
+        rows.add(row("Web Cutback Angle", angleField(endCut.getWebCutBackAngle())));
+        rows.add(row("Web Nose Height", lengthField(endCut.getWebNoseHeight(), false)));
+        rows.add(row("Flange Cutback Angle", angleField(endCut.getFlangeCutBackAngle())));
+        rows.add(row("Flange Nose Height", lengthField(endCut.getFlangeNoseHeight(), false)));
         var copes = endCut.getFeatureCopes();
         if (copes.isEmpty()) {
             rows.add(row("Feature Cope", readOnlyText("not given")));
@@ -185,9 +187,9 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
         for (int i = 0; i < copes.size(); i++) {
             var cope = copes.get(i);
             var prefix = "Feature Cope " + (i + 1) + " ";
-            rows.add(row(prefix + "Radius", createAndBind(cope.getCopeRadius(), true)));
-            rows.add(row(prefix + "Length", createAndBind(cope.getCopeLength(), false)));
-            rows.add(row(prefix + "Height", createAndBind(cope.getCopeHeight(), false)));
+            rows.add(row(prefix + "Radius", lengthField(cope.getCopeRadius(), true)));
+            rows.add(row(prefix + "Length", lengthField(cope.getCopeLength(), false)));
+            rows.add(row(prefix + "Height", lengthField(cope.getCopeHeight(), false)));
         }
         rows.add(row("Symmetric Flange", readOnlyText(endCut.isSymmetricFlange() ? "yes" : "no")));
         rows.add(row("Sniped", readOnlyText(endCut.isSniped() ? "yes" : "no")));
@@ -196,6 +198,29 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
             grid.addRow(i, rows.get(i));
         }
         return column;
+    }
+
+    /** A length in mm, whatever unit the file uses. */
+    private Node lengthField(QuantityT length, boolean mandatory) {
+        return inDefaultUnit(length, mandatory, StiffenerEndCutGeometry::length, "mm", "millimetre");
+    }
+
+    /** An angle in degrees, whatever unit the file uses. */
+    private Node angleField(QuantityT angle) {
+        return inDefaultUnit(angle, false, StiffenerEndCutGeometry::degrees, "°", "degree");
+    }
+
+    private Node inDefaultUnit(QuantityT quantity, boolean mandatory, ToDoubleFunction<QuantityT> convert,
+                               String symbol, String name) {
+        var group = createAndBind(quantity, mandatory);
+        // with an unresolved unit the number of the file is all there is
+        if (quantity != null && quantity.getUnit() instanceof Unit) {
+            ((TextField) group.getChildren().getFirst()).setText(format(convert.applyAsDouble(quantity)));
+            var unit = (TextField) group.getChildren().getLast();
+            unit.setText("[" + symbol + "]");
+            unit.setTooltip(new Tooltip(name));
+        }
+        return group;
     }
 
     private static Node[] row(String name, Node value) {
@@ -727,8 +752,8 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
         // horizontal dimensions in rows below the trace line
         var row = layout.base() + FIRST_ROW + DIMENSION_ROW;
         if (end.cutback() != 0) {
-            drawHorizontalDimension(gc, side.traceEnd(), layout.base(), side.cutEnd(), layout.base(), row,
-                    side.direction(), "Cutback " + format(StiffenerEndCutGeometry.length(endCut.getCutbackDistance())));
+            DimensionPainter.horizontal(gc, side.traceEnd(), layout.base(), side.cutEnd(), layout.base(), row,
+                    "Cutback " + format(StiffenerEndCutGeometry.length(endCut.getCutbackDistance())));
             row += DIMENSION_ROW;
         }
 
@@ -745,23 +770,18 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
             // centre mark and radius
             gc.strokeLine(circle.x() - 4, circle.y(), circle.x() + 4, circle.y());
             gc.strokeLine(circle.x(), circle.y() - 4, circle.x(), circle.y() + 4);
-            var dx = side.direction() * Math.sqrt(0.5);
-            var dy = -Math.sqrt(0.5);
-            var tipX = circle.x() + circle.radius() * dx;
-            var tipY = circle.y() + circle.radius() * dy;
-            gc.strokeLine(circle.x(), circle.y(), tipX, tipY);
-            drawSolidArrowHead(gc, tipX, tipY, -dx, -dy);
-            drawRadiusLabel(gc, circle, tipX, tipY, side.direction(), "R " + format(cope.radius()));
+            var tip = new Point2D(circle.x() + side.direction() * circle.radius() * Math.sqrt(0.5),
+                    circle.y() - circle.radius() * Math.sqrt(0.5));
+            DimensionPainter.radius(gc, new Point2D(circle.x(), circle.y()), tip, "R " + format(cope.radius()));
 
             if (cope.lengthGiven()) {
-                drawHorizontalDimension(gc, side.cutEnd(), layout.base(), circle.x(), circle.y(), row,
-                        side.direction(), "Cope " + format(cope.length()));
+                DimensionPainter.horizontal(gc, side.cutEnd(), layout.base(), circle.x(), circle.y(), row,
+                        "Cope " + format(cope.length()));
                 row += DIMENSION_ROW;
             }
             if (cope.heightGiven() && cope.height() != 0) {
-                gc.strokeLine(circle.x(), circle.y(), x - side.direction() * 6, circle.y());
-                gc.strokeLine(side.traceEnd(), layout.base(), x - side.direction() * 6, layout.base());
-                drawVerticalDimension(gc, x, layout.base(), circle.y(), "Cope " + format(cope.height()));
+                DimensionPainter.vertical(gc, circle.x(), circle.y(), side.traceEnd(), layout.base(), x,
+                        "Cope " + format(cope.height()));
                 x -= side.direction() * 22;
             }
         }
@@ -782,10 +802,7 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
 
     private static void drawNoseDimension(GraphicsContext gc, EndLayout side, double from, double knuckle,
                                           String label) {
-        var x = outside(side, 20);
-        gc.strokeLine(side.cutEnd(), knuckle, x - side.direction() * 6, knuckle);
-        gc.strokeLine(side.traceEnd(), from, x - side.direction() * 6, from);
-        drawVerticalDimension(gc, x, from, knuckle, label);
+        DimensionPainter.vertical(gc, side.cutEnd(), knuckle, side.traceEnd(), from, outside(side, 20), label);
     }
 
     /**
@@ -799,28 +816,7 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
         var radius = Math.clamp(cutLength * 0.6, 25, 55);
         // towards the end of the stiffener
         gc.strokeLine(x, y, x - side.direction() * (radius + 10), y);
-        drawAngleDimension(gc, x, y, radius, side.direction() > 0 ? 180 : 0, side.direction() * extent, label);
-    }
-
-    /** A dimension along X with extension lines from the two measured points; short ones have the arrows outside. */
-    private static void drawHorizontalDimension(GraphicsContext gc, double x1, double y1, double x2, double y2,
-                                                double y, double direction, String label) {
-        gc.strokeLine(x1, y1, x1, y + 6);
-        gc.strokeLine(x2, y2, x2, y + 6);
-        var from = Math.min(x1, x2);
-        var to = Math.max(x1, x2);
-        var inside = to - from > 25;
-        gc.strokeLine(inside ? from : from - 18, y, inside ? to : to + 18, y);
-        drawSolidArrowHead(gc, from, y, inside ? 1 : -1, 0);
-        drawSolidArrowHead(gc, to, y, inside ? -1 : 1, 0);
-        // between the extension lines if it fits there, else beside the arrows, away from the stiffener
-        if (to - from >= textWidth(gc, label) + 4) {
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.fillText(label, (from + to) / 2, y - 5);
-        } else {
-            gc.setTextAlign(direction > 0 ? TextAlignment.RIGHT : TextAlignment.LEFT);
-            gc.fillText(label, direction > 0 ? from - 22 : to + 22, y + 4);
-        }
+        DimensionPainter.angle(gc, x, y, radius, side.direction() > 0 ? 180 : 0, side.direction() * extent, label);
     }
 
     private static double textWidth(GraphicsContext gc, String label) {
@@ -829,44 +825,11 @@ public class StiffenerEndcutsPage extends AbstractDataViewSubPage<Stiffener> {
         return text.getLayoutBounds().getWidth();
     }
 
-    /**
-     * The radius is written on its leader line, turned like the line. A leader too short for the text, not
-     * counting the arrow head, gets the text beyond its tip.
-     */
-    private static void drawRadiusLabel(GraphicsContext gc, Circle circle, double tipX, double tipY,
-                                        double direction, String label) {
-        if (circle.radius() - ARROW_LENGTH >= textWidth(gc, label)) {
-            // the middle of the leader without the arrow head
-            var middle = (circle.radius() - ARROW_LENGTH) / 2 / circle.radius();
-            gc.save();
-            gc.translate(circle.x() + (tipX - circle.x()) * middle, circle.y() + (tipY - circle.y()) * middle);
-            gc.rotate(-45 * direction);
-            gc.setTextAlign(TextAlignment.CENTER);
-            gc.fillText(label, 0, -4);
-            gc.restore();
-        } else {
-            gc.setTextAlign(direction > 0 ? TextAlignment.LEFT : TextAlignment.RIGHT);
-            gc.fillText(label, tipX + 4 * direction, tipY - 4);
-        }
-    }
-
-    /** A dimension along Y with the label written upwards beside it. */
-    private static void drawVerticalDimension(GraphicsContext gc, double x, double y1, double y2, String label) {
-        var from = Math.min(y1, y2);
-        var to = Math.max(y1, y2);
-        var inside = to - from > 25;
-        gc.strokeLine(x, inside ? from : from - 18, x, inside ? to : to + 18);
-        drawSolidArrowHead(gc, x, from, 0, inside ? 1 : -1);
-        drawSolidArrowHead(gc, x, to, 0, inside ? -1 : 1);
-        gc.save();
-        gc.translate(x - 4, (from + to) / 2);
-        gc.rotate(-90);
-        gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(label, 0, 0);
-        gc.restore();
-    }
-
+    /** The angle in degrees; with an unresolved unit the value of the file. */
     private static String angleLabel(QuantityT angle) {
+        if (angle.getUnit() instanceof Unit) {
+            return format(StiffenerEndCutGeometry.degrees(angle)) + "°";
+        }
         var unit = getUnitDisplayValue(angle.getUnit());
         return format(angle.getNumericvalue()) + ("deg".equals(unit) ? "°" : " " + unit);
     }

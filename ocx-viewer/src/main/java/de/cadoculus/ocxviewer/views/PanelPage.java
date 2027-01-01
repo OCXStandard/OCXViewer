@@ -514,7 +514,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
             }
 
             var robert = new ArrayList<>(getBreadcrumbs());
-            robert.add(new BreadcrumbRecord(selected.getId(), FlangePage.class, null, selected));
+            robert.add(new BreadcrumbRecord(selected.getId(), EdgeReinforcementPage.class, null, selected));
 
             var event = new SelectionEvent(robert);
             DefaultEventBus.getInstance().publish(event);
@@ -529,7 +529,7 @@ public class PanelPage extends AbstractDataViewSubPage<Panel> {
                 c -> new SimpleStringProperty(c.getValue().getName()));
 
         var tableColumn4 = this.<EdgeReinforcement>createMaterialColumn(
-                row -> row.getMaterialRef(), FlangePage.class);
+                row -> row.getMaterialRef(), EdgeReinforcementPage.class);
 
         // TODO: better quantity representation
         var tableColumn5 = new TableColumn<EdgeReinforcement, String>("Function");
